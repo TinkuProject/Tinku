@@ -569,7 +569,10 @@ export default function BusinessPage() {
                     const imgsFor = mediaByBusiness[String(id)] ?? [];
 
                     setViewing({
-                      business: b,
+                      business: {
+                        ...b,
+                        category_name: getCategoryName(b),
+                      },
                       images: imgsFor,
                       nearbyPlaces: [],
                     });

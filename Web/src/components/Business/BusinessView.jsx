@@ -10,7 +10,6 @@ import {
   FaMapMarkerAlt,
   FaExternalLinkAlt,
   FaUser,
-  FaIdBadge,
   FaInfoCircle,
   FaClock,
 } from 'react-icons/fa';
@@ -144,6 +143,24 @@ function getStatusLabel(status) {
   return '—';
 }
 
+function getBusinessTypeLabel(type) {
+  const value = String(type || '').trim().toLowerCase();
+
+  if (value === 'business') return 'Negocio';
+  if (value === 'service') return 'Servicio';
+
+  return 'No especificado';
+}
+
+function formatDate(value) {
+  if (!value) return 'No registrado';
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'No registrado';
+
+  return date.toLocaleString('es-BO');
+}
+
 export default function BusinessView({ business, images = [], onClose }) {
   const gallery = images.length ? images : [PLACEHOLDER];
   const [current, setCurrent] = useState(0);
@@ -225,7 +242,12 @@ export default function BusinessView({ business, images = [], onClose }) {
 
   const createdAt = business?.created_at || business?.createdAt || business?.created || '';
   const updatedAt = business?.updated_at || business?.updatedAt || '';
-  const id = business?.id ?? business?.business_id ?? business?._id ?? '—';
+  const businessTypeLabel = getBusinessTypeLabel(business?.business_type);
+  const rawCategoryName = business?.category?.name || business?.category_name;
+  const categoryName =
+    rawCategoryName && rawCategoryName !== '—'
+      ? rawCategoryName
+      : 'No especificada';
 
   return (
     <div className="fixed inset-0 z-50">
@@ -246,8 +268,7 @@ export default function BusinessView({ business, images = [], onClose }) {
               </h2>
 
               <p className="text-sm text-[#0077B6] font-medium truncate">
-                {business?.category?.name || business?.category_name || '—'} ·{' '}
-                {business?.business_type || '—'}
+                {categoryName} · {businessTypeLabel}
               </p>
             </div>
 
@@ -316,12 +337,6 @@ export default function BusinessView({ business, images = [], onClose }) {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-[15px]">
-                  <Row
-                    label="ID"
-                    value={id}
-                    icon={<FaIdBadge className="text-slate-400" />}
-                  />
-
                   <Row label="Estado" value={meta.statusLabel} />
 
                   <Row
@@ -331,21 +346,21 @@ export default function BusinessView({ business, images = [], onClose }) {
 
                   <Row
                     label="Tipo de negocio"
-                    value={business?.business_type || '—'}
+                    value={businessTypeLabel}
                   />
 
                   <Row
                     label="Categoría"
-                    value={business?.category?.name || business?.category_name || '—'}
+                    value={categoryName}
                   />
 
-                  <Row label="NIT" value={business?.nit || '—'} />
+                  <Row label="NIT" value={business?.nit || 'No registrado'} />
 
                   <Row
                     label="Email"
-                    value={business?.email || '—'}
+                    value={business?.email || 'No registrado'}
                     render={(v) =>
-                      v && v !== '—' ? (
+                      v && v !== 'No registrado' ? (
                         <a
                           href={`mailto:${v}`}
                           className="inline-flex items-center gap-2 text-slate-700 hover:underline"
@@ -353,16 +368,16 @@ export default function BusinessView({ business, images = [], onClose }) {
                           <FaEnvelope /> {v}
                         </a>
                       ) : (
-                        '—'
+                        'No registrado'
                       )
                     }
                   />
 
                   <Row
                     label="Teléfono"
-                    value={business?.phone || '—'}
+                    value={business?.phone || 'No registrado'}
                     render={(v) =>
-                      v && v !== '—' ? (
+                      v && v !== 'No registrado' ? (
                         <a
                           href={`tel:${v}`}
                           className="inline-flex items-center gap-2 text-slate-700 hover:underline"
@@ -370,16 +385,16 @@ export default function BusinessView({ business, images = [], onClose }) {
                           <FaPhone /> {v}
                         </a>
                       ) : (
-                        '—'
+                        'No registrado'
                       )
                     }
                   />
 
                   <Row
                     label="Website"
-                    value={business?.website || '—'}
+                    value={business?.website || 'No registrado'}
                     render={(v) =>
-                      v && v !== '—' ? (
+                      v && v !== 'No registrado' ? (
                         <a
                           href={ensureHttp(v)}
                           target="_blank"
@@ -390,7 +405,7 @@ export default function BusinessView({ business, images = [], onClose }) {
                           <FaExternalLinkAlt className="opacity-70" />
                         </a>
                       ) : (
-                        '—'
+                        'No registrado'
                       )
                     }
                   />
@@ -408,15 +423,15 @@ export default function BusinessView({ business, images = [], onClose }) {
 
                   <Row
                     label="Propietario"
-                    value={ownerName}
+                    value={ownerName === '—' ? 'Sin propietario asignado' : ownerName}
                     icon={<FaUser className="text-slate-400" />}
                   />
 
                   <Row
                     label="Email propietario"
-                    value={ownerEmail}
+                    value={ownerEmail === '—' ? 'No registrado' : ownerEmail}
                     render={(v) =>
-                      v && v !== '—' ? (
+                      v && v !== 'No registrado' ? (
                         <a
                           href={`mailto:${v}`}
                           className="inline-flex items-center gap-2 text-slate-700 hover:underline"
@@ -424,20 +439,20 @@ export default function BusinessView({ business, images = [], onClose }) {
                           <FaEnvelope /> {v}
                         </a>
                       ) : (
-                        '—'
+                        'No registrado'
                       )
                     }
                   />
 
                   <Row
                     label="Creado"
-                    value={createdAt ? new Date(createdAt).toLocaleString() : '—'}
+                    value={formatDate(createdAt)}
                     icon={<FaClock className="text-slate-400" />}
                   />
 
                   <Row
                     label="Actualizado"
-                    value={updatedAt ? new Date(updatedAt).toLocaleString() : '—'}
+                    value={formatDate(updatedAt)}
                     icon={<FaClock className="text-slate-400" />}
                   />
                 </div>
@@ -447,7 +462,7 @@ export default function BusinessView({ business, images = [], onClose }) {
                     Descripción
                   </p>
                   <p className="text-slate-700 whitespace-pre-line">
-                    {business?.description || '—'}
+                    {business?.description || 'Sin descripción'}
                   </p>
                 </div>
               </div>
