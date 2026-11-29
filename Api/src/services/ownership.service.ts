@@ -481,7 +481,7 @@ export class OwnershipService {
       case "event_ticket": {
         const { data, error } = await this.db
           .from("event_tickets")
-          .select("reservation:reservation_id(user_id)")
+          .select("reservation_id")
           .eq("id", entityId)
           .maybeSingle();
 
@@ -489,9 +489,24 @@ export class OwnershipService {
           throw new Error(`Event ticket query failed: ${error.message}`);
         }
 
-        const ownerId =
-          (data as any)?.reservation?.[0]?.user_id ??
-          (data as any)?.reservation?.user_id;
+        const reservationId = data?.reservation_id;
+        let ownerId: string | null = null;
+
+        if (reservationId != null) {
+          const { data: reservation, error: reservationError } = await this.db
+            .from("reservations")
+            .select("user_id")
+            .eq("id", reservationId)
+            .maybeSingle();
+
+          if (reservationError) {
+            throw new Error(
+              `Event ticket reservation query failed: ${reservationError.message}`
+            );
+          }
+
+          ownerId = reservation?.user_id ?? null;
+        }
 
         this.assertOwnership(ownerId, actor, "Event ticket not found");
         return;

@@ -244,6 +244,7 @@ La API monta rutas sin prefijo global:
 - El pool PostgreSQL tiene límites y timeouts configurables con `DB_POOL_MAX`, `DB_IDLE_TIMEOUT_MS`, `DB_CONNECTION_TIMEOUT_MS` y `DB_STATEMENT_TIMEOUT_MS`.
 - Las migraciones `0026` a `0029` corrigen expiración horaria de eventos, notificaciones estructuradas, búsquedas con `pg_trgm`, triggers uniformes de `updated_at` y retención/incidencias de Marketplace.
 - `0030` agrega idempotencia de pedidos, validacion del ciclo de reservas, correo verificado, dias cobrados de impulsos y cola push persistente. Ver [despliegue de seguridad](docs/09-security-rollout.md) para documentos antiguos, cuentas heredadas y firma Android.
+- `0031` agrega una descripción opcional a pagos y mantiene alineados el esquema base y las bases existentes.
 - Antes de ejecutar `0026` en una base existente, un superusuario debe habilitar `pg_trgm` con `CREATE EXTENSION IF NOT EXISTS pg_trgm;`; la migración se detiene sin registrarse si falta la extensión.
 - Pruebas API: `npm test`. Las pruebas económicas reales se ejecutan con `TEST_DATABASE_URL` y `npm run test:integration`; esta URL debe apuntar a una base exclusiva ya migrada. La prueba de carga usa `/auth/login`, `/businesses` y `/notifications/unread-count`.
 

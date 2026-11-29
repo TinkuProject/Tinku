@@ -337,7 +337,7 @@ export class BusinessesController {
       assertUser(user);
 
       const input = businessIdSchema.parse(req.params);
-      const { message } = businessRejectSchema.parse(req.body);
+      const { message } = businessModerationSchema.parse(req.body);
 
       const service = this.getService(req);
       const business = await service.validate(
@@ -361,7 +361,7 @@ export class BusinessesController {
       assertUser(user);
 
       const input = businessIdSchema.parse(req.params);
-      const { message } = businessModerationSchema.parse(req.body);
+      const { message } = businessRejectSchema.parse(req.body);
 
       const service = this.getService(req);
       const business = await service.reject(

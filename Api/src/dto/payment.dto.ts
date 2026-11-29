@@ -10,6 +10,7 @@ export interface Payment {
   currency_minor_unit?: number | null;
   currency: string;
   external_reference?: string | null;
+  description?: string | null;
   stripe_client_request_id?: string | null;
   gateway_target_id?: number | null;
   type: PaymentType;

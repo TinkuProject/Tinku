@@ -225,7 +225,7 @@ export class ReviewsDAO {
                 UNION ALL
 
                 SELECT
-                    COALESCE(p.owner_id, b.owner_id) AS owner_id,
+                    b.owner_id AS owner_id,
                     p.name AS entity_name,
                     'product'::text AS entity_kind
                 FROM products p
@@ -285,7 +285,7 @@ export class ReviewsDAO {
                 UNION ALL
 
                 SELECT
-                    COALESCE(p.owner_id, b.owner_id) AS owner_id,
+                    b.owner_id AS owner_id,
                     p.name AS entity_name,
                     'product'::text AS entity_kind,
                     r.entity_id,

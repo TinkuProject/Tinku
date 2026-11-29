@@ -1,30 +1,14 @@
-// File: src/services/coinPackagesService.js
+import { apiFetch } from '@/services/apiClient';
 
-const API_URL =
-    process.env.NEXT_PUBLIC_API_URL ??
-    'http://localhost:3000';
-
-const BASE = `${API_URL}/coin-packages`;
-
-const authHeader = () => {
-    const token =
-        typeof window !== 'undefined'
-            ? localStorage.getItem('token')
-            : null;
-
-    return token
-        ? { Authorization: `Bearer ${token}` }
-        : {};
-};
+const BASE = '/coin-packages';
 
 async function request(url, options = {}) {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
         ...options,
         headers: {
             ...(options.body
                 ? { 'Content-Type': 'application/json' }
                 : {}),
-            ...authHeader(),
             ...(options.headers || {}),
         },
         cache: 'no-store',
