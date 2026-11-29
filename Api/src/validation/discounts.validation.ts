@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PROMOTION_STATUS } from "../constants/enums.constants";
 
-export const discountCreateSchema = z.object({
+const discountFieldsSchema = z.object({
   business_id: z.number().int().positive(),
   description: z.string().max(500).optional().nullable(),
   discount_percent: z
@@ -12,12 +12,22 @@ export const discountCreateSchema = z.object({
   start_date: z.string().datetime(),
   end_date: z.string().datetime(),
   status: z.enum(PROMOTION_STATUS).optional(),
-}).refine((data) => {
-  return new Date(data.end_date) > new Date(data.start_date);
-}, {
+});
+
+const validDiscountDateRange = (data: {
+  start_date: string;
+  end_date: string;
+}) => new Date(data.end_date) > new Date(data.start_date);
+
+const dateRangeIssue = {
   message: "end_date must be greater than start_date",
   path: ["end_date"],
-});
+};
+
+export const discountCreateSchema = discountFieldsSchema.refine(
+  validDiscountDateRange,
+  dateRangeIssue
+);
 
 export const discountIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
@@ -39,7 +49,16 @@ export const discountBusinessesQuerySchema = z.object({
     .transform((value) => value === "true"),
 });
 
-export const discountUpdateSchema = discountCreateSchema.partial();
+export const discountUpdateSchema = discountFieldsSchema.partial().refine(
+  (data) =>
+    data.start_date === undefined ||
+    data.end_date === undefined ||
+    validDiscountDateRange({
+      start_date: data.start_date,
+      end_date: data.end_date,
+    }),
+  dateRangeIssue
+);
 
 export type DiscountCreateInput = z.infer<typeof discountCreateSchema>;
 export type DiscountUpdateInput = z.infer<typeof discountUpdateSchema>;
