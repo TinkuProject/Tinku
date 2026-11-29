@@ -14,6 +14,13 @@ import { PublicEntityVisibilityService } from "../services/public-entity-visibil
 
 export class MediaController {
 
+  private ownershipEntityId(
+    entityType: string,
+    entityId: string | number
+  ): string | number {
+    return entityType === "user" ? String(entityId) : Number(entityId);
+  }
+
   private getService(req: Request): MediaService {
     const db = getUserClientFromRequest(req);
     const dao = new MediaDAO(db);
@@ -122,7 +129,7 @@ export class MediaController {
       const existing = await service.getById(id);
       await new OwnershipService(supabaseAdmin).validate(
         existing.entity_type,
-        existing.entity_id,
+        this.ownershipEntityId(existing.entity_type, existing.entity_id),
         req.user!
       );
 
@@ -146,7 +153,7 @@ export class MediaController {
       const existing = await service.getById(id);
       await new OwnershipService(supabaseAdmin).validate(
         existing.entity_type,
-        existing.entity_id,
+        this.ownershipEntityId(existing.entity_type, existing.entity_id),
         req.user!
       );
 
@@ -248,7 +255,7 @@ export class MediaController {
       const existing = await service.getByUrl(url);
       await new OwnershipService(supabaseAdmin).validate(
         existing.entity_type,
-        existing.entity_id,
+        this.ownershipEntityId(existing.entity_type, existing.entity_id),
         req.user!
       );
 
