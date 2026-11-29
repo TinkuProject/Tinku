@@ -130,7 +130,14 @@ export default function BusinessPage() {
   const { categories, loadingList: loadingCats } = useCategories();
 
   const categoryOptions = useMemo(
-    () => (categories || []).map((c) => ({ value: c.id, label: c.name })),
+    () =>
+      (categories || [])
+        .filter((category) => category?.entity_type === 'business')
+        .map((category) => ({
+          value: category.id,
+          label: category.name,
+          businessType: category.business_type,
+        })),
     [categories]
   );
 
@@ -189,6 +196,7 @@ export default function BusinessPage() {
     setFormData((f) => ({
       ...f,
       [name]: value,
+      ...(name === 'business_type' ? { category_id: '' } : {}),
     }));
   };
 

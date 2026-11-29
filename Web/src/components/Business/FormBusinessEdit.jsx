@@ -182,6 +182,7 @@ export default function FormBusinessEdit({
     setForm((f) => ({
       ...f,
       [name]: value,
+      ...(name === 'business_type' ? { category_id: '' } : {}),
     }));
   };
 
@@ -278,6 +279,14 @@ export default function FormBusinessEdit({
     [form?.category_id]
   );
 
+  const matchingCategoryOptions = useMemo(
+    () =>
+      categoryOptions.filter(
+        (option) => option.businessType === form.business_type
+      ),
+    [categoryOptions, form.business_type]
+  );
+
   const imagesForThisBiz = useMemo(
     () => mediaItems.filter((m) => String(m.entity_id ?? '') === String(businessId)),
     [mediaItems, businessId]
@@ -323,7 +332,7 @@ export default function FormBusinessEdit({
               <option value="" disabled>
                 Selecciona una categoría…
               </option>
-              {categoryOptions.map((opt) => (
+              {matchingCategoryOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>

@@ -23,6 +23,9 @@ export default function BusinessForm({
 }) {
   // Previews confiables con cleanup
   const [previews, setPreviews] = useState([]);
+  const matchingCategoryOptions = categoryOptions.filter(
+    (option) => option.businessType === formData.business_type
+  );
 
   useEffect(() => {
     const urls = (files || []).map((f) => ({
@@ -96,7 +99,7 @@ export default function BusinessForm({
               <option value="" disabled>
                 Selecciona una categoría…
               </option>
-              {categoryOptions.map((opt) => (
+              {matchingCategoryOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
