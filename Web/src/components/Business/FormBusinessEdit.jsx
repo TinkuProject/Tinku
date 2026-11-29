@@ -73,6 +73,7 @@ export default function FormBusinessEdit({
   });
 
   const [mediaItems, setMediaItems] = useState([]);
+  const [mediaIdsToRemove, setMediaIdsToRemove] = useState([]);
   const [files, setFiles] = useState([]);
   const [previews, setPreviews] = useState([]);
 
@@ -82,6 +83,7 @@ export default function FormBusinessEdit({
     let mounted = true;
 
     setMediaItems([]);
+    setMediaIdsToRemove([]);
     setFiles([]);
     setPreviews([]);
     setLoading(true);
@@ -209,16 +211,14 @@ export default function FormBusinessEdit({
     });
   };
 
-  const removeExisting = async (mediaId) => {
-    try {
-      await mediaService.remove(mediaId);
+  const removeExisting = (mediaId) => {
+    if (!mediaId) return;
 
-      setMediaItems((prev) =>
-        prev.filter((m) => String(m.id) !== String(mediaId))
-      );
-    } catch (e) {
-      setErrorMsg(e.message || 'No se pudo eliminar la imagen');
-    }
+    setMediaIdsToRemove((previous) =>
+      previous.some((id) => String(id) === String(mediaId))
+        ? previous
+        : [...previous, mediaId]
+    );
   };
 
   const onSubmit = async (e) => {
@@ -254,6 +254,12 @@ export default function FormBusinessEdit({
         body: payload,
       });
 
+      if (mediaIdsToRemove.length) {
+        await Promise.all(
+          mediaIdsToRemove.map((mediaId) => mediaService.remove(mediaId))
+        );
+      }
+
       if (files.length) {
         const urls = await uploadImages(files, {
           entityType: 'business',
@@ -288,8 +294,13 @@ export default function FormBusinessEdit({
   );
 
   const imagesForThisBiz = useMemo(
-    () => mediaItems.filter((m) => String(m.entity_id ?? '') === String(businessId)),
-    [mediaItems, businessId]
+    () =>
+      mediaItems.filter(
+        (media) =>
+          String(media.entity_id ?? '') === String(businessId) &&
+          !mediaIdsToRemove.some((id) => String(id) === String(media.id))
+      ),
+    [mediaItems, mediaIdsToRemove, businessId]
   );
 
   if (loading) {
@@ -472,7 +483,9 @@ export default function FormBusinessEdit({
                   <button
                     type="button"
                     onClick={() => removeExisting(m.id)}
-                    className="absolute top-1 right-1 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition"
+                    disabled={saving}
+                    aria-label="Quitar imagen existente"
+                    className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white text-xs px-2 py-1 rounded shadow disabled:opacity-60"
                   >
                     Quitar
                   </button>
@@ -532,7 +545,9 @@ export default function FormBusinessEdit({
                   <button
                     type="button"
                     onClick={() => removeNewAt(idx)}
-                    className="absolute top-1 right-1 bg-red-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition"
+                    disabled={saving}
+                    aria-label="Quitar imagen seleccionada"
+                    className="absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white text-xs px-2 py-1 rounded shadow disabled:opacity-60"
                   >
                     Quitar
                   </button>
