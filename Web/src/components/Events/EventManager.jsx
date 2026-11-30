@@ -105,7 +105,12 @@ export default function EventManager() {
             (categories || [])
                 .filter((c) => {
                     const status = String(c.status ?? 'active').toLowerCase();
-                    return status === 'active' || status === '1' || status === 'true';
+                    const isActive =
+                        status === 'active' ||
+                        status === '1' ||
+                        status === 'true';
+
+                    return isActive && c.entity_type === 'event';
                 })
                 .map((c) => ({
                     value: c.id,
