@@ -33,6 +33,7 @@ export class TouristPlacesController {
       }
 
       const input = touristPlaceCreateSchema.parse(req.body);
+      await this.assertTouristPlaceCategory(req, input.category_id);
 
       const service = this.getService(req);
       const result = await service.create(input, req.user);
@@ -49,6 +50,15 @@ export class TouristPlacesController {
       const data = await service.getAll();
 
       res.json(data);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
+  getAdmin = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const service = this.getService(req);
+      res.json(await service.getAdmin());
     } catch (err) {
       return handleError(res, err);
     }
@@ -97,7 +107,7 @@ export class TouristPlacesController {
       const mediaDao = new MediaDAO(supabasePublic);
 
       const [places, categories] = await Promise.all([
-        placesDao.findAll(limit, offset),
+        placesDao.findPublic(limit, offset),
         categoriesDao.findAll(),
       ]);
 
@@ -155,6 +165,7 @@ export class TouristPlacesController {
         ...req.body,
         id: Number(req.params.id),
       });
+      await this.assertTouristPlaceCategory(req, input.category_id);
 
       const service = this.getService(req);
       const result = await service.update(input);
@@ -185,6 +196,14 @@ export class TouristPlacesController {
 
     const primary = media.find((item) => item.is_primary) ?? media[0];
     return primary?.url ?? null;
+  }
+
+  private async assertTouristPlaceCategory(req: Request, categoryId?: number): Promise<void> {
+    if (!categoryId) return;
+    const category = await new CategoriesDAO(getUserClientFromRequest(req)).findById(categoryId);
+    if (!category || category.status !== "active" || category.entity_type !== "tourist_place") {
+      throw new Error("Category must be an active tourist place category");
+    }
   }
 
   private readBoundedNumber(

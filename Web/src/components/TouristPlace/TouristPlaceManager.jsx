@@ -64,7 +64,7 @@ export default function TouristPlaceManager() {
     updateOne,
     fetchTagsByPlace,
     replaceTags,
-  } = useTouristPlace({ autoLoad: true });
+  } = useTouristPlace({ autoLoad: true, adminMode: true });
 
   const { fetchForBusinessIds } = useMedia();
   const [mediaByPlace, setMediaByPlace] = useState({});
@@ -116,7 +116,14 @@ export default function TouristPlaceManager() {
   const { categories, loadingList: loadingCats } = useCategories();
 
   const categoryOptions = useMemo(
-    () => (categories || []).map((c) => ({ value: c.id, label: c.name })),
+    () =>
+      (categories || [])
+        .filter(
+          (c) =>
+            String(c?.entity_type || '').toLowerCase() === 'tourist_place' &&
+            String(c?.status || '').toLowerCase() === 'active'
+        )
+        .map((c) => ({ value: c.id, label: c.name })),
     [categories]
   );
 
@@ -332,6 +339,10 @@ export default function TouristPlaceManager() {
     try {
       const created = await createOne(payload, selectedTagIds);
 
+      if (!created) {
+        throw new Error('No se pudo crear el lugar turístico');
+      }
+
       const placeId = Number(
         created?.id ?? created?.data?.id ?? created?.place?.id
       );
@@ -356,6 +367,10 @@ export default function TouristPlaceManager() {
       setIsOpen(false);
 
       toast.success('Lugar turístico creado correctamente');
+
+      if (created._tagSyncError) {
+        toast.error(created._tagSyncError);
+      }
     } catch (e) {
       setFormError(e?.message || 'No se pudo crear el lugar turístico');
     } finally {
@@ -377,6 +392,11 @@ export default function TouristPlaceManager() {
       categoryName: getCategoryName(p),
       images: imgs,
       tags: tagNames,
+      status: p.status,
+      location: p.location,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
+      creator: p.creator_name || p.created_by_name || null,
     });
   };
 
@@ -397,7 +417,10 @@ export default function TouristPlaceManager() {
         )
       );
 
-      await updateOne(placeId, payload, desiredIds);
+      const updated = await updateOne(placeId, payload, desiredIds);
+      if (!updated) {
+        throw new Error('No se pudo actualizar el lugar turístico');
+      }
 
       if (Array.isArray(editFiles) && editFiles.length) {
         await uploadImages(editFiles, {
@@ -421,6 +444,9 @@ export default function TouristPlaceManager() {
       setRemovedMediaIds([]);
 
       toast.success('Lugar turístico actualizado');
+      if (updated._tagSyncError) {
+        toast.error(updated._tagSyncError);
+      }
     } catch (e) {
       setEditError(e?.message || 'No se pudo guardar los cambios');
     } finally {
@@ -434,7 +460,8 @@ export default function TouristPlaceManager() {
     if (!ok) return;
 
     try {
-      await deleteOne(p.id);
+      const archived = await deleteOne(p.id);
+      if (!archived) throw new Error('No se pudo archivar el lugar turístico');
       await fetchAll();
       toast.success('Lugar turístico archivado');
     } catch (e) {
@@ -448,7 +475,8 @@ export default function TouristPlaceManager() {
     try {
       const next = computeNextStatus(p);
 
-      await updateOne(id, { status: next });
+      const updated = await updateOne(id, { status: next });
+      if (!updated) throw new Error('No se pudo actualizar el estado del lugar');
 
       await fetchAll();
 
@@ -749,7 +777,13 @@ export default function TouristPlaceManager() {
                                 );
                                 if (!ok) return;
 
-                                await deleteTag(t.id);
+                                try {
+                                  const deleted = await deleteTag(t.id);
+                                  if (!deleted) throw new Error('No se pudo eliminar el tag');
+                                  toast.success('Tag eliminado');
+                                } catch (e) {
+                                  toast.error(e?.message || 'No se pudo eliminar el tag');
+                                }
                                 await fetchTags();
                               }}
                               className="px-3 py-1 rounded border text-rose-700 hover:bg-rose-50"
@@ -985,6 +1019,20 @@ export default function TouristPlaceManager() {
                 )}
 
                 <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Estado</p>
+                    <p className="text-sm text-slate-800">
+                      {String(viewPlace.status).toLowerCase() === 'active' ? 'Activo' : 'Inactivo'}
+                    </p>
+                  </div>
+                  {viewPlace.location && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Coordenadas</p>
+                      <p className="text-sm text-slate-800">
+                        {viewPlace.location.latitude}, {viewPlace.location.longitude}
+                      </p>
+                    </div>
+                  )}
                   {viewPlace.address && (
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
@@ -1014,6 +1062,21 @@ export default function TouristPlaceManager() {
                       </div>
                     </div>
                   )}
+                </div>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Creado</p>
+                    <p className="text-sm text-slate-800">
+                      {viewPlace.createdAt ? new Date(viewPlace.createdAt).toLocaleString('es-BO') : 'No disponible'}
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Actualizado</p>
+                    <p className="text-sm text-slate-800">
+                      {viewPlace.updatedAt ? new Date(viewPlace.updatedAt).toLocaleString('es-BO') : 'No disponible'}
+                    </p>
+                  </div>
                 </div>
 
                 {viewPlace.description && (

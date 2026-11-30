@@ -12,6 +12,12 @@ router.get("/", controller.getAll);
 router.get("/category/:categoryId", controller.getByCategory);
 router.get("/batch", controller.getByIds);
 router.get(
+  "/admin",
+  authMiddleware,
+  roleMiddleware(["admin", "master"]),
+  controller.getAdmin
+);
+router.get(
   "/mine",
   authMiddleware,
   roleMiddleware(["admin", "master"]),

@@ -57,6 +57,12 @@ async function request(path, { method = 'GET', body, headers, signal } = {}) {
 }
 
 export const TouristPlaceService = {
+    listAdmin(params = {}, opts = {}) {
+        const qs = new URLSearchParams(
+            Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+        ).toString();
+        return request(`/tourist-places/admin${qs ? `?${qs}` : ''}`, opts);
+    },
     list(params = {}, opts = {}) {
         const qs = new URLSearchParams(
             Object.fromEntries(

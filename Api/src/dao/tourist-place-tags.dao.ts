@@ -50,6 +50,16 @@ export class TouristPlaceTagsDAO {
     return data ?? [];
   }
 
+  async findTagIds(input: TouristPlaceIdInput): Promise<number[]> {
+    const { data, error } = await this.db
+      .from(this.table)
+      .select("tag_id")
+      .eq("tourist_place_id", input.tourist_place_id);
+
+    if (error) throw error;
+    return (data ?? []).map((row: any) => Number(row.tag_id));
+  }
+
   async delete(input: TouristPlaceTagInput): Promise<void> {
     const { error } = await this.db
       .from(this.table)

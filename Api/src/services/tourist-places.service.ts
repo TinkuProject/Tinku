@@ -34,6 +34,10 @@ export class TouristPlacesService {
   }
 
   async getAll(): Promise<TouristPlace[]> {
+    return this.dao.findPublic();
+  }
+
+  async getAdmin(): Promise<TouristPlace[]> {
     return this.dao.findAll();
   }
 
@@ -42,7 +46,7 @@ export class TouristPlacesService {
   }
 
   async getById(input: TouristPlaceIdInput): Promise<TouristPlace> {
-    const place = await this.dao.findById(input);
+    const place = await this.dao.findPublicById(input);
 
     if (!place) {
       throw new Error("Tourist place not found");

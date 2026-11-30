@@ -140,13 +140,26 @@ export class TouristPlacesDAO {
     return data ? this.mapToEntity(data) : null;
   }
 
+  async findPublicById(input: TouristPlaceIdInput): Promise<TouristPlace | null> {
+    const { data, error } = await this.db
+      .from(this.table)
+      .select("*")
+      .eq("id", input.id)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (error) throw error;
+    return data ? this.mapToEntity(data) : null;
+  }
+
   async findByIds(ids: number[]): Promise<TouristPlace[]> {
     if (ids.length === 0) return [];
 
     const { data, error } = await this.db
       .from(this.table)
       .select("*")
-      .in("id", ids);
+      .in("id", ids)
+      .eq("status", "active");
 
     if (error) throw error;
 
@@ -160,7 +173,7 @@ export class TouristPlacesDAO {
       .from(this.table)
       .select("*")
       .eq("category_id", input.category_id)
-      .in("status", ["active", "inactive"]);
+      .eq("status", "active");
 
     if (error) throw error;
 

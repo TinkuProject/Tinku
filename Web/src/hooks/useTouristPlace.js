@@ -311,6 +311,11 @@ export default function useTouristPlace({
               )
             );
           }
+
+          created._tagSyncError = getErrorMessage(
+            tagError,
+            'El lugar fue creado, pero no se pudieron asignar las etiquetas.'
+          );
         }
       }
 
@@ -382,6 +387,12 @@ export default function useTouristPlace({
               )
             );
           }
+
+
+          updated._tagSyncError = getErrorMessage(
+            tagError,
+            'El lugar fue actualizado, pero no se pudieron actualizar las etiquetas.'
+          );
         }
       }
 

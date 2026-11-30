@@ -53,7 +53,16 @@ export default function TouristPlaceForm({
   const handlePickImages = (e) => {
     const picked = Array.from(e.target.files || []);
     if (!picked.length) return;
-    onFilesChange([...(files || []), ...picked]);
+    const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
+    const invalid = picked.find((file) => !allowed.has(file.type) || file.size > 5 * 1024 * 1024);
+    if (invalid) {
+      alert(`“${invalid.name}” no es PNG/JPG/WEBP o supera los 5 MB.`);
+      e.target.value = '';
+      return;
+    }
+    const existing = new Set((files || []).map((file) => `${file.name}:${file.size}:${file.lastModified}`));
+    const unique = picked.filter((file) => !existing.has(`${file.name}:${file.size}:${file.lastModified}`));
+    onFilesChange([...(files || []), ...unique]);
     e.target.value = '';
   };
   const removeAt = (idx) => {

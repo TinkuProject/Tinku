@@ -5,6 +5,7 @@ import { touristPlaceTagSchema, touristPlaceIdSchema, tagIdSchema,
 } from "../validation/tourist-place-tags.validation";
 import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabasePublic } from "../config/supabase-client.config";
+import { z } from "zod";
 
 export class TouristPlaceTagsController {
   private getService(req: Request): TouristPlaceTagsService {
@@ -83,11 +84,9 @@ export class TouristPlaceTagsController {
         tourist_place_id: Number(req.params.placeId),
       });
 
-      const { tagIds } = req.body;
-
-      if (!Array.isArray(tagIds)) {
-        throw new Error("tagIds must be an array");
-      }
+      const { tagIds } = z.object({
+        tagIds: z.array(z.number().int().positive()).max(100),
+      }).parse(req.body);
 
       const service = this.getService(req);
       const result = await service.replaceTags(place, tagIds);

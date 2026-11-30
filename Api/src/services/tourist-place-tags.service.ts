@@ -18,7 +18,9 @@ export class TouristPlaceTagsService {
   async getByPlace(input: TouristPlaceIdInput): Promise<any[]> {
     const rows = await this.dao.findByPlace(input);
 
-    return rows.map(r => r.tag);
+    return rows
+      .map(r => r.tag)
+      .filter(tag => tag && tag.status === "active");
   }
 
   async getByTag(input: TagIdInput): Promise<TouristPlaceTag[]> {
@@ -38,21 +40,30 @@ export class TouristPlaceTagsService {
     place: TouristPlaceIdInput,
     tagIds: number[]
   ): Promise<TouristPlaceTag[]> {
-    // limpia todo primero
-    await this.dao.deleteByPlace(place);
-
-    // evita duplicados en el payload
     const uniqueTagIds = [...new Set(tagIds)];
+    const currentTagIds = await this.dao.findTagIds(place);
+    const current = new Set(currentTagIds);
+    const desired = new Set(uniqueTagIds);
 
-    const results = await Promise.all(
-      uniqueTagIds.map((tag_id) =>
-        this.dao.create({
+    // Se insertan primero las nuevas para preservar las relaciones actuales si algo falla.
+    const created = await Promise.all(
+      uniqueTagIds
+        .filter((tagId) => !current.has(tagId))
+        .map((tag_id) => this.dao.create({
           tourist_place_id: place.tourist_place_id,
           tag_id,
-        })
-      )
+        }))
     );
 
-    return results;
+    await Promise.all(
+      currentTagIds
+        .filter((tagId) => !desired.has(tagId))
+        .map((tag_id) => this.dao.delete({
+          tourist_place_id: place.tourist_place_id,
+          tag_id,
+        }))
+    );
+
+    return created;
   }
 }
