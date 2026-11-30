@@ -7,10 +7,18 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaSearch,
+  FaEye,
+  FaEdit,
+  FaPowerOff,
+  FaTrash,
+  FaUserPlus,
+  FaTimes,
 } from 'react-icons/fa';
 
 import RegisterUser from '../Admin/RegisterUser';
+import UpdateUser from '../Admin/UpdateUser';
 import useUsers, { PAGE_SIZE } from '@/hooks/useUsers';
+import { useUser } from '@/context/UserContext';
 
 const ROLE_LABEL = {
   user: 'Usuario',
@@ -23,7 +31,20 @@ function isActiveStatus(status) {
   return status === 'active' || status === 1 || status === true;
 }
 
+function isSystemAccount(user) {
+  return String(user?.email || '').toLowerCase().endsWith('@tinku.local');
+}
+
+function formatDate(value) {
+  if (!value) return 'No registrado';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'No registrado'
+    : date.toLocaleString('es-BO');
+}
+
 export default function User() {
+  const { user: currentUser } = useUser();
   const {
     filteredUsers,
     pageRows,
@@ -44,9 +65,15 @@ export default function User() {
     prevPage,
     nextPage,
     fetchUsers,
+    rowSavingId,
+    handleToggleActiveById,
+    handleDeleteById,
+    handleActivatePartnerById,
   } = useUsers();
 
   const [showModal, setShowModal] = useState(false);
+  const [viewingUser, setViewingUser] = useState(null);
+  const [editingUser, setEditingUser] = useState(null);
 
   const columns = useMemo(
     () => [
@@ -56,6 +83,7 @@ export default function User() {
       { key: 'phone', label: 'Teléfono' },
       { key: 'role', label: 'Rol' },
       { key: 'status', label: 'Estado' },
+      { key: 'actions', label: 'Acciones' },
     ],
     []
   );
@@ -152,6 +180,10 @@ export default function User() {
                     {pageRows.map((u) => {
                       const role = u.role || u.user_type || '—';
                       const isActive = isActiveStatus(u.status);
+                      const systemAccount = isSystemAccount(u);
+                      const isCurrentUser =
+                        String(u.id) === String(currentUser?.id);
+                      const saving = String(rowSavingId) === String(u.id);
 
                       return (
                         <tr
@@ -167,7 +199,14 @@ export default function User() {
                           </td>
 
                           <td className="p-2 border border-[#CBD5E0]">
-                            {u.email || '—'}
+                            <div className="flex items-center gap-2">
+                              <span>{u.email || '—'}</span>
+                              {systemAccount && (
+                                <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                  Sistema
+                                </span>
+                              )}
+                            </div>
                           </td>
 
                           <td className="p-2 border border-[#CBD5E0]">
@@ -187,6 +226,70 @@ export default function User() {
                             >
                               {isActive ? 'Activo' : 'Inactivo'}
                             </span>
+                          </td>
+
+                          <td className="p-2 border border-[#CBD5E0]">
+                            <div className="flex items-center justify-center gap-1">
+                              <ActionButton
+                                title="Ver detalles"
+                                onClick={() => setViewingUser(u)}
+                                className="text-sky-700 hover:bg-sky-50"
+                              >
+                                <FaEye />
+                              </ActionButton>
+
+                              <ActionButton
+                                title={systemAccount ? 'Cuenta del sistema protegida' : 'Editar usuario'}
+                                onClick={() => setEditingUser(u)}
+                                disabled={systemAccount || saving}
+                                className="text-blue-700 hover:bg-blue-50"
+                              >
+                                <FaEdit />
+                              </ActionButton>
+
+                              {role === 'user' && (
+                                <ActionButton
+                                  title="Convertir en socio"
+                                  onClick={() => handleActivatePartnerById(u)}
+                                  disabled={systemAccount || isCurrentUser || saving}
+                                  className="text-emerald-700 hover:bg-emerald-50"
+                                >
+                                  <FaUserPlus />
+                                </ActionButton>
+                              )}
+
+                              <ActionButton
+                                title={
+                                  systemAccount
+                                    ? 'Cuenta del sistema protegida'
+                                    : isCurrentUser
+                                      ? 'No puedes cambiar tu propio estado'
+                                      : isActive
+                                        ? 'Desactivar usuario'
+                                        : 'Activar usuario'
+                                }
+                                onClick={() => handleToggleActiveById(u)}
+                                disabled={systemAccount || isCurrentUser || saving}
+                                className={isActive ? 'text-amber-700 hover:bg-amber-50' : 'text-green-700 hover:bg-green-50'}
+                              >
+                                <FaPowerOff />
+                              </ActionButton>
+
+                              <ActionButton
+                                title={
+                                  systemAccount
+                                    ? 'Cuenta del sistema protegida'
+                                    : isCurrentUser
+                                      ? 'No puedes eliminar tu propia cuenta'
+                                      : 'Eliminar usuario'
+                                }
+                                onClick={() => handleDeleteById(u)}
+                                disabled={systemAccount || isCurrentUser || saving}
+                                className="text-rose-700 hover:bg-rose-50"
+                              >
+                                <FaTrash />
+                              </ActionButton>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -258,6 +361,85 @@ export default function User() {
             </div>
           </div>
         )}
+
+        {viewingUser && (
+          <UserDetails user={viewingUser} onClose={() => setViewingUser(null)} />
+        )}
+
+        {editingUser && (
+          <UpdateUser
+            user={editingUser}
+            onClose={() => setEditingUser(null)}
+            onUpdated={() => fetchUsers({ notify: true })}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ActionButton({ title, onClick, disabled = false, className = '', children }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white transition disabled:cursor-not-allowed disabled:opacity-35 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function UserDetails({ user, onClose }) {
+  const role = user?.role || user?.user_type || '—';
+  const active = isActiveStatus(user?.status);
+
+  const fields = [
+    ['Nombre', user?.first_name],
+    ['Apellido', user?.last_name],
+    ['Usuario', user?.username],
+    ['Correo', user?.email],
+    ['Teléfono', user?.phone],
+    ['C.I.', user?.ci],
+    ['Dirección', user?.address],
+    ['Rol', ROLE_LABEL[role] || role],
+    ['Estado', active ? 'Activo' : 'Inactivo'],
+    ['Creado', formatDate(user?.created_at || user?.createdAt)],
+    ['Actualizado', formatDate(user?.updated_at || user?.updatedAt)],
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-2xl" role="dialog" aria-modal="true">
+        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Detalle del usuario</h2>
+            {isSystemAccount(user) && (
+              <p className="mt-1 text-xs font-semibold text-slate-500">Cuenta interna del sistema</p>
+            )}
+          </div>
+          <button type="button" onClick={onClose} className="rounded-full p-2 text-slate-600 hover:bg-slate-200" aria-label="Cerrar">
+            <FaTimes />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
+          {fields.map(([label, value]) => (
+            <div key={label} className={label === 'Dirección' ? 'sm:col-span-2' : ''}>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+              <p className="mt-1 break-words text-slate-800">{value || 'No registrado'}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex justify-end border-t border-slate-200 px-6 py-4">
+          <button type="button" onClick={onClose} className="rounded-md bg-[#0077B6] px-5 py-2 font-semibold text-white hover:bg-[#005f92]">
+            Cerrar
+          </button>
+        </div>
       </div>
     </div>
   );

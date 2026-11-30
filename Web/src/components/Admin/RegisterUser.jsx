@@ -12,7 +12,7 @@ import {
   FaIdBadge,
 } from 'react-icons/fa';
 import useRegisterForm from '@/hooks/useRegisterForm';
-import { registerUser as registerUserService } from '@/services/authService';
+import { createUser } from '@/services/usersService';
 
 const ROLE_OPTIONS = [
   { label: 'Usuario', value: 'user' },
@@ -32,11 +32,16 @@ export default function RegisterUser({ onClose, onRegistered }) {
     handleSubmit,
     generateUsername,
   } = useRegisterForm({
-    onRegister: (payload) =>
-      registerUserService({
+    onRegister: async (payload) => {
+      const data = await createUser({
         ...payload,
         role,
-      }),
+        status: 'active',
+        email_verified: true,
+      });
+
+      return { success: true, data };
+    },
     onSuccess: () => {
       toast.success('Usuario registrado correctamente');
       onRegistered?.();

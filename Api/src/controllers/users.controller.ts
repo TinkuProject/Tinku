@@ -10,6 +10,27 @@ import { MediaService } from "../services/media.service";
 import { MediaDAO } from "../dao/media.dao";
 
 export class UsersController {
+  private isSystemAccount(email: string | null | undefined): boolean {
+    return String(email || "").toLowerCase().endsWith("@tinku.local");
+  }
+
+  private async assertAdministrativeMutationAllowed(
+    req: Request,
+    service: UsersService,
+    targetId: string,
+    { deleting = false }: { deleting?: boolean } = {}
+  ): Promise<void> {
+    const target = await service.getById({ id: targetId });
+
+    if (this.isSystemAccount(target.email)) {
+      throw new Error("Forbidden");
+    }
+
+    if (deleting && targetId === req.user?.id) {
+      throw new Error("Forbidden");
+    }
+  }
+
   private getService(req: Request): UsersService {
     const db = getUserClientFromRequest(req);
 
@@ -94,6 +115,7 @@ export class UsersController {
       });
 
       const service = this.getService(req);
+      await this.assertAdministrativeMutationAllowed(req, service, input.id);
       const updated = await service.update(input);
 
       res.json(updated);
@@ -142,6 +164,9 @@ export class UsersController {
       });
 
       const service = this.getService(req);
+      await this.assertAdministrativeMutationAllowed(req, service, input.id, {
+        deleting: true,
+      });
       await service.delete(input);
 
       res.status(204).send();

@@ -63,6 +63,28 @@ export async function listUsers() {
 }
 
 /**
+ * Crea un usuario desde el panel administrativo.
+ */
+export async function createUser(payload) {
+    const res = await fetch(`${API_URL}/users`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            ...authHeader(),
+        },
+        body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+        throw new Error(
+            await getErrorMessage(res, 'No se pudo crear el usuario')
+        );
+    }
+
+    return res.json();
+}
+
+/**
  * =========================
  * GET USER
  * =========================
@@ -174,26 +196,7 @@ export async function activatePartner(id) {
         throw new Error('id requerido');
     }
 
-    const res = await fetch(
-        `${API_URL}/users/${id}/role/partner`,
-        {
-            method: 'PATCH',
-            headers: {
-                ...authHeader(),
-            },
-        }
-    );
-
-    if (!res.ok) {
-        throw new Error(
-            await getErrorMessage(
-                res,
-                'No se pudo activar partner'
-            )
-        );
-    }
-
-    return res.json();
+    return updateUser(id, { role: 'partner' });
 }
 
 /**

@@ -108,7 +108,7 @@ export default function useUsers({
         currentUser?.profile?.role ||
         null;
 
-    const canManageUsers = currentRole === 'master';
+    const canManageUsers = ['admin', 'master'].includes(currentRole);
 
     // =====================================================
     // STATE
