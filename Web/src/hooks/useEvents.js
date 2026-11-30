@@ -97,11 +97,11 @@ export default function useEvents(options = {}) {
     const [search, setSearch] = useState('');
 
     /*
-     * En modo administrativo inicia en pending.
+     * El panel administrativo inicia mostrando todos los estados.
      * En modo público no usa filtro administrativo.
      */
     const [statusFilter, setStatusFilter] = useState(
-        adminMode ? 'pending' : ''
+        adminMode ? 'all' : ''
     );
 
     const [categoryFilter, setCategoryFilter] = useState(

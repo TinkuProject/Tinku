@@ -61,7 +61,7 @@ export default function EventManager() {
         error,
         search,
         setSearch,
-        statusFilter = 'active',
+        statusFilter = 'all',
         setStatusFilter,
         fetchAll,
         createOne,
