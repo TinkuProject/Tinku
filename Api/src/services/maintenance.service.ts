@@ -2,9 +2,11 @@ import { MarketplaceDAO } from "../dao/marketplace.dao";
 import { NotificationsDAO } from "../dao/notifications.dao";
 import { NotificationsService } from "./notifications.service";
 import { supabaseAdmin } from "../config/supabase-client.config";
+import { EventsDAO } from "../dao/events.dao";
 
 export function startMaintenance(): () => Promise<void> {
   const marketplace = new MarketplaceDAO();
+  const events = new EventsDAO(supabaseAdmin);
   const notifications = new NotificationsService(new NotificationsDAO(supabaseAdmin));
   let stopped = false;
   let lastExpiration = 0;
@@ -13,7 +15,10 @@ export function startMaintenance(): () => Promise<void> {
   const run = async () => {
     try {
       if (Date.now() - lastExpiration > 60_000) {
-        await marketplace.expirePickups();
+        await Promise.all([
+          marketplace.expirePickups(),
+          events.finishExpiredActive(),
+        ]);
         lastExpiration = Date.now();
       }
       await notifications.flushPushQueue();

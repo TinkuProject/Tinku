@@ -150,6 +150,21 @@ export class EventsDAO {
     return (data || []).map(this.mapToEntity);
   }
 
+  async finishExpiredActive(): Promise<number> {
+    const { data, error } = await this.db
+      .from(this.table)
+      .update({
+        status: "finished",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("status", "active")
+      .lt("end_date", new Date().toISOString())
+      .select("id");
+
+    if (error) throw error;
+    return data?.length ?? 0;
+  }
+
   async update(
     input: EventUpdateInput & EventIdInput & {
       status?: EventStatus;
