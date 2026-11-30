@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 export const vehicleTypeCreateSchema = z.object({
-  name: z.string().min(1).max(50),
+  name: z.string().trim().min(1).max(50),
 });
 
 export const vehicleTypeUpdateSchema = z.object({
   id: z.number().int().positive(),
-  name: z.string().min(1).max(50).optional(),
+  name: z.string().trim().min(1).max(50),
 });
 
 export const vehicleTypeIdSchema = z.object({

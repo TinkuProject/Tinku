@@ -88,4 +88,25 @@ export class VehicleTypesDAO {
 
     return !!data;
   }
+
+  async nameExists(name: string, excludeId?: number): Promise<boolean> {
+    let query = this.db
+      .from(this.table)
+      .select("id")
+      .ilike("name", name.trim());
+
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data, error } = await query.limit(1);
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  }
+
+  async isInUse(id: number): Promise<boolean> {
+    const { count, error } = await this.db
+      .from("transport_lines")
+      .select("id", { count: "exact", head: true })
+      .eq("vehicle_type_id", id);
+    if (error) throw error;
+    return (count ?? 0) > 0;
+  }
 }

@@ -29,7 +29,7 @@ export default function VehicleTypes() {
 
   const handleReload = async () => {
     try {
-      await fetchAll();
+      await fetchAll({ throwOnError: true });
       toast.success('Lista de tipos de vehículos actualizada');
     } catch (e) {
       console.error(e);
@@ -89,8 +89,8 @@ export default function VehicleTypes() {
         onSubmit={async (e) => {
           e.preventDefault();
           if (!newName.trim()) return;
-          await create(newName.trim());
-          setNewName('');
+          const created = await create(newName.trim());
+          if (created) setNewName('');
         }}
         className="flex flex-wrap items-center gap-2"
       >
@@ -107,9 +107,11 @@ export default function VehicleTypes() {
             focus:outline-none focus:ring-2 focus:ring-[#0077B6]
           "
           aria-label="Nuevo tipo de vehículo"
+          maxLength={50}
         />
         <button
           type="submit"
+          disabled={savingId !== null || !newName.trim()}
           className="
             inline-flex items-center gap-2
             px-4 py-2 rounded-md
@@ -117,18 +119,21 @@ export default function VehicleTypes() {
             hover:bg-[#15803D] transition-colors
           "
         >
-          <FaPlus /> Añadir
+          <FaPlus /> {savingId === 'create' ? 'Añadiendo…' : 'Añadir'}
         </button>
       </form>
+
+      {err && (
+        <div className="px-3 py-2 rounded-md bg-red-50 text-red-700 border border-red-200 text-sm">
+          {err}
+        </div>
+      )}
 
       {/* 📋 Tabla de resultados */}
       <div className="overflow-x-auto border border-slate-200 rounded-lg shadow-sm bg-white">
         <table className="min-w-full border-collapse">
           <thead className="bg-[#0077B6]">
             <tr>
-              <th className="p-3 border border-[#006494] w-24 text-left text-white font-semibold">
-                ID
-              </th>
               <th className="p-3 border border-[#006494] text-left text-white font-semibold">
                 Nombre
               </th>
@@ -140,13 +145,13 @@ export default function VehicleTypes() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={3} className="p-6 text-center text-slate-500">
+                <td colSpan={2} className="p-6 text-center text-slate-500">
                   Cargando…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={3} className="p-6 text-center text-slate-500">
+                <td colSpan={2} className="p-6 text-center text-slate-500">
                   Sin resultados.
                 </td>
               </tr>
@@ -157,9 +162,6 @@ export default function VehicleTypes() {
                   className={`${index % 2 === 0 ? 'bg-[#F8FAFC]' : 'bg-white'
                     } hover:bg-[#E0F2FE] transition-colors`}
                 >
-                  <td className="p-2 border border-slate-200 text-center font-medium text-slate-700">
-                    {row.id}
-                  </td>
                   <td className="p-2 border border-slate-200">
                     {editId === row.id ? (
                       <input
@@ -175,6 +177,7 @@ export default function VehicleTypes() {
                         "
                         placeholder="Nombre del tipo"
                         aria-label="Editar nombre de tipo"
+                        maxLength={50}
                       />
                     ) : (
                       <span className="text-slate-800">{row.name || '—'}</span>
@@ -186,8 +189,8 @@ export default function VehicleTypes() {
                         <>
                           <button
                             onClick={async () => {
-                              await update(row.id, editName.trim());
-                              cancelEdit();
+                              const updated = await update(row.id, editName.trim());
+                              if (updated) cancelEdit();
                             }}
                             disabled={savingId === row.id || !editName.trim()}
                             className="

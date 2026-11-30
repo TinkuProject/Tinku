@@ -19,17 +19,20 @@ export default function useVehicleTypes() {
         return [];
     };
 
-    const fetchAll = useCallback(async () => {
+    const fetchAll = useCallback(async ({ throwOnError = false } = {}) => {
         setLoading(true);
         setErr('');
 
         try {
             const data = await VehicleTypesService.list();
             setRows(normalizeList(data));
+            return true;
         } catch (e) {
             setErr(e?.message || 'Error al cargar tipos de vehículo');
             toast.error('No se pudo cargar la lista');
             setRows([]);
+            if (throwOnError) throw e;
+            return false;
         } finally {
             setLoading(false);
         }
@@ -57,6 +60,7 @@ export default function useVehicleTypes() {
             return;
         }
 
+        setSavingId('create');
         const t = toast.loading('Creando…');
 
         try {
@@ -71,7 +75,9 @@ export default function useVehicleTypes() {
             return created;
         } catch (e) {
             toast.error(e?.message || 'Error al crear', { id: t });
-            throw e;
+            return null;
+        } finally {
+            setSavingId(null);
         }
     }, []);
 
@@ -108,7 +114,7 @@ export default function useVehicleTypes() {
             return updated;
         } catch (e) {
             toast.error(e?.message || 'Error al actualizar', { id: t });
-            throw e;
+            return null;
         } finally {
             setSavingId(null);
         }
@@ -138,10 +144,12 @@ export default function useVehicleTypes() {
             toast.success('Eliminado', { id: t });
         } catch (e) {
             toast.error(e?.message || 'Error al eliminar', { id: t });
-            throw e;
+            return false;
         } finally {
             setSavingId(null);
         }
+
+        return true;
     }, []);
 
     return {

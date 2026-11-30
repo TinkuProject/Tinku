@@ -11,7 +11,6 @@ import {
 } from 'react-icons/fa';
 
 import useTransportLines from '@/hooks/useTransportLines';
-import useVehicleTypes from '@/hooks/useVehicleTypes';
 import TransportLinesFormEdit from './TransportLinesFormEdit';
 import toast from 'react-hot-toast';
 
@@ -40,18 +39,6 @@ export default function TransportLinesCard() {
     toggleStatus,
     remove,
   } = useTransportLines();
-
-  const { rows: vehicleTypes } = useVehicleTypes();
-
-  const typeNameById = useMemo(() => {
-    const map = new Map();
-
-    (vehicleTypes || []).forEach((t) => {
-      map.set(t.id, t.name);
-    });
-
-    return map;
-  }, [vehicleTypes]);
 
   const rows = useMemo(() => filteredRows, [filteredRows]);
 
@@ -125,7 +112,6 @@ export default function TransportLinesCard() {
 
             const typeName =
               r.vehicle_type_name ||
-              typeNameById.get(r.vehicle_type_id) ||
               r.vehicle_type_id;
 
             const mediaImages = getMediaImages(r);
