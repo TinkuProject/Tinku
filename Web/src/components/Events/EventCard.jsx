@@ -45,6 +45,7 @@ export default function EventCard({
   const isFinished = event?.status === 'finished';
 
   const isActive = event?.status === 'active';
+  const canEdit = isActive || event?.status === 'pending';
 
   const handleView = () => {
     if (onViewDetails) return onViewDetails(event);
@@ -52,7 +53,7 @@ export default function EventCard({
   };
 
   const handleEditClick = () => {
-    if (!isActive) return;
+    if (!canEdit) return;
     onEdit?.(event);
   };
 
@@ -182,15 +183,15 @@ export default function EventCard({
             <button
               type="button"
               onClick={handleEditClick}
-              disabled={!isActive}
-              className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition ${isActive
+              disabled={!canEdit}
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition ${canEdit
                   ? 'bg-white text-[#2563EB] hover:bg-[#EFF6FF]'
                   : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                 }`}
               title={
-                isActive
+                canEdit
                   ? 'Editar evento'
-                  : 'Solo eventos activos pueden editarse'
+                  : 'Este evento ya no puede editarse'
               }
             >
               <FaEdit />

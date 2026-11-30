@@ -1,6 +1,8 @@
 // File: src/components/Events/EventView.jsx
 'use client';
 
+import { useEffect, useState } from 'react';
+
 import {
     FaCalendarAlt,
     FaMapMarkerAlt,
@@ -20,13 +22,19 @@ function formatDate(value) {
     if (!value) return '—';
 
     try {
-        return new Date(value).toLocaleString();
+        return new Date(value).toLocaleString('es-BO');
     } catch {
         return String(value);
     }
 }
 
 export default function EventView({ event, onClose }) {
+    const [currentImage, setCurrentImage] = useState(0);
+
+    useEffect(() => {
+        setCurrentImage(0);
+    }, [event]);
+
     if (!event) return null;
 
     const {
@@ -43,7 +51,7 @@ export default function EventView({ event, onClose }) {
         images = [],
     } = event;
 
-    const cover = images?.[0] || PLACEHOLDER;
+    const cover = images?.[currentImage] || PLACEHOLDER;
 
     const statusLabel =
         status === 'active'
@@ -210,16 +218,23 @@ export default function EventView({ event, onClose }) {
 
                                 <div className="flex gap-2 overflow-x-auto pb-1">
                                     {images.map((img, idx) => (
-                                        <img
+                                        <button
                                             key={idx}
-                                            src={img}
-                                            alt={`Imagen ${idx + 1}`}
-                                            className="w-28 h-20 object-cover rounded-md border cursor-pointer flex-shrink-0"
+                                            type="button"
+                                            onClick={() => setCurrentImage(idx)}
+                                            aria-label={`Ver imagen ${idx + 1}`}
+                                            className={`w-28 h-20 rounded-md border overflow-hidden flex-shrink-0 ${idx === currentImage ? 'ring-2 ring-[#0077B6]' : ''}`}
                                             style={{ borderColor: UI.border }}
-                                            onError={(e) => {
-                                                e.currentTarget.src = PLACEHOLDER;
-                                            }}
-                                        />
+                                        >
+                                            <img
+                                                src={img}
+                                                alt={`Imagen ${idx + 1}`}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.currentTarget.src = PLACEHOLDER;
+                                                }}
+                                            />
+                                        </button>
                                     ))}
                                 </div>
                             </div>

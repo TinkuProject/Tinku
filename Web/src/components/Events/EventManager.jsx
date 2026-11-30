@@ -67,7 +67,8 @@ export default function EventManager() {
         createOne,
         updateOne,
         removeOne,
-    } = useEvents({ autoLoad: true });
+        finishOne,
+    } = useEvents({ autoLoad: true, adminMode: true });
 
     const { fetchForBusinessIds } = useMedia();
     const [mediaByEvent, setMediaByEvent] = useState({});
@@ -118,6 +119,42 @@ export default function EventManager() {
                 })),
         [categories]
     );
+
+    const businessOptions = useMemo(
+        () =>
+            (businesses || []).map((business) => ({
+                value: business.id ?? business.business_id,
+                label: business.name ?? business.business_name ?? 'Sin nombre',
+            })),
+        [businesses]
+    );
+
+    const getCategoryName = (event) =>
+        event?.category?.name ||
+        event?.category_name ||
+        eventCategoryOptions.find(
+            (option) => String(option.value) === String(event?.category_id)
+        )?.label ||
+        'No especificada';
+
+    const getBusinessName = (event) =>
+        event?.business?.name ||
+        event?.business_name ||
+        businessOptions.find(
+            (option) => String(option.value) === String(event?.business_id)
+        )?.label ||
+        '';
+
+    const localDateKey = (value) => {
+        const date = value instanceof Date ? value : new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+
+        return [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, '0'),
+            String(date.getDate()).padStart(2, '0'),
+        ].join('-');
+    };
 
     const eventIds = useMemo(
         () =>
@@ -257,7 +294,7 @@ export default function EventManager() {
 
             if (Number.isNaN(d.getTime())) return;
 
-            const key = d.toISOString().slice(0, 10);
+            const key = localDateKey(d);
 
             if (!map[key]) map[key] = [];
 
@@ -298,7 +335,7 @@ export default function EventManager() {
 
     const handleReloadEvents = async () => {
         try {
-            await fetchAll();
+            await fetchAll({ throwOnError: true });
             await reloadMedia();
             toast.success('Lista de eventos actualizada');
         } catch (e) {
@@ -326,6 +363,14 @@ export default function EventManager() {
         setCreateForm((prev) => ({
             ...prev,
             [name]: value,
+            ...(name === 'business_id'
+                ? {
+                    business_name:
+                        businessOptions.find(
+                            (option) => String(option.value) === String(value)
+                        )?.label || '',
+                }
+                : {}),
         }));
     };
 
@@ -333,6 +378,16 @@ export default function EventManager() {
         e.preventDefault();
 
         setCreateError('');
+
+        if (!String(createForm.description || '').trim()) {
+            setCreateError('La descripción del evento es obligatoria.');
+            return;
+        }
+
+        if (String(createForm.address || '').trim().length < 3) {
+            setCreateError('Selecciona una ubicación válida en el mapa.');
+            return;
+        }
 
         try {
             setIsSubmitting(true);
@@ -459,6 +514,14 @@ export default function EventManager() {
         setEditForm((prev) => ({
             ...prev,
             [name]: value,
+            ...(name === 'business_id'
+                ? {
+                    business_name:
+                        businessOptions.find(
+                            (option) => String(option.value) === String(value)
+                        )?.label || '',
+                }
+                : {}),
         }));
     };
 
@@ -475,6 +538,16 @@ export default function EventManager() {
         e.preventDefault();
 
         setEditError('');
+
+        if (!String(editForm.description || '').trim()) {
+            setEditError('La descripción del evento es obligatoria.');
+            return;
+        }
+
+        if (String(editForm.address || '').trim().length < 3) {
+            setEditError('Selecciona una ubicación válida en el mapa.');
+            return;
+        }
 
         const id = Number(editingEventId);
 
@@ -503,7 +576,11 @@ export default function EventManager() {
                 },
             };
 
-            await updateOne(id, payload);
+            const updated = await updateOne(id, payload);
+
+            if (!updated) {
+                throw new Error('No se pudo actualizar el evento.');
+            }
 
             const removed = (editOriginalImages || []).filter(
                 (item) => !editExistingImages.includes(item.url)
@@ -559,8 +636,9 @@ export default function EventManager() {
         if (!ok) return;
 
         try {
-            await updateOne(id, { status: 'finished' });
-            await fetchAll();
+            const updated = await finishOne(id);
+            if (!updated) throw new Error('No se pudo finalizar el evento.');
+            await fetchAll({ throwOnError: true });
             toast.success('Evento finalizado');
         } catch (e) {
             console.error('Error al finalizar evento', e);
@@ -579,17 +657,18 @@ export default function EventManager() {
         }
 
         const ok = window.confirm(
-            `¿Eliminar el evento "${ev.name}"?\n\nEsta acción es permanente y no se puede deshacer.`
+            `¿Cancelar el evento "${ev.name}"?\n\nEl evento dejará de estar activo y se procesarán los reembolsos correspondientes.`
         );
 
         if (!ok) return;
 
         try {
-            await removeOne(id);
+            const removed = await removeOne(id);
+            if (!removed) throw new Error('No se pudo cancelar el evento.');
 
-            await fetchAll();
+            await fetchAll({ throwOnError: true });
 
-            toast.success('Evento eliminado');
+            toast.success('Evento cancelado');
         } catch (e) {
             console.error('Error al eliminar evento', e);
 
@@ -603,6 +682,8 @@ export default function EventManager() {
 
         setViewEvent({
             ...ev,
+            category_name: getCategoryName(ev),
+            business_name: getBusinessName(ev),
             images: imgs,
         });
     };
@@ -713,7 +794,9 @@ export default function EventManager() {
 
                 {error && (
                     <div className="px-3 py-2 rounded-md bg-red-50 text-red-700 border border-red-200 text-sm">
-                        {error?.message || 'Error al cargar eventos'}
+                        {typeof error === 'string'
+                            ? error
+                            : error?.message || 'Error al cargar eventos'}
                     </div>
                 )}
 
@@ -737,6 +820,7 @@ export default function EventManager() {
                                     <EventCard
                                         key={id}
                                         event={ev}
+                                        categoryName={getCategoryName(ev)}
                                         imageUrl={imgs[0]}
                                         imageCount={imgs.length}
                                         onView={handleViewEvent}
@@ -814,7 +898,7 @@ export default function EventManager() {
 
                         <div className="grid grid-cols-7 text-xs">
                             {calendarDays.map((day, idx) => {
-                                const dateKey = day.toISOString().slice(0, 10);
+                                const dateKey = localDateKey(day);
                                 const events = eventsByDate[dateKey] || [];
 
                                 const isCurrentMonth =
@@ -918,6 +1002,7 @@ export default function EventManager() {
                             onSubmit={handleCreateSubmit}
                             onCancel={handleCloseCreate}
                             categoryOptions={eventCategoryOptions}
+                            businessOptions={businessOptions}
                             files={createFiles}
                             onFilesChange={setCreateFiles}
                             showStatus={false}
@@ -960,9 +1045,10 @@ export default function EventManager() {
                             onSubmit={handleEditSubmit}
                             onCancel={handleCloseEdit}
                             categoryOptions={eventCategoryOptions}
+                            businessOptions={businessOptions}
                             files={editFiles}
                             onFilesChange={setEditFiles}
-                            showStatus={true}
+                            showStatus={false}
                             existingImageUrls={editExistingImages}
                             onExistingImageUrlsChange={setEditExistingImages}
                         />

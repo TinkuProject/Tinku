@@ -10,7 +10,7 @@ import { buildStatusNotification } from "../helper/notification.helper";
 import { EntityTransportRelationsService } from "./entity-transport-relations.service";
 import { AuditLogsDAO } from "../dao/audit-logs.dao";
 import { assertValidEventDates } from "../helper/event-dates.helper";
-import { assertDirectOwner, assertPrivileged } from "../helper/role.helper";
+import { assertDirectOwner, assertOwnershipAccess, assertPrivileged } from "../helper/role.helper";
 
 export class EventsService {
   constructor(
@@ -281,12 +281,12 @@ export class EventsService {
   // =========================
   async update(
     input: EventUpdateInput & EventIdInput,
-    user_id: string
+    actor: { id: string; role: string }
   ): Promise<Event> {
     const event = await this.dao.findById({ id: input.id });
     if (!event) throw new Error("Event not found");
 
-    assertDirectOwner(event.creator_id, user_id, "Event not found");
+    assertOwnershipAccess(event.creator_id, actor, "Event not found");
 
     if (input.start_date !== undefined || input.end_date !== undefined) {
       assertValidEventDates(
@@ -304,12 +304,28 @@ export class EventsService {
     return updated;
   }
 
+  async finish(
+    input: EventIdInput,
+    actor: { id: string; role: string }
+  ): Promise<Event> {
+    assertPrivileged(actor);
+
+    const event = await this.dao.findById(input);
+    if (!event) throw new Error("Event not found");
+    if (event.status !== "active") throw new Error("Invalid status");
+
+    return this.dao.update({
+      id: input.id,
+      status: "finished",
+    });
+  }
+
   // =========================
   // DELETE
   // =========================
   async softDelete(
     input: EventIdInput,
-    user_id: string
+    actor: { id: string; role: string }
   ): Promise<{ id: number; status: string }> {
     const event = await this.dao.findById(input);
 
@@ -317,12 +333,12 @@ export class EventsService {
       throw new Error("Event not found");
     }
 
-    assertDirectOwner(event.creator_id, user_id, "Event not found");
+    assertOwnershipAccess(event.creator_id, actor, "Event not found");
 
     const deleted = await this.dao.softDelete(input);
 
     await this.auditDao?.create({
-      user_id,
+      user_id: actor.id,
       action: "event_soft_deleted",
       entity_type: "event",
       entity_id: event.id,

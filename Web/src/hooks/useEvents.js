@@ -131,7 +131,7 @@ export default function useEvents(options = {}) {
     // LOAD ALL
     // =====================================================
 
-    const fetchAll = useCallback(async () => {
+    const fetchAll = useCallback(async ({ throwOnError = false } = {}) => {
         /*
          * Si el hook está configurado como administrativo,
          * no debe ejecutar peticiones hasta tener un rol permitido.
@@ -250,6 +250,10 @@ export default function useEvents(options = {}) {
                 );
             }
 
+            if (throwOnError) {
+                throw requestError;
+            }
+
             return [];
         } finally {
             if (reqRef.current === controller) {
@@ -343,7 +347,7 @@ export default function useEvents(options = {}) {
                     )
                 );
 
-                return null;
+                throw requestError;
             } finally {
                 setSavingId(null);
             }
@@ -403,7 +407,7 @@ export default function useEvents(options = {}) {
                     )
                 );
 
-                return null;
+                throw requestError;
             } finally {
                 setSavingId(null);
             }
@@ -461,7 +465,40 @@ export default function useEvents(options = {}) {
                     )
                 );
 
-                return false;
+                throw requestError;
+            } finally {
+                setSavingId(null);
+            }
+        },
+        [canManageEvents]
+    );
+
+    const finishOne = useCallback(
+        async (id) => {
+            if (!canManageEvents || !id) return null;
+
+            setSavingId(id);
+            setError(null);
+
+            try {
+                const updated = await EventService.finish(id);
+
+                setRows((previous) =>
+                    previous.map((row) =>
+                        Number(row.id) === Number(id) ? updated : row
+                    )
+                );
+
+                return updated;
+            } catch (requestError) {
+                logWarning('finishOne', requestError);
+                setError(
+                    getErrorMessage(
+                        requestError,
+                        'No se pudo finalizar el evento.'
+                    )
+                );
+                throw requestError;
             } finally {
                 setSavingId(null);
             }
@@ -739,6 +776,7 @@ export default function useEvents(options = {}) {
         createOne,
         updateOne,
         removeOne,
+        finishOne,
 
         approveOne,
         rejectOne,

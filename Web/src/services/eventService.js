@@ -109,6 +109,15 @@ export const EventService = {
         });
     },
 
+    finish(id, opts = {}) {
+        if (!id) throw new Error('id is required');
+
+        return request(`/events/${id}/finish`, {
+            method: 'PATCH',
+            ...opts,
+        });
+    },
+
     // =====================================================
     // FILTERS
     // =====================================================

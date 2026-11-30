@@ -316,8 +316,8 @@ export class EventsController {
   // =========================
   update = async (req: Request, res: Response): Promise<void> => {
     try {
-      const userId = req.user?.id;
-      if (!userId) throw new Error("Unauthorized");
+      const user = req.user;
+      assertUser(user);
 
       const data = eventUpdateSchema.parse(req.body);
       const { id } = eventIdSchema.parse(req.params);
@@ -325,8 +325,26 @@ export class EventsController {
       const service = this.getService(req);
       const result = await service.update(
         { ...data, id },
-        userId
+        { id: user.id, role: user.role }
       );
+
+      res.json(result);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
+  finish = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user = req.user;
+      assertUser(user);
+
+      const input = eventIdSchema.parse(req.params);
+      const service = this.getService(req);
+      const result = await service.finish(input, {
+        id: user.id,
+        role: user.role,
+      });
 
       res.json(result);
     } catch (err) {
@@ -339,15 +357,15 @@ export class EventsController {
   // =========================
   softDelete = async (req: Request, res: Response): Promise<void> => {
     try {
-      const userId = req.user?.id;
-
-      if (!userId) {
-        throw new Error("Unauthorized");
-      }
+      const user = req.user;
+      assertUser(user);
 
       const input = eventIdSchema.parse(req.params);
       const service = this.getService(req);
-      const updated = await service.softDelete(input, userId);
+      const updated = await service.softDelete(input, {
+        id: user.id,
+        role: user.role,
+      });
 
       res.status(200).json(updated);
     } catch (err) {
