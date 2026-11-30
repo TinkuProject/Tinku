@@ -8,7 +8,7 @@ export const idParamSchema = z.object({
 // CREATE
 export const categoryCreateSchema = z
   .object({
-    name: z.string().min(1),
+    name: z.string().trim().min(1).max(100),
     entity_type: z.enum(CATEGORY_ENTITY_TYPE),
     business_type: z.enum(BUSINESS_TYPE).optional().nullable(),
   })
@@ -25,7 +25,7 @@ export const categoryCreateSchema = z
 // UPDATE
 export const categoryUpdateSchema = z
   .object({
-    name: z.string().min(1).optional(),
+    name: z.string().trim().min(1).max(100).optional(),
     entity_type: z.enum(CATEGORY_ENTITY_TYPE).optional(),
     business_type: z.enum(BUSINESS_TYPE).optional().nullable(),
   })

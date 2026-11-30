@@ -31,7 +31,7 @@ function businessLabel(type) {
 
 export default function CategoryRow({
   category,
-  index,
+  categoryId,
   rowUpdatingId,
   onEdit,
   onToggleActive,
@@ -90,7 +90,7 @@ export default function CategoryRow({
         <div className="flex justify-center items-center gap-2">
           <button
             type="button"
-            onClick={() => onEdit(index)}
+            onClick={() => onEdit(categoryId)}
             disabled={isLoading || isSubmitting}
             className="p-2 rounded-md bg-white hover:bg-slate-100 border border-slate-300 transition disabled:opacity-60"
             title="Editar"
@@ -100,7 +100,7 @@ export default function CategoryRow({
 
           <button
             type="button"
-            onClick={() => onToggleActive(index)}
+            onClick={() => onToggleActive(categoryId)}
             disabled={isLoading || isSubmitting}
             className={`p-2 rounded-md border transition disabled:opacity-60 ${!isActive
                 ? 'bg-teal-50 text-[#0077B6] hover:bg-teal-100 border-teal-200'
@@ -113,7 +113,7 @@ export default function CategoryRow({
 
           <button
             type="button"
-            onClick={() => onDelete(index)}
+            onClick={() => onDelete(categoryId)}
             disabled={isLoading || isSubmitting}
             className="p-2 rounded-md border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition disabled:opacity-60"
             title="Eliminar"

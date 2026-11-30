@@ -25,7 +25,8 @@ export default function useCategories() {
         currentUser?.profile?.role ||
         null;
 
-    const canManageCategories = currentRole === 'master';
+    const canManageCategories =
+        currentRole === 'admin' || currentRole === 'master';
 
     // =====================================================
     // STATE
@@ -40,6 +41,8 @@ export default function useCategories() {
 
     const [preview, setPreview] = useState('');
     const [hasImage, setHasImage] = useState(false);
+    const [editingMediaId, setEditingMediaId] = useState(null);
+    const [removeExistingImage, setRemoveExistingImage] = useState(false);
 
     const [categories, setCategories] = useState([]);
     const [loadingList, setLoadingList] = useState(false);
@@ -119,6 +122,12 @@ export default function useCategories() {
     }, []);
 
     const resetForm = useCallback(() => {
+        setPreview((currentPreview) => {
+            if (currentPreview?.startsWith('blob:')) {
+                URL.revokeObjectURL(currentPreview);
+            }
+            return '';
+        });
         setFormData({
             name: '',
             entity_type: '',
@@ -126,8 +135,9 @@ export default function useCategories() {
             file: null,
         });
 
-        setPreview('');
         setHasImage(false);
+        setEditingMediaId(null);
+        setRemoveExistingImage(false);
         setEditIndex(null);
         setErrorMsg('');
     }, []);
@@ -149,8 +159,7 @@ export default function useCategories() {
         }
 
         /*
-         * Category solamente está disponible para master.
-         * Un user, partner o admin no debe llamar /categories/admin.
+         * Category solamente está disponible para admin y master.
          */
         if (!canManageCategories) {
             setCategories([]);
@@ -278,10 +287,22 @@ export default function useCategories() {
 
         if (!file) return;
 
-        if (!file.type?.startsWith('image/')) {
+        const allowedTypes = new Set([
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'image/gif',
+        ]);
+
+        if (!allowedTypes.has(file.type)) {
             setErrorMsg(
-                'El archivo seleccionado debe ser una imagen.'
+                'Formatos permitidos: JPG, PNG, WEBP o GIF.'
             );
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setErrorMsg('La imagen no debe superar los 5 MB.');
             return;
         }
 
@@ -304,8 +325,22 @@ export default function useCategories() {
         });
 
         setHasImage(true);
+        setRemoveExistingImage(false);
         setErrorMsg('');
     }, []);
+
+    const handleClearImage = useCallback(() => {
+        setFormData((previous) => ({ ...previous, file: null }));
+        setPreview((currentPreview) => {
+            if (currentPreview?.startsWith('blob:')) {
+                URL.revokeObjectURL(currentPreview);
+            }
+            return '';
+        });
+        setHasImage(false);
+        setRemoveExistingImage(Boolean(editingMediaId));
+        setErrorMsg('');
+    }, [editingMediaId]);
 
     // =====================================================
     // UPLOAD IMAGE
@@ -397,13 +432,20 @@ export default function useCategories() {
                         payload
                     );
 
-                    await uploadCategoryImageIfNeeded(
-                        categoryId
-                    );
+                    let mediaWarning = '';
+                    try {
+                        await uploadCategoryImageIfNeeded(categoryId);
+                        if ((formData.file || removeExistingImage) && editingMediaId) {
+                            await mediaService.remove(editingMediaId);
+                        }
+                    } catch (mediaError) {
+                        logWarning('update media', mediaError);
+                        mediaWarning = 'Los datos se actualizaron, pero no se pudo cambiar la imagen.';
+                    }
 
                     await loadCategories();
 
-                    toast('Categoría actualizada');
+                    toast(mediaWarning || 'Categoría actualizada');
                 } else {
                     const created =
                         await CategoryService.create(payload);
@@ -419,13 +461,17 @@ export default function useCategories() {
                         );
                     }
 
-                    await uploadCategoryImageIfNeeded(
-                        categoryId
-                    );
+                    let mediaWarning = '';
+                    try {
+                        await uploadCategoryImageIfNeeded(categoryId);
+                    } catch (mediaError) {
+                        logWarning('create media', mediaError);
+                        mediaWarning = 'La categoría fue creada, pero no se pudo subir la imagen.';
+                    }
 
                     await loadCategories();
 
-                    toast('Categoría creada');
+                    toast(mediaWarning || 'Categoría creada');
                 }
 
                 resetForm();
@@ -454,6 +500,8 @@ export default function useCategories() {
             resetForm,
             toast,
             uploadCategoryImageIfNeeded,
+            editingMediaId,
+            removeExistingImage,
         ]
     );
 
@@ -462,7 +510,7 @@ export default function useCategories() {
     // =====================================================
 
     const handleEdit = useCallback(
-        (index) => {
+        (categoryId) => {
             if (!canManageCategories) {
                 setErrorMsg(
                     'No tienes permisos para editar categorías.'
@@ -470,6 +518,9 @@ export default function useCategories() {
                 return;
             }
 
+            const index = categories.findIndex(
+                (category) => String(category.id) === String(categoryId)
+            );
             const category = categories[index];
 
             if (!category) return;
@@ -480,6 +531,10 @@ export default function useCategories() {
                 category.media?.[0]?.media_url ||
                 category.media?.[0]?.path ||
                 '';
+            const mediaId =
+                category.media?.[0]?.id ||
+                category.media?.[0]?.media_id ||
+                null;
 
             setEditIndex(index);
 
@@ -493,6 +548,8 @@ export default function useCategories() {
 
             setPreview(image);
             setHasImage(Boolean(image));
+            setEditingMediaId(mediaId);
+            setRemoveExistingImage(false);
             setErrorMsg('');
 
             if (typeof window !== 'undefined') {
@@ -510,7 +567,7 @@ export default function useCategories() {
     // =====================================================
 
     const handleToggleActive = useCallback(
-        async (index) => {
+        async (categoryId) => {
             if (!canManageCategories) {
                 toast(
                     'No tienes permisos para cambiar el estado.'
@@ -518,7 +575,9 @@ export default function useCategories() {
                 return;
             }
 
-            const category = categories[index];
+            const category = categories.find(
+                (item) => String(item.id) === String(categoryId)
+            );
 
             if (!category?.id) return;
 
@@ -574,7 +633,7 @@ export default function useCategories() {
     // =====================================================
 
     const handleSoftDelete = useCallback(
-        async (index) => {
+        async (categoryId) => {
             if (!canManageCategories) {
                 toast(
                     'No tienes permisos para eliminar categorías.'
@@ -582,7 +641,9 @@ export default function useCategories() {
                 return;
             }
 
-            const category = categories[index];
+            const category = categories.find(
+                (item) => String(item.id) === String(categoryId)
+            );
 
             if (!category?.id) return;
 
@@ -656,6 +717,7 @@ export default function useCategories() {
 
         handleChange,
         handleFileChange,
+        handleClearImage,
         handleSubmit,
         handleEdit,
         handleToggleActive,

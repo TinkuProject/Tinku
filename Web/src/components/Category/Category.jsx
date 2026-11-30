@@ -33,6 +33,7 @@ export default function Category() {
 
     handleChange,
     handleFileChange,
+    handleClearImage,
     handleSubmit,
 
     handleEdit,
@@ -60,6 +61,7 @@ export default function Category() {
         editIndex={editIndex}
         onChange={handleChange}
         onFileChange={handleFileChange}
+        onClearImage={handleClearImage}
         onSubmit={handleSubmit}
         onCancel={resetForm}
       />

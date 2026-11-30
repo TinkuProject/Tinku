@@ -20,6 +20,7 @@ export default function CategoryForm({
 
   onChange,
   onFileChange,
+  onClearImage,
 
   onSubmit,
   onCancel,
@@ -130,14 +131,7 @@ export default function CategoryForm({
         onFileChange={
           onFileChange
         }
-        onClear={() =>
-          onChange({
-            target: {
-              name: 'file',
-              value: null,
-            },
-          })
-        }
+        onClear={onClearImage}
       />
 
       {errorMsg && (

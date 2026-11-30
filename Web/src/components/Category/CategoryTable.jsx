@@ -146,14 +146,14 @@ export default function CategoryTable({
               </tr>
             ) : (
               filteredCategories.map(
-                (category, index) => (
+                (category) => (
                   <CategoryRow
                     key={
                       category.id ??
                       index
                     }
                     category={category}
-                    index={index}
+                    categoryId={category.id}
                     rowUpdatingId={
                       rowUpdatingId
                     }

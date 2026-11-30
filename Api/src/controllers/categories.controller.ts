@@ -55,7 +55,7 @@ export class CategoriesController {
     try {
       const service = this.getPublicService();
       const { id } = idParamSchema.parse(req.params);
-      const result = await service.getById(id);
+      const result = await service.getActiveById(id);
 
       res.json(result);
     } catch (err) {

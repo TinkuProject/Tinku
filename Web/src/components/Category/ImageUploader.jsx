@@ -45,7 +45,7 @@ export default function ImageUploader({
 
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               className="hidden"
               onChange={onFileChange}
               disabled={
@@ -75,7 +75,7 @@ export default function ImageUploader({
           <FaImage className="text-sky-600" />
 
           Formatos permitidos:
-          JPG, PNG, WEBP, GIF
+          JPG, PNG, WEBP, GIF — máximo 5 MB
         </p>
       </div>
 

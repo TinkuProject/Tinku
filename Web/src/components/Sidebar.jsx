@@ -62,7 +62,7 @@ const MENU_ITEMS = [
     component: 'TouristPlaceManager',
   },
   {
-    roles: ['master'],
+    roles: ['admin', 'master'],
     label: 'Categorías',
     icon: FaThList,
     component: 'Category',

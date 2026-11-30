@@ -48,6 +48,7 @@ export class CategoriesDAO {
     const { data, error } = await this.db
       .from(this.table)
       .select("*")
+      .in("status", ["active", "inactive"])
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -65,6 +66,31 @@ export class CategoriesDAO {
     if (error) throw error;
 
     return data ? this.mapToDomain(data) : null;
+  }
+
+  async findActiveById(id: number): Promise<Category | null> {
+    const { data, error } = await this.db
+      .from(this.table)
+      .select("*")
+      .eq("id", id)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (error) throw error;
+    return data ? this.mapToDomain(data) : null;
+  }
+
+  async isInUse(id: number): Promise<boolean> {
+    const tables = ["businesses", "products", "events", "tourist_places"];
+    for (const table of tables) {
+      const { count, error } = await this.db
+        .from(table)
+        .select("id", { count: "exact", head: true })
+        .eq("category_id", id);
+      if (error) throw error;
+      if ((count ?? 0) > 0) return true;
+    }
+    return false;
   }
 
   async findByIds(ids: number[]): Promise<Category[]> {
