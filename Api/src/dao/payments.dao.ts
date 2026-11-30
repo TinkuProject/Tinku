@@ -19,6 +19,7 @@ export class PaymentsDAO {
       currency_minor_unit: data.currency_minor_unit,
       currency: data.currency,
       external_reference: data.external_reference,
+      description: data.description ?? null,
       stripe_client_request_id: data.stripe_client_request_id,
       gateway_target_id: data.gateway_target_id ?? null,
       type: data.type as PaymentType,

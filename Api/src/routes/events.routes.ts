@@ -22,6 +22,7 @@ router.get("/:id", optionalAuthMiddleware, controller.getById);
 router.use(authMiddleware);
 
 router.post("/", roleMiddleware(["partner", "admin", "master"]), controller.create);
+router.put("/:id", roleMiddleware(["partner", "admin", "master"]), controller.update);
 //router.delete("/:id", roleMiddleware(["partner", "admin", "master"]), controller.delete);
 router.delete("/:id", roleMiddleware(["partner", "admin", "master"]), controller.softDelete);
 

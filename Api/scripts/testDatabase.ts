@@ -29,8 +29,19 @@ async function run() {
       }
       await db.query("BEGIN");
       await db.query(fs.readFileSync(path.join(__dirname, "../database/migrations/0030_security_and_order_lifecycle.sql"), "utf8"));
+      // Simulate upgrading an existing database whose base schema predates 0031.
+      await db.query("ALTER TABLE payments DROP COLUMN IF EXISTS description");
+      for (const migration of ["0031_payment_description.sql"]) {
+        await db.query(fs.readFileSync(path.join(__dirname, "../database/migrations", migration), "utf8"));
+      }
+      const paymentDescription = await db.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'payments' AND column_name = 'description'"
+      );
+      if (paymentDescription.rowCount !== 1) {
+        throw new Error("Migration 0031 did not add payments.description");
+      }
       await db.query("COMMIT");
-      console.log("Fresh schema and migration 0030 validated in an isolated database.");
+      console.log("Fresh schema and migrations 0030-0031 validated in an isolated database.");
     } finally { await db.end(); }
     const files = fs.readdirSync(path.join(__dirname, "../tests-integration"))
       .filter(file => file.endsWith(".test.js")).map(file => path.join(__dirname, "../tests-integration", file));

@@ -76,7 +76,7 @@ Campos clave:
 - `method payment_method`: `qr`, `gateway`, `cash_point`.
 - `status payment_status`.
 - `type payment_type`: `partner_upgrade`, `coin_purchase`, `subscription`.
-- `amount`, `currency`, `external_reference`.
+- `amount`, `currency`, `external_reference`, `description` opcional.
 
 ### payment_requests
 
@@ -93,6 +93,8 @@ Restricción:
 - `partner_upgrade` no requiere `target_id`.
 - `coin_purchase` y `subscription` sí requieren `target_id`.
 - Solo puede existir una solicitud pendiente por usuario y tipo.
+
+La migración `0031_payment_description.sql` agrega `payments.description` en bases existentes.
 
 ### financial_transactions
 

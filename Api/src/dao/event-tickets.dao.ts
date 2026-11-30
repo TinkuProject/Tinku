@@ -345,7 +345,15 @@ export class EventTicketsDAO {
 
     if (error) throw error;
 
-    return data as EventTicketCheckInResult;
+    if (!data || typeof data !== "object") {
+      throw new Error("Invalid event ticket check-in response");
+    }
+
+    // PostgreSQL exposes a scalar JSONB function result under the function
+    // name when it is selected through `FROM function(...)`.
+    const result =
+      (data as Record<string, unknown>).check_in_event_ticket ?? data;
+    return result as EventTicketCheckInResult;
   }
 
   private async getTicketDayWithTicketAndEvent(ticketDayId: string) {

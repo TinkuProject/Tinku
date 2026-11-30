@@ -51,8 +51,13 @@ export class DiscountsService {
   }
 
   async update(id: number, data: DiscountUpdateInput) {
-    if (data.start_date && data.end_date) {
-      if (new Date(data.start_date) >= new Date(data.end_date)) {
+    if (data.start_date !== undefined || data.end_date !== undefined) {
+      const current = await this.dao.getById(id);
+      if (!current) throw new Error("Discount not found");
+
+      const startDate = new Date(data.start_date ?? current.start_date);
+      const endDate = new Date(data.end_date ?? current.end_date);
+      if (startDate >= endDate) {
         throw new Error("start_date must be before end_date");
       }
     }

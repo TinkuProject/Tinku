@@ -181,6 +181,7 @@ CREATE TABLE payments (
   currency_minor_unit smallint NULL,
   currency text NOT NULL DEFAULT 'BOB',
   external_reference text, -- id del gateway / QR
+  description text NULL,
   stripe_client_request_id text NULL,
   gateway_target_id bigint NULL,
   type payment_type,

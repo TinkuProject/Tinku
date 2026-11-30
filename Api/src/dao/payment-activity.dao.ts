@@ -38,7 +38,7 @@ export class PaymentActivityDAO {
            COALESCE(
              p.amount,
              CASE
-               WHEN pr.type = 'coin_purchase' THEN cp.price
+               WHEN pr.type = 'coin_purchase' THEN cp.cash_amount
                WHEN pr.type = 'subscription' THEN sp.price
                ELSE 0
              END,
