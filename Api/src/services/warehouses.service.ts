@@ -40,7 +40,7 @@ export class WarehousesService {
   }
 
   async getById(id: number) {
-    const warehouse = await this.dao.findById(id);
+    const warehouse = await this.dao.findPublicById(id);
 
     if (!warehouse) {
       throw new Error("Warehouse not found");
@@ -116,9 +116,9 @@ export class WarehousesService {
       throw new Error("Warehouse already processed");
     }
 
-    const updated = await this.dao.approve(id);
+    const updated = await this.dao.approve(id, admin.id, message);
     if (!updated) {
-      throw new Error("Warehouse not found");
+      throw new Error("Warehouse already processed");
     }
 
     if (warehouse.owner_id) {
@@ -212,9 +212,9 @@ export class WarehousesService {
       throw new Error("Warehouse already processed");
     }
 
-    const updated = await this.dao.reject(id);
+    const updated = await this.dao.reject(id, admin.id, message);
     if (!updated) {
-      throw new Error("Warehouse not found");
+      throw new Error("Warehouse already processed");
     }
 
     if (warehouse.owner_id) {

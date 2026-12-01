@@ -25,7 +25,7 @@ export const warehouseIdParamSchema = z.object({
 });
 
 export const warehouseListQuerySchema = z.object({
-  status: z.enum(WAREHOUSE_STATUS).optional(),
+  status: z.union([z.enum(WAREHOUSE_STATUS), z.literal("rejected")]).optional(),
 });
 
 export const warehouseCreateSchema = z.object({

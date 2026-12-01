@@ -41,6 +41,9 @@ function warehouseSelect(alias = "") {
     ${prefix}address,
     ${prefix}validated,
     ${prefix}status,
+    ${prefix}review_comment,
+    ${prefix}reviewed_by,
+    ${prefix}reviewed_at,
     ST_Y(${prefix}location::geometry) AS latitude,
     ST_X(${prefix}location::geometry) AS longitude,
     ${prefix}created_at,
@@ -79,17 +82,26 @@ export class WarehousesDAO {
 
   async findAll(status?: string) {
     const params: unknown[] = [];
-    const where = status ? "WHERE status = $1" : "";
+    const where = status === "rejected"
+      ? "WHERE w.status = 'inactive' AND w.reviewed_at IS NOT NULL"
+      : status
+        ? "WHERE w.status = $1"
+        : "";
 
-    if (status) {
+    if (status && status !== "rejected") {
       params.push(status);
     }
 
     const result = await query(
-      `SELECT ${warehouseSelect()}
-       FROM warehouses
+      `SELECT ${warehouseSelect("w")},
+         u.first_name AS owner_first_name,
+         u.last_name AS owner_last_name,
+         u.username AS owner_username,
+         u.email AS owner_email
+       FROM warehouses w
+       LEFT JOIN users u ON u.id = w.owner_id
        ${where}
-       ORDER BY created_at DESC`,
+       ORDER BY w.created_at DESC`,
       params
     );
 
@@ -101,6 +113,32 @@ export class WarehousesDAO {
       `SELECT ${warehouseSelect()}
        FROM warehouses
        WHERE id = $1
+       LIMIT 1`,
+      [id]
+    );
+
+    return mapWarehouse(result.rows[0] ?? null);
+  }
+
+  async findPublicById(id: number) {
+    const result = await query(
+      `SELECT
+         id,
+         name,
+         description,
+         phone,
+         email,
+         address,
+         validated,
+         status,
+         ST_Y(location::geometry) AS latitude,
+         ST_X(location::geometry) AS longitude,
+         created_at,
+         updated_at
+       FROM warehouses
+       WHERE id = $1
+         AND status = 'active'
+         AND validated = true
        LIMIT 1`,
       [id]
     );
@@ -217,29 +255,37 @@ export class WarehousesDAO {
     return mapWarehouse(result.rows[0] ?? null);
   }
 
-  async approve(id: number) {
+  async approve(id: number, reviewedBy: string, message?: string) {
     const result = await query(
       `UPDATE warehouses
        SET status = 'active',
            validated = true,
+           review_comment = $3,
+           reviewed_by = $2,
+           reviewed_at = CURRENT_TIMESTAMP,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
+         AND status = 'pending'
        RETURNING ${warehouseSelect()}`,
-      [id]
+      [id, reviewedBy, message?.trim() || null]
     );
 
     return mapWarehouse(result.rows[0] ?? null);
   }
 
-  async reject(id: number) {
+  async reject(id: number, reviewedBy: string, message: string) {
     const result = await query(
       `UPDATE warehouses
        SET status = 'inactive',
            validated = false,
+           review_comment = $3,
+           reviewed_by = $2,
+           reviewed_at = CURRENT_TIMESTAMP,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
+         AND status = 'pending'
        RETURNING ${warehouseSelect()}`,
-      [id]
+      [id, reviewedBy, message.trim()]
     );
 
     return mapWarehouse(result.rows[0] ?? null);

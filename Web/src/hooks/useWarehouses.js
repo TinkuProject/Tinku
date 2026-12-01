@@ -11,6 +11,17 @@ function normalizeList(data) {
   return [];
 }
 
+function warehouseError(error, fallback) {
+  const message = String(error?.message || '');
+  const translations = {
+    'Warehouse not found': 'No se encontró el almacén.',
+    'Warehouse already processed': 'Este almacén ya fue procesado.',
+    Forbidden: 'No tienes permiso para realizar esta acción.',
+    Unauthorized: 'Tu sesión expiró. Vuelve a iniciar sesión.',
+  };
+  return translations[message] || message || fallback;
+}
+
 export default function useWarehouses({ autoLoad = true } = {}) {
   const { user } = useUser();
   const role = user?.role || user?.profile?.role || null;
@@ -45,7 +56,7 @@ export default function useWarehouses({ autoLoad = true } = {}) {
     } catch (requestError) {
       if (requestError?.name !== 'AbortError') {
         setRows([]);
-        setError(requestError?.message || 'No se pudieron cargar los almacenes.');
+        setError(warehouseError(requestError, 'No se pudieron cargar los almacenes.'));
       }
       return [];
     } finally {
@@ -70,7 +81,7 @@ export default function useWarehouses({ autoLoad = true } = {}) {
       replace(updated);
       return updated;
     } catch (requestError) {
-      setError(requestError?.message || 'No se pudo aprobar el almacén.');
+      setError(warehouseError(requestError, 'No se pudo aprobar el almacén.'));
       return null;
     } finally {
       setSavingId(null);
@@ -85,7 +96,7 @@ export default function useWarehouses({ autoLoad = true } = {}) {
       replace(updated);
       return updated;
     } catch (requestError) {
-      setError(requestError?.message || 'No se pudo rechazar el almacén.');
+      setError(warehouseError(requestError, 'No se pudo rechazar el almacén.'));
       return null;
     } finally {
       setSavingId(null);
