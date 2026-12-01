@@ -42,6 +42,18 @@ export class SubscriptionPlansController {
     }
   };
 
+  getAllForAdmin = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const service = this.getService(req);
+      const data = await service.getAllForAdmin();
+
+      res.setHeader("Cache-Control", "no-store");
+      res.json(data);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
   getById = async (req: Request, res: Response): Promise<void> => {
     try {
       const input = subscriptionPlanIdSchema.parse({

@@ -9,7 +9,7 @@ import {
 import useSubscriptionPlans from '@/hooks/useSubscriptionPlans';
 
 import { uploadImages } from '@/services/storageService';
-//import mediaService from '@/services/mediaService';
+import mediaService from '@/services/mediaService';
 
 import Form from '@/components/Tinku/SubscriptionPlans/Form';
 import Table from '@/components/Tinku/SubscriptionPlans/Table';
@@ -37,6 +37,11 @@ export default function SubscriptionPlans() {
         handleToggleActive,
 
         editIndex,
+        rowUpdatingId,
+        errorMsg,
+        message,
+        showMessage,
+        setShowMessage,
 
         loadPlans,
         resetForm,
@@ -59,6 +64,9 @@ export default function SubscriptionPlans() {
 
     const [selectedFile, setSelectedFile] =
         useState(null);
+
+    const [removeExistingImage, setRemoveExistingImage] =
+        useState(false);
 
     // =====================================================
     // SORT
@@ -101,6 +109,9 @@ export default function SubscriptionPlans() {
 
             handleEdit(idx);
 
+            setSelectedFile(null);
+            setRemoveExistingImage(false);
+
             const row = plans[idx];
 
             const image =
@@ -138,7 +149,10 @@ export default function SubscriptionPlans() {
                     indexById(id);
 
                 if (idx >= 0) {
-                    handleDelete(idx);
+                    const plan = plans[idx];
+                    if (window.confirm(`¿Archivar el plan "${plan?.name || ''}"? Esta acción no se puede revertir desde este panel.`)) {
+                        handleDelete(idx);
+                    }
                 }
             },
             [indexById, handleDelete]
@@ -177,7 +191,21 @@ export default function SubscriptionPlans() {
 
             if (!file) return;
 
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            if (!allowedTypes.includes(file.type)) {
+                alert('Formato no permitido. Usa JPG, PNG, WEBP o GIF.');
+                e.target.value = '';
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                alert('La imagen no debe superar los 5 MB.');
+                e.target.value = '';
+                return;
+            }
+
             setSelectedFile(file);
+            setRemoveExistingImage(false);
 
             const localPreview =
                 URL.createObjectURL(file);
@@ -195,14 +223,8 @@ export default function SubscriptionPlans() {
         useCallback(() => {
             setPreview('');
             setSelectedFile(null);
-
-            handleChange({
-                target: {
-                    name: 'image_url',
-                    value: '',
-                },
-            });
-        }, [handleChange]);
+            setRemoveExistingImage(true);
+        }, []);
 
     // =====================================================
     // AFTER SUBMIT
@@ -212,6 +234,10 @@ export default function SubscriptionPlans() {
         useCallback(
             async (savedPlan) => {
                 try {
+                    const previousMedia = editIndex !== null
+                        ? (plans[editIndex]?.media || [])
+                        : [];
+
                     // =============================
                     // SUBIR IMAGEN DESPUÉS
                     // =============================
@@ -245,18 +271,19 @@ export default function SubscriptionPlans() {
                                 }
                             );
 
-                        const imageUrl =
-                            urls?.[0] || '';
-
-                        if (imageUrl) {
-                            handleChange({
-                                target: {
-                                    name: 'image_url',
-                                    value:
-                                        imageUrl,
-                                },
-                            });
+                        if (urls?.[0]) {
+                            await Promise.all(
+                                previousMedia
+                                    .filter((item) => item?.id)
+                                    .map((item) => mediaService.remove(item.id))
+                            );
                         }
+                    } else if (removeExistingImage && savedPlan?.id) {
+                        await Promise.all(
+                            previousMedia
+                                .filter((item) => item?.id)
+                                .map((item) => mediaService.remove(item.id))
+                        );
                     }
 
                     await loadPlans();
@@ -266,6 +293,7 @@ export default function SubscriptionPlans() {
                     setPreview('');
 
                     setSelectedFile(null);
+                    setRemoveExistingImage(false);
                 } catch (err) {
                     console.error(err);
 
@@ -279,9 +307,11 @@ export default function SubscriptionPlans() {
             },
             [
                 selectedFile,
+                removeExistingImage,
+                editIndex,
+                plans,
                 loadPlans,
                 resetForm,
-                handleChange,
             ]
         );
 
@@ -296,6 +326,7 @@ export default function SubscriptionPlans() {
             setPreview('');
 
             setSelectedFile(null);
+            setRemoveExistingImage(false);
         }, [resetForm]);
 
     // =====================================================
@@ -304,6 +335,18 @@ export default function SubscriptionPlans() {
 
     return (
         <div className="space-y-6">
+            {errorMsg && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    {errorMsg}
+                </div>
+            )}
+
+            {showMessage && message && (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                    <span>{message}</span>
+                    <button type="button" onClick={() => setShowMessage(false)} className="font-bold" aria-label="Cerrar mensaje">×</button>
+                </div>
+            )}
             <Form
                 UI={UI}
                 formData={formData}
@@ -354,6 +397,7 @@ export default function SubscriptionPlans() {
                 onImageClick={(url) =>
                     setModalImage(url)
                 }
+                rowUpdatingId={rowUpdatingId}
             />
 
             {modalImage && (
@@ -396,4 +440,4 @@ export default function SubscriptionPlans() {
             )}
         </div>
     );
-} 
+}

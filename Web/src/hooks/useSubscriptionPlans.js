@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 import {
-    getSubscriptionPlans,
+    getSubscriptionPlansForAdmin,
     getSubscriptionPlanById,
 
     createSubscriptionPlan,
@@ -67,9 +67,21 @@ function validateIncludedTinku(
 
     if (
         Number.isNaN(n) ||
+        !Number.isInteger(n) ||
         n < 0
     ) {
         return 'Las Tinku incluidas deben ser un número mayor o igual a 0';
+    }
+
+    return '';
+}
+
+function validateDuration(duration) {
+    if (duration === '' || duration == null) return '';
+
+    const value = Number(duration);
+    if (!Number.isInteger(value) || value < 1) {
+        return 'La duración debe ser un número entero mayor o igual a 1';
     }
 
     return '';
@@ -180,9 +192,10 @@ export default function useSubscriptionPlans() {
     const loadPlans = useCallback(
         async () => {
             setLoadingList(true);
+            setErrorMsg('');
 
             try {
-                const data = await getSubscriptionPlans();
+                const data = await getSubscriptionPlansForAdmin();
 
                 const basePlans = Array.isArray(data) ? data : [];
 
@@ -240,6 +253,7 @@ export default function useSubscriptionPlans() {
             } catch (err) {
                 console.warn('[useSubscriptionPlans] load:', err);
                 setPlans([]);
+                setErrorMsg(err?.message || 'No se pudieron cargar los planes');
             } finally {
                 setLoadingList(false);
             }
@@ -339,6 +353,20 @@ export default function useSubscriptionPlans() {
                         return;
                     }
 
+                    const durationErr = validateDuration(formData.duration_months);
+
+                    if (durationErr) {
+                        setErrorMsg(durationErr);
+                        setIsSubmitting(false);
+                        return;
+                    }
+
+                    if (!/^[A-Za-z]{3,10}$/.test(String(formData.currency || '').trim())) {
+                        setErrorMsg('La moneda debe contener entre 3 y 10 letras');
+                        setIsSubmitting(false);
+                        return;
+                    }
+
                     // PAYLOAD
                     const payload = {
                         name:
@@ -349,8 +377,7 @@ export default function useSubscriptionPlans() {
                         ),
 
                         currency:
-                            formData.currency ||
-                            'BOB',
+                            String(formData.currency || 'BOB').trim().toUpperCase(),
 
                         duration_months:
                             formData.duration_months ===

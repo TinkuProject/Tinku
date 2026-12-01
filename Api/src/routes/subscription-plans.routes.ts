@@ -13,6 +13,7 @@ router.get("/:id", publicCache(300), controller.getById);
 router.use(authMiddleware);
 router.use(roleMiddleware(["admin", "master"]));
 
+router.get("/admin/all", controller.getAllForAdmin);
 router.post("/", controller.create);
 router.patch("/:id", controller.update);
 router.patch("/:id/archive", controller.softDelete);

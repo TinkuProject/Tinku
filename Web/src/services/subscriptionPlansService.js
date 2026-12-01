@@ -73,6 +73,10 @@ export async function getSubscriptionPlans() {
     return request(BASE);
 }
 
+export async function getSubscriptionPlansForAdmin() {
+    return request(`${BASE}/admin/all`);
+}
+
 // =====================================================
 // GET BY ID
 // =====================================================

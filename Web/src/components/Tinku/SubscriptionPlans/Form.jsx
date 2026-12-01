@@ -31,6 +31,7 @@ export default function Form({
                     value={formData.name}
                     onChange={handleChange}
                     required
+                    maxLength={50}
                     placeholder="Tinku Pro"
                     className="px-3 py-2 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
                 />
@@ -44,6 +45,7 @@ export default function Form({
                     type="number"
                     step="0.01"
                     min="0"
+                    inputMode="decimal"
                     name="price"
                     value={formData.price}
                     onChange={handleChange}
@@ -62,6 +64,8 @@ export default function Form({
                     value={formData.currency}
                     onChange={handleChange}
                     placeholder="BOB"
+                    maxLength={10}
+                    required
                     className="px-3 py-2 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
                 />
             </div>
@@ -73,6 +77,7 @@ export default function Form({
                 <input
                     type="number"
                     min="0"
+                    step="1"
                     name="included_tinku"
                     value={formData.included_tinku}
                     onChange={handleChange}
@@ -88,6 +93,7 @@ export default function Form({
                 <input
                     type="number"
                     min="1"
+                    step="1"
                     name="duration_months"
                     value={formData.duration_months}
                     onChange={handleChange}
@@ -118,6 +124,7 @@ export default function Form({
                 </label>
 
                 <ImageUploader
+                    label="Imagen del plan"
                     value={preview}
                     preview={preview}
                     hasImage={!!preview}
@@ -132,7 +139,6 @@ export default function Form({
                 <button
                     type="button"
                     onClick={() => {
-                        onClearImage?.();
                         onCancel?.();
                     }}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border bg-white hover:bg-slate-50 text-slate-800 transition shadow-sm"

@@ -16,6 +16,7 @@ export default function ImageUploader({
 
   onFileChange,
   onClear,
+  label = 'Imagen de categoría',
 }) {
   const imageSrc = preview || value || '';
 
@@ -23,7 +24,7 @@ export default function ImageUploader({
     <div className="space-y-4">
       <div className="space-y-2">
         <label className="block text-sm font-semibold text-gray-800">
-          Imagen de categoría
+          {label}
         </label>
 
         <div className="flex items-center gap-3 flex-wrap">

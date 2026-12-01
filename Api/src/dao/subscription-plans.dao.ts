@@ -44,6 +44,17 @@ export class SubscriptionPlansDAO {
     return (data ?? []).map((item) => this.mapToEntity(item));
   }
 
+  async findAllForAdmin(): Promise<SubscriptionPlan[]> {
+    const { data, error } = await this.db
+      .from(this.table)
+      .select("*")
+      .order("id", { ascending: false });
+
+    if (error) throw error;
+
+    return (data ?? []).map((item) => this.mapToEntity(item));
+  }
+
   async findById(input: SubscriptionPlanIdInput): Promise<SubscriptionPlan | null> {
     const { data, error } = await this.db
       .from(this.table)

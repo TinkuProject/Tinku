@@ -22,6 +22,10 @@ export class SubscriptionPlansService {
     return this.dao.findAll();
   }
 
+  async getAllForAdmin(): Promise<SubscriptionPlan[]> {
+    return this.dao.findAllForAdmin();
+  }
+
   async getById(input: SubscriptionPlanIdInput): Promise<SubscriptionPlan | null> {
     return this.dao.findById(input);
   }
