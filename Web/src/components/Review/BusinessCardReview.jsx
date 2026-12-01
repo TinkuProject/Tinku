@@ -3,7 +3,9 @@
 
 import { FaEnvelope, FaPhoneAlt, FaLayerGroup } from 'react-icons/fa';
 
-const PLACEHOLDER = 'https://via.placeholder.com/800x400?text=Sin+imagen';
+const PLACEHOLDER = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-family="Arial" font-size="32">Sin imagen</text></svg>'
+)}`;
 
 function getStatusInfo(biz) {
   const raw = biz?.status ?? biz?.estado ?? biz?.state;
@@ -20,16 +22,16 @@ function getStatusInfo(biz) {
 
   if (status === 'suspended') {
     return {
-      label: 'Cancelado',
+      label: 'Rechazado',
       bg: 'bg-rose-100',
       text: 'text-rose-700',
       border: 'border-rose-200',
     };
   }
 
-  if (status === 'finished') {
+  if (status === 'inactive') {
     return {
-      label: 'Finalizado',
+      label: 'Inactivo',
       bg: 'bg-slate-200',
       text: 'text-slate-800',
       border: 'border-slate-300',

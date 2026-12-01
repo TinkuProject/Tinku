@@ -52,6 +52,10 @@ export const businessRejectSchema = z.object({
   message: z.string().trim().min(1).max(500),
 });
 
+export const businessReviewQuerySchema = z.object({
+  status: z.enum(BUSINESS_STATUS).optional(),
+});
+
 export const businessBatchSchema = z.object({
   ids: z.string().transform((value, ctx) => {
     const ids = [

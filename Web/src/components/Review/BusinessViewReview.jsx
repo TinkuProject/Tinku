@@ -10,7 +10,6 @@ import {
   FaMapMarkerAlt,
   FaExternalLinkAlt,
   FaUser,
-  FaIdBadge,
   FaInfoCircle,
   FaCheckCircle,
   FaClock,
@@ -26,7 +25,9 @@ const UI = {
   chipRejected: '#FEE2E2',
 };
 
-const PLACEHOLDER = 'https://via.placeholder.com/1280x720?text=Sin+imagen';
+const PLACEHOLDER = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-family="Arial" font-size="42">Sin imagen</text></svg>'
+)}`;
 
 
 /* ===================== Utils ===================== */
@@ -73,7 +74,7 @@ function StatusBadge({ status }) {
     );
   }
 
-  if (s === 'cancelled') {
+  if (s === 'suspended') {
     return (
       <span
         className="text-xs font-semibold px-2 py-1 rounded-full"
@@ -82,7 +83,15 @@ function StatusBadge({ status }) {
           color: '#991B1B',
         }}
       >
-        Cancelado
+        Rechazado
+      </span>
+    );
+  }
+
+  if (s === 'inactive') {
+    return (
+      <span className="text-xs font-semibold px-2 py-1 rounded-full bg-slate-200 text-slate-700">
+        Inactivo
       </span>
     );
   }
@@ -108,20 +117,29 @@ export default function BusinessViewReview({
   onClose,
   onApprove,
   onReject,
+  isSubmitting = false,
 }) {
   const gallery = images.length ? images : [PLACEHOLDER];
   const [current, setCurrent] = useState(0);
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
+
+  useEffect(() => {
+    setCurrent(0);
+    setRejecting(false);
+    setRejectionReason('');
+  }, [business?.id]);
 
   const meta = useMemo(() => {
     const coords = business?.location?.coordinates;
-
     const lng = Number(
-      coords?.[0] ?? business?.lng ?? -66.1568
+      business?.location?.longitude ?? coords?.[0] ?? business?.lng
     );
-
     const lat = Number(
-      coords?.[1] ?? business?.lat ?? -17.3895
+      business?.location?.latitude ?? coords?.[1] ?? business?.lat
     );
+    const hasLocation = Number.isFinite(lat) && Number.isFinite(lng) &&
+      lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
 
     const status = String(
       business?.status ??
@@ -134,15 +152,18 @@ export default function BusinessViewReview({
     const statusLabel =
       status === 'active'
         ? 'Activo'
-        : status === 'cancelled'
-          ? 'Cancelado'
-          : 'Pendiente';
+        : status === 'suspended'
+          ? 'Rechazado'
+          : status === 'inactive'
+            ? 'Inactivo'
+            : 'Pendiente';
 
     return {
       lat,
       lng,
       status,
       statusLabel,
+      hasLocation,
     };
   }, [business]);
 
@@ -150,7 +171,21 @@ export default function BusinessViewReview({
 
   const createdAt =
     business?.created_at || business?.createdAt || business?.created || '';
-  const id = business?.id ?? business?.business_id ?? business?._id ?? '—';
+  const updatedAt = business?.updated_at || business?.updatedAt || '';
+  const ownerName = displayNameFrom(business?.owner) || '—';
+  const ownerEmail = business?.owner?.email || '—';
+  const businessType = business?.business_type === 'service'
+    ? 'Servicio'
+    : business?.business_type === 'business'
+      ? 'Negocio'
+      : '—';
+  const formatDate = (value) => value
+    ? new Intl.DateTimeFormat('es-BO', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'America/La_Paz',
+    }).format(new Date(value))
+    : '—';
 
   const canEvaluate = meta.status === 'pending';
 
@@ -172,7 +207,7 @@ export default function BusinessViewReview({
                 {business?.name || 'Negocio'}
               </h2>
               <p className="text-sm text-[#0077B6] font-medium">
-                {categoryName} · {business?.business_type || '—'}
+                {categoryName} · {businessType}
               </p>
             </div>
 
@@ -182,16 +217,20 @@ export default function BusinessViewReview({
               {canEvaluate && (
                 <>
                   <button
-                    onClick={() => onApprove?.(business)}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold bg-emerald-600 hover:bg-emerald-700"
+                    onClick={() => {
+                      if (window.confirm('¿Aprobar este negocio?')) onApprove?.(business);
+                    }}
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60"
                     title="Aprobar"
                   >
                     <FaCheckCircle /> Aprobar
                   </button>
 
                   <button
-                    onClick={() => onReject?.(business)}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold bg-rose-600 hover:bg-rose-700"
+                    onClick={() => setRejecting(true)}
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-60"
                     title="Rechazar"
                   >
                     <FaBan /> Rechazar
@@ -201,6 +240,7 @@ export default function BusinessViewReview({
 
               <button
                 onClick={onClose}
+                disabled={isSubmitting}
                 className="inline-flex items-center justify-center w-10 h-10 rounded-full border text-slate-700 hover:bg-slate-50"
                 title="Cerrar"
                 aria-label="Cerrar"
@@ -253,15 +293,10 @@ export default function BusinessViewReview({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-[15px]">
-                  <Row label="ID" value={id} icon={<FaIdBadge className="text-slate-400" />} />
                   <Row label="Estado" value={meta.statusLabel} />
                   <Row
-                    label="Estado"
-                    value={meta.statusLabel}
-                  />
-                  <Row
                     label="Tipo de negocio"
-                    value={business?.business_type || '—'}
+                    value={businessType}
                   />
                   <Row label="Categoría" value={categoryName} />
                   <Row label="NIT" value={business?.nit || '—'} />
@@ -322,15 +357,19 @@ export default function BusinessViewReview({
                   />
                   <Row
                     label="Coordenadas"
-                    value={`${meta.lat.toFixed(5)}, ${meta.lng.toFixed(5)}`}
+                    value={meta.hasLocation
+                      ? `${meta.lat.toFixed(5)}, ${meta.lng.toFixed(5)}`
+                      : 'Sin ubicación registrada'}
                   />
                   <Row
                     label="Creado"
-                    value={
-                      createdAt ? new Date(createdAt).toLocaleString() : '—'
-                    }
+                    value={formatDate(createdAt)}
                     icon={<FaClock className="text-slate-400" />}
                   />
+                  <Row label="Actualizado" value={formatDate(updatedAt)} icon={<FaClock className="text-slate-400" />} />
+                  <Row label="Validación" value={business?.validated ? 'Validado' : 'No validado'} />
+                  <Row label="Propietario" value={ownerName} icon={<FaUser className="text-slate-400" />} />
+                  <Row label="Correo propietario" value={ownerEmail} icon={<FaEnvelope className="text-slate-400" />} />
                 </div>
 
                 <div className="mt-4">
@@ -348,7 +387,7 @@ export default function BusinessViewReview({
             <div className="space-y-4">
             
               {/* Card de mapa */}
-              <div
+              {meta.hasLocation ? <div
                 className="bg-white rounded-lg border overflow-hidden"
                 style={{ borderColor: UI.border }}
               >
@@ -371,10 +410,43 @@ export default function BusinessViewReview({
                   Lat: <b>{meta.lat.toFixed(5)}</b> · Lng:{' '}
                   <b>{meta.lng.toFixed(5)}</b>
                 </div>
-              </div>
+              </div> : (
+                <div className="bg-white rounded-lg border p-4 text-sm text-slate-600" style={{ borderColor: UI.border }}>
+                  Este negocio no tiene una ubicación válida registrada.
+                </div>
+              )}
             </div>
           </div>
           {/* /content */}
+          {rejecting && (
+            <div className="border-t p-4 bg-rose-50" style={{ borderColor: UI.border }}>
+              <label className="block text-sm font-semibold text-slate-800 mb-2">
+                Motivo del rechazo
+              </label>
+              <textarea
+                value={rejectionReason}
+                onChange={(event) => setRejectionReason(event.target.value)}
+                maxLength={500}
+                rows={3}
+                className="w-full rounded-lg border border-slate-300 p-3 text-slate-900"
+                placeholder="Explica por qué se rechaza el negocio…"
+                disabled={isSubmitting}
+              />
+              <div className="mt-3 flex justify-end gap-2">
+                <button type="button" onClick={() => setRejecting(false)} disabled={isSubmitting} className="px-4 py-2 rounded-lg border bg-white disabled:opacity-60">
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting || !rejectionReason.trim()}
+                  onClick={() => onReject?.(rejectionReason.trim())}
+                  className="px-4 py-2 rounded-lg bg-rose-600 text-white font-semibold disabled:opacity-50"
+                >
+                  {isSubmitting ? 'Procesando…' : 'Confirmar rechazo'}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

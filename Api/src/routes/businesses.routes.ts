@@ -15,6 +15,7 @@ router.get("/batch", optionalAuthMiddleware, controller.getByIds);
 router.get("/mine", authMiddleware, controller.getMine);
 router.get("/claimable", authMiddleware, roleMiddleware(["partner"]), controller.getClaimable);
 router.get("/status", authMiddleware, roleMiddleware(["admin", "master"]), controller.getByStatus);
+router.get("/review", authMiddleware, roleMiddleware(["admin", "master"]), controller.getReview);
 router.get("/:id/detail", optionalAuthMiddleware, controller.getDetail);
 router.get("/:id", optionalAuthMiddleware, controller.getById);
 

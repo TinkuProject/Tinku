@@ -3,7 +3,8 @@ import { BusinessesService } from "../services/businesses.service";
 import { BusinessesDAO } from "../dao/businesses.dao";
 import { createBusinessSchema, updateBusinessSchema, businessIdSchema,
   businessCategorySchema, businessModerationSchema,
-  businessBatchSchema, businessRejectSchema } from "../validation/businesses.validation";
+  businessBatchSchema, businessRejectSchema,
+  businessReviewQuerySchema } from "../validation/businesses.validation";
 import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabaseAdmin, supabasePublic } from "../config/supabase-client.config";
 import { assertUser } from "../helper/role.helper";
@@ -24,6 +25,7 @@ import { BoostsDAO } from "../dao/boosts.dao";
 import { TransportLinesDAO } from "../dao/transport-lines.dao";
 import { TransportRoutesDAO } from "../dao/transport-routes.dao";
 import { isPrivileged } from "../helper/role.helper";
+import { UsersDAO } from "../dao/users.dao";
 
 export class BusinessesController {
   private getService(req: Request): BusinessesService {
@@ -391,6 +393,44 @@ export class BusinessesController {
       const data = await service.getByStatus(status);
 
       res.json(data);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
+  getReview = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { status } = businessReviewQuerySchema.parse(req.query);
+      const service = this.getService(req);
+      const businesses = status
+        ? await service.getByStatus(status)
+        : await service.getAll(true);
+      const usersDao = new UsersDAO(supabaseAdmin);
+      const ownerIds = [...new Set(
+        businesses.map((business) => business.owner_id).filter(Boolean)
+      )] as string[];
+      const owners = await Promise.all(
+        ownerIds.map((id) => usersDao.findById({ id }))
+      );
+      const ownersById = new Map(
+        owners.filter(Boolean).map((owner) => [owner!.id, owner])
+      );
+
+      res.json(businesses.map((business) => {
+        const owner = business.owner_id
+          ? ownersById.get(business.owner_id)
+          : null;
+        return {
+          ...business,
+          owner: owner ? {
+            first_name: owner.first_name,
+            last_name: owner.last_name,
+            username: owner.username,
+            email: owner.email,
+            phone: owner.phone,
+          } : null,
+        };
+      }));
     } catch (err) {
       return handleError(res, err);
     }

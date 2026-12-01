@@ -206,6 +206,15 @@ async function getByStatus(status, options = {}) {
   });
 }
 
+async function listForReview(status, options = {}) {
+  const params = new URLSearchParams();
+  if (status && status !== "all") params.set("status", status);
+  const query = params.toString();
+  return request(`/businesses/review${query ? `?${query}` : ""}`, {
+    signal: options.signal,
+  });
+}
+
 // ========================================
 // CREATE
 // ========================================
@@ -385,6 +394,7 @@ const BusinessService = {
   getByCategory,
   getMine,
   getByStatus,
+  listForReview,
 
   create,
   createOwned,
@@ -408,6 +418,7 @@ export {
   getByCategory,
   getMine,
   getByStatus,
+  listForReview,
   create,
   createOwned,
   createSystem,

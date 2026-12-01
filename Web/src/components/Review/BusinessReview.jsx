@@ -1,7 +1,7 @@
 // File: src/components/Review/BusinessReview.jsx
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FaSearch, FaSyncAlt } from 'react-icons/fa';
 import BusinessCardReview from '@/components/Review/BusinessCardReview';
 import BusinessViewReview from '@/components/Review/BusinessViewReview';
@@ -9,10 +9,6 @@ import useBusiness from '@/hooks/useBusiness';
 import useMedia from '@/hooks/useMedia';
 import useCategories from '@/hooks/useCategories';
 import toast from 'react-hot-toast';
-
-// 🆕 imports para notificaciones y user
-import { useUser } from '@/context/UserContext';
-import { NotificationsService } from '@/services/notificationsService';
 
 const UI = { primary: '#0077B6', border: '#E2E8F0' };
 
@@ -33,45 +29,28 @@ function CardSkeleton() {
   );
 }
 
-// dueño del negocio (user_id)
-const getOwnerId = (b) => {
-  return (
-    b?.user_id ??
-    b?.userId ??
-    b?.id_user ??
-    b?.owner?.id ??
-    b?.owner?.user_id ??
-    null
-  );
-};
-
 const STATUS_FILTERS = [
   { id: 'pending', label: 'Pendientes' },
   { id: 'active', label: 'Activos' },
-  { id: 'suspended', label: 'Cancelados' },
+  { id: 'suspended', label: 'Rechazados' },
   { id: 'all', label: 'Todos' },
 ];
 
 export default function BusinessReview() {
 
-  // 1️⃣ primero usuario
-  const { user: currentUser } = useUser();
-
-  // 2️⃣ después token
   const [token, setToken] = useState(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setToken(localStorage.getItem('token'));
     }
-  }, [currentUser]);
+  }, []);
 
   // 3️⃣ después useBusiness
   const {
     businesses,
     loading,
-    fetchAll,
-    fetchByStatus,
+    fetchForReview,
     validateOne,
     rejectOne,
   } = useBusiness({
@@ -81,13 +60,6 @@ export default function BusinessReview() {
   const { fetchForBusinessIds } = useMedia();
   const { categories, loadingList: loadingCats } = useCategories();
 
-  const senderId =
-    currentUser?.id ??
-    currentUser?.user_id ??
-    currentUser?.uid ??
-    currentUser?.idUser ??
-    null;
-
   // modal
   const [viewing, setViewing] = useState(null); // { business, images, categoryName }
   const [submitting, setSubmitting] = useState(false);
@@ -96,24 +68,17 @@ export default function BusinessReview() {
   const [statusFilter, setStatusFilter] = useState('pending');
   const [query, setQuery] = useState('');
 
-  useEffect(() => {
+  const loadReview = useCallback(async () => {
     if (!token) return;
+    await fetchForReview(statusFilter);
+  }, [token, statusFilter, fetchForReview]);
 
-    const load = async () => {
-      try {
-        if (statusFilter === 'all') {
-          await fetchAll();
-        } else {
-          await fetchByStatus(statusFilter);
-        }
-      } catch (err) {
-        console.error(err);
-        toast.error('No se pudo cargar negocios');
-      }
-    };
-
-    load();
-  }, [token, statusFilter, fetchAll, fetchByStatus]);
+  useEffect(() => {
+    loadReview().catch((err) => {
+      console.error(err);
+      toast.error('No se pudo cargar negocios');
+    });
+  }, [loadReview]);
 
   // helper categoría
   const categoryOptions = useMemo(
@@ -214,24 +179,14 @@ export default function BusinessReview() {
 
     try {
       await validateOne(id);
-
-      await fetchByStatus(statusFilter);
-
-      toast.success(
-        'Negocio aprobado correctamente ✔️'
-      );
-
-      const ownerId = getOwnerId(biz);
-
-      if (ownerId && senderId) {
-        await NotificationsService.create({
-          user_id: String(ownerId),
-          sender_id: String(senderId),
-          message: `Tu negocio "${biz?.name ?? ''}" ha sido aprobado ✅`,
-        });
-      }
-
       setViewing(null);
+      toast.success('Negocio aprobado correctamente');
+      try {
+        await loadReview();
+      } catch (refreshError) {
+        console.error(refreshError);
+        toast.error('El negocio fue aprobado, pero no se pudo actualizar la lista');
+      }
     } catch (e) {
       console.error(e);
 
@@ -244,7 +199,7 @@ export default function BusinessReview() {
           'Este negocio ya fue procesado.'
         );
 
-        await fetchByStatus(statusFilter);
+        await loadReview();
 
         setViewing(null);
 
@@ -261,7 +216,7 @@ export default function BusinessReview() {
   };
 
 
-  const handleReject = async () => {
+  const handleReject = async (reason) => {
     const biz = viewing?.business;
 
     const id = Number(
@@ -273,23 +228,15 @@ export default function BusinessReview() {
     setSubmitting(true);
 
     try {
-      await rejectOne(id);
-
-      await fetchByStatus(statusFilter);
-
-      const ownerId = getOwnerId(biz);
-
-      if (ownerId && senderId) {
-        await NotificationsService.create({
-          user_id: String(ownerId),
-          sender_id: String(senderId),
-          message: `Tu negocio "${biz?.name ?? ''}" ha sido rechazado ❌`,
-        });
-      }
-
-      toast.success('Negocio rechazado');
-
+      await rejectOne(id, reason);
       setViewing(null);
+      toast.success('Negocio rechazado');
+      try {
+        await loadReview();
+      } catch (refreshError) {
+        console.error(refreshError);
+        toast.error('El negocio fue rechazado, pero no se pudo actualizar la lista');
+      }
     } catch (e) {
       console.error(e);
 
@@ -302,7 +249,7 @@ export default function BusinessReview() {
           'Este negocio ya fue procesado.'
         );
 
-        await fetchByStatus(statusFilter);
+        await loadReview();
 
         setViewing(null);
 
@@ -320,13 +267,13 @@ export default function BusinessReview() {
 
   const emptyText = (() => {
     switch (statusFilter) {
-      case 'PENDING':
+      case 'pending':
         return 'No hay negocios pendientes de revisión por ahora.';
-      case 'APPROVED':
+      case 'active':
         return 'No hay negocios aprobados que coincidan con el filtro.';
-      case 'REJECTED':
+      case 'suspended':
         return 'No hay negocios rechazados que coincidan con el filtro.';
-      case 'ALL':
+      case 'all':
       default:
         return 'No hay negocios que coincidan con el filtro.';
     }
@@ -338,7 +285,7 @@ export default function BusinessReview() {
         Revisión de Negocios
       </h2>
       <p className="text-slate-600 mb-4">
-        Aprueba o rechaza solicitudes de alta y cambios.
+        Aprueba o rechaza solicitudes de registro de negocios.
       </p>
 
       {/* filtros de estado */}
@@ -380,7 +327,7 @@ export default function BusinessReview() {
         <button
           onClick={async () => {
             try {
-              await fetchAll();
+              await loadReview();
               toast.success('Lista de negocios actualizada');
             } catch (e) {
               console.error(e);
@@ -444,6 +391,7 @@ export default function BusinessReview() {
           onClose={closeModal}
           onApprove={handleApprove}
           onReject={handleReject}
+          isSubmitting={submitting}
         />
       )}
     </section>

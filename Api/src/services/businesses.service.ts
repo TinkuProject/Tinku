@@ -243,11 +243,11 @@ export class BusinessesService {
       throw new Error("Business already processed");
     }
 
-    const updated = await this.dao.validate(input);
-
     if (!business.owner_id) {
       throw new Error("Business owner not found");
     }
+
+    const updated = await this.dao.validate(input);
 
     const notif = buildStatusNotification({
       entityLabel: "Negocio",
@@ -268,7 +268,11 @@ export class BusinessesService {
       read: false,
     });
 
-    await this.refreshTransportRelations(updated);
+    try {
+      await this.refreshTransportRelations(updated);
+    } catch (error) {
+      console.error("Could not refresh business transport relations", error);
+    }
 
     return updated;
   }
@@ -290,11 +294,11 @@ export class BusinessesService {
       throw new Error("Business already processed");
     }
 
-    const updated = await this.dao.reject(input);
-
     if (!business.owner_id) {
       throw new Error("Business owner not found");
     }
+
+    const updated = await this.dao.reject(input);
 
     const notif = buildStatusNotification({
       entityLabel: "Negocio",

@@ -223,6 +223,17 @@ export default function useBusiness({
     [normalizeList, wrap]
   );
 
+  const fetchForReview = useCallback(
+    async (status = 'all') => {
+      const data = await wrap((signal) =>
+        BusinessService.listForReview(status, { signal })
+      );
+      if (data !== undefined) setBusinesses(normalizeList(data));
+      return data;
+    },
+    [normalizeList, wrap]
+  );
+
   // ========================================
   // CREAR NEGOCIO ASOCIADO AL USUARIO
   // ========================================
@@ -486,6 +497,7 @@ export default function useBusiness({
       fetchOne,
       fetchMine,
       fetchByStatus,
+      fetchForReview,
 
       createOne,
       createSystemOne,
@@ -508,6 +520,7 @@ export default function useBusiness({
       fetchOne,
       fetchMine,
       fetchByStatus,
+      fetchForReview,
       createOne,
       createSystemOne,
       updateOne,
