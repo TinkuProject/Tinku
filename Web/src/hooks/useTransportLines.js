@@ -58,12 +58,12 @@ export default function useTransportLines() {
     }
   }, []);
 
-  const fetchAll = useCallback(async () => {
+  const fetchAll = useCallback(async ({ throwOnError = false } = {}) => {
     setLoading(true);
     setErr('');
 
     try {
-      const data = await TransportLinesService.list();
+      const data = await TransportLinesService.listAdmin();
 
       const lines = normalizeList(data);
 
@@ -83,6 +83,7 @@ export default function useTransportLines() {
       }));
 
       setAllRows(withMedia);
+      return true;
     } catch (e) {
       setErr(
         e?.message ||
@@ -94,6 +95,8 @@ export default function useTransportLines() {
       );
 
       setAllRows([]);
+      if (throwOnError) throw e;
+      return false;
     } finally {
       setLoading(false);
     }
@@ -211,6 +214,7 @@ export default function useTransportLines() {
 
       const toastId =
         toast.loading('Creando línea…');
+      setSavingId('create');
 
       try {
         const created =
@@ -232,17 +236,17 @@ export default function useTransportLines() {
           );
         }
 
+        let imageWarning = '';
         if (uploadList.length > 0) {
-          await uploadImages(uploadList, {
-            entityType:
-              'transport_line',
-
-            entityId: created.id,
-          });
+          try {
+            await uploadImages(uploadList, { entityType: 'transport_line', entityId: created.id });
+          } catch {
+            imageWarning = 'La línea fue creada, pero no se pudieron subir las imágenes';
+          }
         }
 
         toast.success(
-          'Línea creada',
+          imageWarning || 'Línea creada',
           {
             id: toastId,
           }
@@ -261,6 +265,8 @@ export default function useTransportLines() {
         );
 
         return false;
+      } finally {
+        setSavingId(null);
       }
     },
     [fetchAll]
@@ -302,10 +308,16 @@ export default function useTransportLines() {
         if (files.vehiclePhotoFile) uploadList.push(files.vehiclePhotoFile);
 
         if (uploadList.length > 0) {
+          if (uploadList.length !== 2) {
+            throw new Error('Para reemplazar imágenes selecciona logo y foto del vehículo');
+          }
           await uploadImages(uploadList, {
             entityType: 'transport_line',
             entityId: id,
           });
+          const oldIds = (allRows.find((row) => Number(row.id) === Number(id))?.media || [])
+            .map((item) => item?.id ?? item?.media_id).filter(Boolean);
+          await Promise.all(oldIds.map((mediaId) => mediaService.remove(mediaId)));
         }
 
         toast.success('Línea actualizada', { id: toastId });
@@ -320,7 +332,7 @@ export default function useTransportLines() {
         setSavingId(null);
       }
     },
-    [fetchAll]
+    [allRows, fetchAll]
   );
 
   // =====================================================

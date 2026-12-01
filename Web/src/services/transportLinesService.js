@@ -61,6 +61,9 @@ async function request(path, { method = 'GET', body, headers, signal } = {}) {
 }
 
 export const TransportLinesService = {
+    listAdmin(opts = {}) {
+        return request('/transport-lines/admin', opts);
+    },
     list(params = {}, opts = {}) {
         return request(`/transport-lines${qs(params)}`, opts);
     },

@@ -4,6 +4,7 @@ import {
 } from "../validation/transport-lines.validation";
 import { TransportLine } from "../dto/transport-line.dto";
 import { EntityTransportRelationsService } from "./entity-transport-relations.service";
+import { AppError } from "../utils/AppError";
 
 export class TransportLinesService {
   constructor(
@@ -12,6 +13,12 @@ export class TransportLinesService {
   ) { }
 
   async create(input: TransportLineCreateInput): Promise<TransportLine> {
+    if (!await this.dao.vehicleTypeExists(input.vehicle_type_id)) {
+      throw new AppError("El tipo de vehículo no existe", 400);
+    }
+    if (await this.dao.nameExists(input.name)) {
+      throw new AppError("Ya existe una línea de transporte con ese nombre", 409);
+    }
     const line = await this.dao.create({
       ...input,
       status: "inactive",
@@ -23,6 +30,10 @@ export class TransportLinesService {
   }
 
   async getAll(): Promise<TransportLine[]> {
+    return this.dao.findPublic();
+  }
+
+  async getAdmin(): Promise<TransportLine[]> {
     return this.dao.findAll();
   }
 
@@ -31,10 +42,10 @@ export class TransportLinesService {
   }
 
   async getById(input: TransportLineIdInput): Promise<TransportLine> {
-    const line = await this.dao.findById(input);
+    const line = await this.dao.findPublicById(input);
 
     if (!line) {
-      throw new Error("Transport line not found");
+      throw new AppError("Línea de transporte no encontrada", 404);
     }
 
     return line;
@@ -53,17 +64,27 @@ export class TransportLinesService {
   }
 
   async update(input: TransportLineUpdateInput): Promise<TransportLine> {
+    if (input.status === "archived") {
+      throw new AppError("Usa la acción de archivar para eliminar una línea", 400);
+    }
     const exists = await this.dao.exists({ id: input.id });
 
     if (!exists) {
-      throw new Error("Transport line not found");
+      throw new AppError("Línea de transporte no encontrada", 404);
+    }
+
+    if (input.vehicle_type_id && !await this.dao.vehicleTypeExists(input.vehicle_type_id)) {
+      throw new AppError("El tipo de vehículo no existe", 400);
+    }
+    if (input.name && await this.dao.nameExists(input.name, input.id)) {
+      throw new AppError("Ya existe una línea de transporte con ese nombre", 409);
     }
 
     if (input.status === "active") {
       const pointCount = await this.dao.countRoutePoints(input.id);
 
       if (pointCount < 2) {
-        throw new Error("Transport line cannot be active without route points");
+        throw new AppError("La línea necesita al menos dos puntos de ruta para activarse", 409);
       }
     }
 
@@ -78,7 +99,7 @@ export class TransportLinesService {
     const exists = await this.dao.exists(input);
 
     if (!exists) {
-      throw new Error("Transport line not found");
+      throw new AppError("Línea de transporte no encontrada", 404);
     }
 
     const line = await this.dao.softDelete(input);

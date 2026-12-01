@@ -50,6 +50,14 @@ export class TransportLinesController {
     }
   };
 
+  getAdmin = async (req: Request, res: Response): Promise<void> => {
+    try {
+      res.json(await this.getService(req).getAdmin());
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
   getActiveWithRoutes = async (_req: Request, res: Response): Promise<void> => {
     try {
       const service = this.getPublicService();

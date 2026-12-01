@@ -10,7 +10,6 @@ import {
   FaToggleOn,
 } from 'react-icons/fa';
 
-import useTransportLines from '@/hooks/useTransportLines';
 import TransportLinesFormEdit from './TransportLinesFormEdit';
 import toast from 'react-hot-toast';
 
@@ -27,7 +26,7 @@ function getMediaImages(row) {
     .filter(Boolean);
 }
 
-export default function TransportLinesCard() {
+export default function TransportLinesCard({ transport }) {
   const {
     filteredRows,
     loading,
@@ -38,7 +37,7 @@ export default function TransportLinesCard() {
     fetchAll,
     toggleStatus,
     remove,
-  } = useTransportLines();
+  } = transport;
 
   const rows = useMemo(() => filteredRows, [filteredRows]);
 
@@ -62,7 +61,7 @@ export default function TransportLinesCard() {
           <button
             onClick={async () => {
               try {
-                await fetchAll();
+                await fetchAll({ throwOnError: true });
                 toast.success('Lista actualizada');
               } catch (e) {
                 toast.error('No se pudo actualizar');
@@ -116,12 +115,10 @@ export default function TransportLinesCard() {
 
             const mediaImages = getMediaImages(r);
 
-            const newestImages = [...mediaImages].reverse();
-
-            const logo = r.logo || newestImages[1] || newestImages[0] || '';
+            const logo = r.logo || mediaImages[0] || '';
 
             const vehiclePhoto =
-              r.vehicle_photo || newestImages[0] || newestImages[1] || '';
+              r.vehicle_photo || mediaImages[1] || '';
 
             return (
               <div
@@ -171,7 +168,6 @@ export default function TransportLinesCard() {
                         {r.name || '—'}
                       </h4>
 
-                      <p className="text-xs text-slate-500">ID: {r.id}</p>
                     </div>
                   </div>
 
@@ -222,6 +218,7 @@ export default function TransportLinesCard() {
         row={editingRow}
         onClose={() => setEditingRow(null)}
         onSaved={fetchAll}
+        transport={transport}
       />
     </div>
   );

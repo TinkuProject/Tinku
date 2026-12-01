@@ -12,11 +12,14 @@ import {
   FaImage,
 } from 'react-icons/fa';
 
-import useTransportLines from '@/hooks/useTransportLines';
-import useVehicleTypes from '@/hooks/useVehicleTypes';
+const validImage = (file) =>
+  ['image/jpeg', 'image/png', 'image/webp'].includes(file?.type) &&
+  file.size <= 5 * 1024 * 1024;
+
 
 export default function RegisterTrasportationLines({
   onCreated,
+  transport,
 }) {
   // =====================================================
   // MODAL
@@ -33,12 +36,10 @@ export default function RegisterTrasportationLines({
     create,
     loading: saving,
     err,
-  } = useTransportLines();
-
-  const {
-    rows: vehicleTypes = [],
-    loading: loadingVehicleTypes,
-  } = useVehicleTypes();
+    vehicleTypes = [],
+    loadingVehicleTypes,
+    savingId,
+  } = transport;
 
   // =====================================================
   // FORM
@@ -133,6 +134,8 @@ export default function RegisterTrasportationLines({
     const file =
       e.target.files?.[0] || null;
 
+    if (file && !validImage(file)) return alert('La imagen debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
+
     if (logoPreview) {
       URL.revokeObjectURL(
         logoPreview
@@ -153,6 +156,8 @@ export default function RegisterTrasportationLines({
   ) => {
     const file =
       e.target.files?.[0] || null;
+
+    if (file && !validImage(file)) return alert('La imagen debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
 
     if (vehiclePreview) {
       URL.revokeObjectURL(
@@ -214,7 +219,7 @@ export default function RegisterTrasportationLines({
   ) => {
     e.preventDefault();
 
-    if (saving) return;
+    if (savingId !== null) return;
 
     const name =
       form.name.trim();
@@ -315,9 +320,7 @@ export default function RegisterTrasportationLines({
                       onChange={
                         handleChange
                       }
-                      disabled={
-                        loadingVehicleTypes
-                      }
+                      disabled={loadingVehicleTypes || vehicleTypes.length === 0}
                       className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
                     >
                       {vehicleTypes.map(
@@ -352,6 +355,7 @@ export default function RegisterTrasportationLines({
                       onChange={
                         handleChange
                       }
+                      maxLength={120}
                       className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
                     />
                   </div>
@@ -376,7 +380,7 @@ export default function RegisterTrasportationLines({
 
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp"
                         onChange={
                           handleLogo
                         }
@@ -413,7 +417,7 @@ export default function RegisterTrasportationLines({
 
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp"
                         onChange={
                           handleVehiclePhoto
                         }
@@ -455,14 +459,14 @@ export default function RegisterTrasportationLines({
                   <button
                     type="submit"
                     disabled={
-                      saving ||
-                      !form.name.trim()
+                      savingId !== null ||
+                      !form.name.trim() || !form.vehicle_type_id
                     }
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#16A34A] text-white font-semibold hover:bg-[#15803D] disabled:opacity-60 disabled:cursor-not-allowed transition"
                   >
                     <FaPlus />
 
-                    {saving
+                    {savingId === 'create'
                       ? 'Creando…'
                       : 'Crear línea'}
                   </button>

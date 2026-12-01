@@ -23,11 +23,8 @@ const RouteMapping = dynamic(() => import('./RouteMapping'), {
 export default function TransportationLines() {
   const [tab, setTab] = useState('vehicle-types');
 
-  const {
-    rows: lines,
-    loading: loadingLines,
-    err: errLines,
-  } = useTransportLines();
+  const transport = useTransportLines();
+  const { rows: lines, loading: loadingLines, err: errLines } = transport;
 
   const [selectedId, setSelectedId] = useState('');
 
@@ -68,8 +65,8 @@ export default function TransportationLines() {
 
       {tab === 'lines' && (
         <div className="space-y-8">
-          <RegisterTrasportationLines />
-          <TransportLinesTable />
+          <RegisterTrasportationLines transport={transport} />
+          <TransportLinesTable transport={transport} />
         </div>
       )}
 

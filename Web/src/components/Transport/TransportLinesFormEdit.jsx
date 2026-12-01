@@ -4,14 +4,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FaSave, FaUpload, FaImage } from 'react-icons/fa';
 
-import useTransportLines from '@/hooks/useTransportLines';
-import useVehicleTypes from '@/hooks/useVehicleTypes';
 
 const UI = {
     primary: '#0077B6',
     border: '#E2E8F0',
     soft: '#F8FAFC',
 };
+
+const validImage = (file) =>
+    ['image/jpeg', 'image/png', 'image/webp'].includes(file?.type) &&
+    file.size <= 5 * 1024 * 1024;
 
 function getMediaImages(row) {
     const media = Array.isArray(row?.media) ? row.media : [];
@@ -26,9 +28,9 @@ export default function TransportLinesFormEdit({
     onClose = () => { },
     row,
     onSaved = () => { },
+    transport,
 }) {
-    const { update, savingId } = useTransportLines();
-    const { rows: vehicleTypes = [] } = useVehicleTypes();
+    const { update, savingId, vehicleTypes = [] } = transport;
 
     const [name, setName] = useState('');
     const [typeId, setTypeId] = useState('');
@@ -87,6 +89,7 @@ export default function TransportLinesFormEdit({
 
     const handleLogoChange = (e) => {
         const file = e.target.files?.[0] || null;
+        if (file && !validImage(file)) return setErr('La imagen debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
 
         if (logoPreview?.startsWith('blob:')) URL.revokeObjectURL(logoPreview);
 
@@ -96,6 +99,7 @@ export default function TransportLinesFormEdit({
 
     const handleVehiclePhotoChange = (e) => {
         const file = e.target.files?.[0] || null;
+        if (file && !validImage(file)) return setErr('La imagen debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
 
         if (vehiclePreview?.startsWith('blob:')) URL.revokeObjectURL(vehiclePreview);
 
@@ -208,7 +212,6 @@ export default function TransportLinesFormEdit({
                             >
                                 <option value="active">Activo</option>
                                 <option value="inactive">Inactivo</option>
-                                <option value="archived">Archivado</option>
                             </select>
                         </div>
 
@@ -236,7 +239,7 @@ export default function TransportLinesFormEdit({
 
                                     <input
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/jpeg,image/png,image/webp"
                                         className="hidden"
                                         onChange={handleLogoChange}
                                     />
@@ -274,7 +277,7 @@ export default function TransportLinesFormEdit({
 
                                     <input
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/jpeg,image/png,image/webp"
                                         className="hidden"
                                         onChange={handleVehiclePhotoChange}
                                     />

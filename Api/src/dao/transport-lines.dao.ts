@@ -44,6 +44,36 @@ export class TransportLinesDAO {
     return (data ?? []).map((i) => this.mapToEntity(i));
   }
 
+  async findPublic(): Promise<TransportLine[]> {
+    const { data, error } = await this.db.from(this.table).select("*")
+      .eq("status", "active").order("name");
+    if (error) throw error;
+    return (data ?? []).map((i) => this.mapToEntity(i));
+  }
+
+  async findPublicById(input: TransportLineIdInput): Promise<TransportLine | null> {
+    const { data, error } = await this.db.from(this.table).select("*")
+      .eq("id", input.id).eq("status", "active").maybeSingle();
+    if (error) throw error;
+    return data ? this.mapToEntity(data) : null;
+  }
+
+  async nameExists(name: string, excludeId?: number): Promise<boolean> {
+    let query = this.db.from(this.table).select("id").ilike("name", name.trim())
+      .in("status", ["active", "inactive"]);
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data, error } = await query.limit(1);
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  }
+
+  async vehicleTypeExists(id: number): Promise<boolean> {
+    const { data, error } = await this.db.from("vehicle_types").select("id")
+      .eq("id", id).maybeSingle();
+    if (error) throw error;
+    return !!data;
+  }
+
   async findActiveWithRoutes(): Promise<TransportLine[]> {
     const { data, error } = await this.db
       .from(this.table)
@@ -75,7 +105,7 @@ export class TransportLinesDAO {
       .from(this.table)
       .select("*")
       .in("id", ids)
-      .in("status", ["active", "inactive"])
+      .eq("status", "active")
       .order("name");
 
     if (error) {
@@ -101,7 +131,7 @@ export class TransportLinesDAO {
       .from(this.table)
       .select("*")
       .eq("vehicle_type_id", vehicle_type_id)
-      .in("status", ["active", "inactive"]);
+      .eq("status", "active");
 
     if (error) throw error;
 
