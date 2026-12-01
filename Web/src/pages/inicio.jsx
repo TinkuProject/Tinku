@@ -94,7 +94,7 @@ function Inicio() {
     <div className="min-h-screen">
       <Sidebar setActiveComponent={setActiveComponent} />
 
-      <main className="min-w-0 w-full bg-[#F1F5F9] p-4 sm:p-6 transition-all duration-300 md:ml-72 md:w-[calc(100%-18rem)]">
+      <main className="min-h-screen min-w-0 w-full bg-[#F1F5F9] p-4 sm:p-6 transition-all duration-300 md:ml-72 md:w-[calc(100%-18rem)]">
         {renderComponent()}
       </main>
     </div>

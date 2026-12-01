@@ -110,47 +110,44 @@ export default function UpdateCard({
             : 'fotos';
 
     return (
-        <div className="relative bg-white border border-[#0077B6] rounded-xl shadow-md overflow-hidden transition hover:shadow-lg">
-            {/* STATUS */}
-            <div className="absolute top-2 left-2 z-10">
-                <span
-                    className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full border ${status.bg} ${status.text} ${status.border}`}
-                >
-                    ● {status.label}
-                </span>
-            </div>
-
-            {/* TYPE */}
-            <div className="absolute top-2 right-2 z-10">
-                <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-sky-100 text-sky-700 border border-sky-200">
-                    <FaExchangeAlt />
-                    {TYPE_LABELS[
-                        update?.entity_type
-                    ] ||
-                        update?.entity_type ||
-                        'Entidad'}
-                </span>
-            </div>
-
-            {/* COUNT */}
-            {imageCount > 0 && (
-                <div className="absolute bottom-2 right-2 z-10 px-2 py-1 text-xs rounded-full bg-black/60 text-white">
-                    {imageCount} {plural}
+        <div className="bg-white border border-[#0077B6] rounded-xl shadow-md overflow-hidden transition hover:shadow-lg">
+            <div className="relative">
+                {/* STATUS */}
+                <div className="absolute top-2 left-2 z-10">
+                    <span
+                        className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full border ${status.bg} ${status.text} ${status.border}`}
+                    >
+                        ● {status.label}
+                    </span>
                 </div>
-            )}
 
-            {/* IMAGE */}
-            <img
-                src={cover}
-                alt={title}
-                className="w-full h-44 object-cover"
-                loading="lazy"
-                decoding="async"
-                onError={(e) => {
-                    e.currentTarget.src =
-                        PLACEHOLDER;
-                }}
-            />
+                {/* TYPE */}
+                <div className="absolute top-2 right-2 z-10">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full bg-sky-100 text-sky-700 border border-sky-200">
+                        <FaExchangeAlt />
+                        {TYPE_LABELS[update?.entity_type] || 'Entidad'}
+                    </span>
+                </div>
+
+                {/* COUNT */}
+                {imageCount > 0 && (
+                    <div className="absolute bottom-2 right-2 z-10 px-2 py-1 text-xs rounded-full bg-black/60 text-white">
+                        {imageCount} {plural}
+                    </div>
+                )}
+
+                {/* IMAGE */}
+                <img
+                    src={cover}
+                    alt={title}
+                    className="w-full h-44 object-cover"
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                        e.currentTarget.src = PLACEHOLDER;
+                    }}
+                />
+            </div>
 
             <div className="p-4 flex flex-col gap-3">
                 <div>
