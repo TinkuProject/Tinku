@@ -2,7 +2,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FaPlus, FaSync, FaTrash } from 'react-icons/fa';
+import { FaArrowDown, FaArrowUp, FaPlus, FaSync, FaTrash } from 'react-icons/fa';
 
 import useRoutePoints from '@/hooks/useRoutePoints';
 import useTransportLines from '@/hooks/useTransportLines';
@@ -78,6 +78,7 @@ export default function RouteMapping({
     fetchByLine,
     createOne,
     remove,
+    move,
   } = useRoutePoints({ autoLoad: false });
 
   const {
@@ -217,6 +218,8 @@ export default function RouteMapping({
         },
       });
 
+      await refresh();
+
       toast.success('Punto añadido');
     } catch (error) {
       console.error(error);
@@ -231,10 +234,21 @@ export default function RouteMapping({
 
     try {
       await remove(id);
+      await refresh();
       toast.success('Punto eliminado');
     } catch (error) {
       console.error(error);
       toast.error('No se pudo eliminar el punto');
+    }
+  };
+
+  const handleMove = async (id, movement) => {
+    try {
+      await move(id, movement);
+      await refresh();
+    } catch (error) {
+      console.error(error);
+      toast.error('No se pudo reordenar el punto');
     }
   };
 
@@ -246,14 +260,7 @@ export default function RouteMapping({
             Gestión de Transporte · Trazador de rutas
           </span>
 
-          {typeof lineId === 'number' ? (
-            <span
-              className="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600 border"
-              style={{ borderColor: UI.border }}
-            >
-              Línea #{lineId}
-            </span>
-          ) : (
+          {typeof lineId !== 'number' && (
             <div className="flex items-center gap-2">
               <div className="flex flex-col">
                 <input
@@ -284,14 +291,6 @@ export default function RouteMapping({
                 </datalist>
               </div>
 
-              {effectiveLineId && (
-                <span
-                  className="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600 border"
-                  style={{ borderColor: UI.border }}
-                >
-                  Línea #{effectiveLineId}
-                </span>
-              )}
             </div>
           )}
         </div>
@@ -391,6 +390,9 @@ export default function RouteMapping({
                 showMarkers
                 fitToRoute
                 disabled={!effectiveLineId}
+                onLocationError={() =>
+                  toast.error('No se pudo obtener tu ubicación')
+                }
                 toolbarExtra={
                   <span
                     className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sky-800 bg-sky-100 border text-sm"
@@ -456,7 +458,7 @@ export default function RouteMapping({
                 </td>
               </tr>
             ) : (
-              pointsSameDir.map((row) => {
+              pointsSameDir.map((row, index) => {
                 const { lat, lng } = parsePoint(row);
 
                 return (
@@ -478,6 +480,24 @@ export default function RouteMapping({
                     </td>
 
                     <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        title="Subir punto"
+                        onClick={() => handleMove(row.id, 'up')}
+                        disabled={savingId === row.id || index === 0}
+                        className="inline-flex p-2 mr-1 rounded-lg border text-sky-700 disabled:opacity-30"
+                      >
+                        <FaArrowUp />
+                      </button>
+                      <button
+                        type="button"
+                        title="Bajar punto"
+                        onClick={() => handleMove(row.id, 'down')}
+                        disabled={savingId === row.id || index === pointsSameDir.length - 1}
+                        className="inline-flex p-2 mr-2 rounded-lg border text-sky-700 disabled:opacity-30"
+                      >
+                        <FaArrowDown />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleRemove(row.id)}

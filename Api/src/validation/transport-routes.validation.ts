@@ -21,6 +21,11 @@ export const transportRouteIdSchema = z.object({
   id: z.number().int().positive(),
 });
 
+export const transportRouteMoveSchema = z.object({
+  id: z.number().int().positive(),
+  move: z.enum(["up", "down"]),
+});
+
 export const transportRouteByLineSchema = z.object({
   transport_line_id: z.number().int().positive(),
 });
@@ -46,4 +51,5 @@ export type TransportRoutesByLinesInput = z.infer<typeof transportRoutesByLinesS
 export type TransportRouteCreateInput = z.infer<typeof transportRouteCreateSchema>;
 export type TransportRouteUpdateInput = z.infer<typeof transportRouteUpdateSchema>;
 export type TransportRouteIdInput = z.infer<typeof transportRouteIdSchema>;
+export type TransportRouteMoveInput = z.infer<typeof transportRouteMoveSchema>;
 export type TransportRouteByLineInput = z.infer<typeof transportRouteByLineSchema>;

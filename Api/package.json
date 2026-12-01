@@ -10,7 +10,7 @@
     "test:database": "npm run build && ts-node scripts/testDatabase.ts",
     "storage:privatize-claims": "ts-node scripts/privatizeClaimDocuments.ts",
     "security:seed-accounts": "ts-node scripts/secureSeedAccounts.ts",
-    "start": "node dist/index.js",
+    "start": "npm run db:migrate && node dist/index.js",
     "seed": "ts-node scripts/seedUsers.ts",
     "db:init": "ts-node scripts/initDb.ts",
     "db:migrate": "ts-node scripts/runMigrations.ts"

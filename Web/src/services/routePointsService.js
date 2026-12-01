@@ -103,12 +103,26 @@ export const RoutePointsService = {
         return request(`/transport-routes/line/${lineId}`, opts);
     },
 
+    getAdminByLine(lineId, opts = {}) {
+        if (!lineId) throw new Error('lineId is required');
+        return request(`/transport-routes/admin/line/${lineId}`, opts);
+    },
+
     getByLineAndDirection(lineId, direction, opts = {}) {
         if (!lineId) throw new Error('lineId is required');
         if (!direction) throw new Error('direction is required');
 
         return request(
             `/transport-routes/line/${lineId}/${normalizeDirection(direction)}`,
+            opts
+        );
+    },
+
+    getAdminByLineAndDirection(lineId, direction, opts = {}) {
+        if (!lineId) throw new Error('lineId is required');
+        if (!direction) throw new Error('direction is required');
+        return request(
+            `/transport-routes/admin/line/${lineId}/${normalizeDirection(direction)}`,
             opts
         );
     },
@@ -136,6 +150,15 @@ export const RoutePointsService = {
 
         return request(`/transport-routes/${id}`, {
             method: 'DELETE',
+            ...opts,
+        });
+    },
+
+    move(id, move, opts = {}) {
+        if (!id) throw new Error('id is required');
+        return request(`/transport-routes/${id}/order`, {
+            method: 'PATCH',
+            body: { move },
             ...opts,
         });
     },

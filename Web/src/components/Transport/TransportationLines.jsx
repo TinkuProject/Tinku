@@ -2,7 +2,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import useTransportLines from '@/hooks/useTransportLines';
 
 const VehicleTypes = dynamic(() => import('./VehicleTypes'), { ssr: false });
@@ -27,10 +27,9 @@ export default function TransportationLines() {
   const { rows: lines, loading: loadingLines, err: errLines } = transport;
 
   const [selectedId, setSelectedId] = useState('');
-
-  useEffect(() => {
-    if (!selectedId) return;
-  }, [selectedId]);
+  const selectedLine = lines?.find(
+    (line) => Number(line.id) === Number(selectedId)
+  );
 
   const renderTabButton = (key, label) => {
     const active = tab === key;
@@ -90,7 +89,7 @@ export default function TransportationLines() {
 
                 {lines?.map((line) => (
                   <option key={line.id} value={line.id}>
-                    {line.name || 'Sin nombre'} (#{line.id})
+                    {line.name || 'Sin nombre'}
                   </option>
                 ))}
               </select>
@@ -104,7 +103,7 @@ export default function TransportationLines() {
 
             {selectedId && (
               <span className="px-2 py-1 rounded bg-slate-100 border text-xs text-slate-700">
-                Seleccionada: #{selectedId}
+                Seleccionada: {selectedLine?.name || 'Sin nombre'}
               </span>
             )}
           </div>

@@ -3,7 +3,8 @@ import { TransportRoutesService } from "../services/transport-routes.service";
 import { TransportRoutesDAO } from "../dao/transport-routes.dao";
 import { transportRouteCreateSchema, transportRouteIdSchema,
     transportRouteByLineSchema, transportRouteByLineAndDirectionSchema,
-    transportRouteCreateBulkSchema, transportRoutesByLinesSchema } from "../validation/transport-routes.validation";
+    transportRouteCreateBulkSchema, transportRoutesByLinesSchema,
+    transportRouteMoveSchema } from "../validation/transport-routes.validation";
 import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabaseAdmin, supabasePublic } from "../config/supabase-client.config";
 import { EntityTransportRelationsDAO } from "../dao/entity-transport-relations.dao";
@@ -66,6 +67,34 @@ export class TransportRoutesController {
         }
     };
 
+    getAdminByLine = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const input = transportRouteByLineSchema.parse({
+                transport_line_id: Number(req.params.lineId),
+            });
+            const data = await this.getService(req).getAdminByLine(input);
+            res.json(data);
+        } catch (err) {
+            return handleError(res, err);
+        }
+    };
+
+    getAdminByLineAndDirection = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const input = transportRouteByLineAndDirectionSchema.parse({
+                transport_line_id: Number(req.params.lineId),
+                direction: req.params.direction,
+            });
+            const data = await this.getService(req).getAdminByLineAndDirection(
+                input.transport_line_id,
+                input.direction
+            );
+            res.json(data);
+        } catch (err) {
+            return handleError(res, err);
+        }
+    };
+
     getByLines = async (req: Request, res: Response): Promise<void> => {
         try {
             const input = transportRoutesByLinesSchema.parse({
@@ -117,6 +146,19 @@ export class TransportRoutesController {
             await service.delete(input);
 
             res.status(204).send();
+        } catch (err) {
+            return handleError(res, err);
+        }
+    };
+
+    move = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const input = transportRouteMoveSchema.parse({
+                id: Number(req.params.id),
+                move: req.body?.move,
+            });
+            const result = await this.getService(req).move(input);
+            res.json(result);
         } catch (err) {
             return handleError(res, err);
         }

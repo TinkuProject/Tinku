@@ -77,14 +77,19 @@ export class TransportLinesDAO {
   async findActiveWithRoutes(): Promise<TransportLine[]> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*, transport_routes!inner(id)")
+      .select("*, transport_routes!inner(id,direction)")
       .eq("status", "active")
       .order("name");
 
     if (error) throw error;
 
     return (data ?? [])
-      .filter((i: any) => (i.transport_routes ?? []).length >= 2)
+      .filter(
+        (i: any) =>
+          (i.transport_routes ?? []).filter(
+            (route: any) => route.direction === "outbound"
+          ).length >= 2
+      )
       .map((i) => this.mapToEntity(i));
   }
 

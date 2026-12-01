@@ -15,6 +15,7 @@ export default function MapPickerLine({
   fitToRoute = true,
   disabled = false,
   toolbarExtra = null,
+  onLocationError,
 }) {
   const [leaflet, setLeaflet] = useState(null);
   const [pos, setPos] = useState([Number(value.lat), Number(value.lng)]);
@@ -27,20 +28,9 @@ export default function MapPickerLine({
 
     async function loadLeaflet() {
       const [
-        { MapContainer, TileLayer, Marker, CircleMarker, Polyline, Tooltip, useMapEvents },
+        { MapContainer, TileLayer, CircleMarker, Polyline, Tooltip, useMapEvents },
         L,
       ] = await Promise.all([import('react-leaflet'), import('leaflet')]);
-
-      delete L.Icon.Default.prototype._getIconUrl;
-
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl:
-          'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        iconUrl:
-          'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        shadowUrl:
-          'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-      });
 
       if (mounted) {
         setLeaflet({
@@ -114,27 +104,13 @@ export default function MapPickerLine({
 
         mapRef.current?.setView([lat, lng], 16);
       },
-      (err) => console.warn(err),
+      (err) => onLocationError?.(err),
       {
         enableHighAccuracy: true,
         timeout: 10000,
       }
     );
   };
-
-  const markerHandlers = useMemo(
-    () => ({
-      dragend: (e) => {
-        if (disabled) return;
-
-        const { lat, lng } = e.target.getLatLng();
-
-        setPos([lat, lng]);
-        emit(lat, lng);
-      },
-    }),
-    [disabled]
-  );
 
   function ClickCatcher() {
     if (!leaflet || disabled) return null;
@@ -178,7 +154,7 @@ export default function MapPickerLine({
 
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitToRoute, routeLatLngs.length]);
+  }, [fitToRoute, routeLatLngs]);
 
   return (
     <div className="space-y-3">
@@ -200,7 +176,7 @@ export default function MapPickerLine({
           className="bg-sky-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-sky-700 disabled:opacity-60"
           disabled={disabled}
         >
-          Ajustar a ruta
+          Encuadrar ruta
         </button>
 
         {toolbarExtra && <div className="ml-1">{toolbarExtra}</div>}
@@ -262,11 +238,19 @@ export default function MapPickerLine({
                 </leaflet.CircleMarker>
               ))}
 
-            <leaflet.Marker
-              position={pos}
-              draggable={!disabled}
-              eventHandlers={markerHandlers}
-            />
+            <leaflet.CircleMarker
+              center={pos}
+              radius={10}
+              pathOptions={{
+                color: '#BE123C',
+                fillColor: '#F43F5E',
+                fillOpacity: 0.95,
+              }}
+            >
+              <leaflet.Tooltip direction="top" offset={[0, -10]}>
+                Nuevo punto
+              </leaflet.Tooltip>
+            </leaflet.CircleMarker>
           </leaflet.MapContainer>
         )}
       </div>

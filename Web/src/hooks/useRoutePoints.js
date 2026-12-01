@@ -112,12 +112,12 @@ export default function useRoutePoints({
 
     try {
       const data = direction
-        ? await RoutePointsService.getByLineAndDirection(
+        ? await RoutePointsService.getAdminByLineAndDirection(
           lineId,
           normalizeDirection(direction),
           { signal: controller.signal }
         )
-        : await RoutePointsService.getByLine(lineId, {
+        : await RoutePointsService.getAdminByLine(lineId, {
           signal: controller.signal,
         });
 
@@ -141,16 +141,23 @@ export default function useRoutePoints({
 
   const fetchByLine = useCallback(
     async (transportLineId, routeDirection) => {
+      abortPrev();
       setLoading(true);
       setErr('');
 
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       try {
         const data = routeDirection
-          ? await RoutePointsService.getByLineAndDirection(
+          ? await RoutePointsService.getAdminByLineAndDirection(
             transportLineId,
-            normalizeDirection(routeDirection)
+            normalizeDirection(routeDirection),
+            { signal: controller.signal }
           )
-          : await RoutePointsService.getByLine(transportLineId);
+          : await RoutePointsService.getAdminByLine(transportLineId, {
+            signal: controller.signal,
+          });
 
         const normalized = normalizeList(data).map(normalizeRow);
         const sorted = sortByOrder(normalized);
@@ -159,13 +166,17 @@ export default function useRoutePoints({
 
         return sorted;
       } catch (e) {
+        if (e?.name === 'AbortError') return [];
         setErr(e?.message || 'No se pudo cargar la ruta');
-        return [];
+        throw e;
       } finally {
-        setLoading(false);
+        if (abortRef.current === controller) {
+          setLoading(false);
+          abortRef.current = null;
+        }
       }
     },
-    [sortByOrder]
+    [abortPrev, sortByOrder]
   );
 
   const createOne = useCallback(
@@ -233,6 +244,19 @@ export default function useRoutePoints({
     }
   }, []);
 
+  const move = useCallback(async (id, movement) => {
+    setSavingId(id);
+    setErr('');
+    try {
+      return await RoutePointsService.move(id, movement);
+    } catch (e) {
+      setErr(e?.message || 'No se pudo reordenar el punto');
+      throw e;
+    } finally {
+      setSavingId(null);
+    }
+  }, []);
+
   const clearLocal = useCallback(() => {
     setRows([]);
     setErr('');
@@ -270,6 +294,7 @@ export default function useRoutePoints({
     createBulk,
 
     remove,
+    move,
     clearLocal,
   };
 }
