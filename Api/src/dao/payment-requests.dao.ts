@@ -27,6 +27,12 @@ export class PaymentRequestDAO {
 
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      payment: row.payment
+        ? {
+            ...row.payment,
+            amount: Number(row.payment.amount),
+          }
+        : null,
     };
   }
 
@@ -63,7 +69,7 @@ export class PaymentRequestDAO {
   async findAll(): Promise<PaymentRequest[]> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*")
+      .select("*, payment:payments(*)")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -79,7 +85,7 @@ export class PaymentRequestDAO {
   ): Promise<PaymentRequest[]> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*")
+      .select("*, payment:payments(*)")
       .eq("status", status)
       .order("created_at", { ascending: false });
 
@@ -94,7 +100,7 @@ export class PaymentRequestDAO {
   }): Promise<PaymentRequest[]> {
     let query = this.db
       .from(this.table)
-      .select(filters.paymentMethod ? "*, payments!inner(method)" : "*")
+      .select(filters.paymentMethod ? "*, payment:payments!inner(*)" : "*, payment:payments(*)")
       .order("created_at", { ascending: false });
 
     if (filters.status) {
@@ -102,7 +108,7 @@ export class PaymentRequestDAO {
     }
 
     if (filters.paymentMethod) {
-      query = query.eq("payments.method", filters.paymentMethod);
+      query = query.eq("payment.method", filters.paymentMethod);
     }
 
     const { data, error } = await query;
@@ -118,7 +124,7 @@ export class PaymentRequestDAO {
   async findByType(type: PaymentType): Promise<PaymentRequest[]> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*")
+      .select("*, payment:payments(*)")
       .eq("type", type)
       .order("created_at", { ascending: false });
 
@@ -133,7 +139,7 @@ export class PaymentRequestDAO {
   async findById(id: number): Promise<PaymentRequest | null> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*")
+      .select("*, payment:payments(*)")
       .eq("id", id)
       .maybeSingle();
 
@@ -145,7 +151,7 @@ export class PaymentRequestDAO {
   async findByPaymentId(paymentId: number): Promise<PaymentRequest | null> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*")
+      .select("*, payment:payments(*)")
       .eq("payment_id", paymentId)
       .maybeSingle();
 
@@ -160,7 +166,7 @@ export class PaymentRequestDAO {
   async findByUser(userId: string): Promise<PaymentRequest[]> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*")
+      .select("*, payment:payments(*)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
 

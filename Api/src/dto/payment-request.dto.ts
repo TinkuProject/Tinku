@@ -15,4 +15,15 @@ export interface PaymentRequest {
 
   createdAt: string;
   updatedAt?: string | null;
+  payment?: {
+    id: number;
+    method: string;
+    status: string;
+    amount: number;
+    currency: string;
+    external_reference?: string | null;
+    description?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
+  } | null;
 }

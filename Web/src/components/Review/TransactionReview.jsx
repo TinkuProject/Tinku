@@ -7,11 +7,6 @@ import toast from 'react-hot-toast';
 
 import useUsers from '@/hooks/useUsers';
 import usePaymentRequests from '@/hooks/usePaymentRequests';
-import useSubscriptionPlans from '@/hooks/useSubscriptionPlans';
-
-import { updateUser as updateUserService } from '@/services/usersService';
-import { useUser } from '@/context/UserContext';
-import { NotificationsService } from '@/services/notificationsService';
 
 import TransactionCardReview from './TransactionCardReview';
 import TransactionViewReview from './TransactionViewReview';
@@ -28,17 +23,9 @@ const STATUS_TABS = [
     { key: 'rejected', label: 'Rechazadas' },
     { key: '', label: 'Todas' },
 ];
-// helper saldo tinku seguro
-function safeNumber(n, fallback = 0) {
-    if (typeof n === 'number' && !Number.isNaN(n)) return n;
-    if (n == null) return fallback;
-    const parsed = Number(n);
-    return Number.isNaN(parsed) ? fallback : parsed;
-}
-
 export default function TransactionReview() {
     const {
-        rows: pageRows,
+        rawRows,
         loading,
         error: err,
 
@@ -58,19 +45,6 @@ export default function TransactionReview() {
 
     // Usuarios
     const { users, fetchAll: reloadUsers } = useUsers?.() || {};
-
-    // User actual (admin/master → sender_id)
-    const { user: currentUser } = useUser();
-    const senderId =
-        currentUser?.id ??
-        currentUser?.idUser ??
-        currentUser?.user_id ??
-        currentUser?.uid ??
-        null;
-
-
-    // Planes de suscripción (para included_tinku)
-    const { plans } = useSubscriptionPlans({ onlyActive: false });
 
     const [selectedTx, setSelectedTx] = useState(null);
     const [modalOpen, setModalOpen] = useState(false);
@@ -112,21 +86,19 @@ export default function TransactionReview() {
         return map;
     }, [users]);
 
-    // Índice de planes por id (para included_tinku)
-    const plansIndex = useMemo(() => {
-        const map = new Map();
-        if (!Array.isArray(plans)) return map;
-        for (const p of plans) {
-            if (p?.id != null) {
-                map.set(Number(p.id), p);
-            }
-        }
-        return map;
-    }, [plans]);
-
-    // Helper: ¿tx en BOB?
-    const isTxBOB = (tx) =>
-        String(tx?.currency ?? 'BOB').toUpperCase() === 'BOB';
+    const pageRows = useMemo(() => {
+        const term = search.trim().toLowerCase();
+        if (!term) return rawRows;
+        return rawRows.filter((row) => {
+            const relatedUser = userIndex.get(String(row.userId ?? row.user_id ?? '').trim());
+            return [
+                row.id, row.paymentId, row.type, row.status, row.comment,
+                row.payment?.amount, row.payment?.currency, row.payment?.description,
+                relatedUser?.username, relatedUser?.email,
+                relatedUser?.first_name, relatedUser?.last_name,
+            ].some((value) => String(value ?? '').toLowerCase().includes(term));
+        });
+    }, [rawRows, search, userIndex]);
 
     const handleEvaluate = async (tx) => {
         setSelectedTx(tx);
@@ -150,7 +122,6 @@ export default function TransactionReview() {
                 return;
             }
 
-            toast.success('Solicitud aprobada');
             await reload();
             handleCloseModal();
         } catch (err) {
@@ -165,11 +136,11 @@ export default function TransactionReview() {
         }
     };
 
-    const handleReject = async (tx) => {
+    const handleReject = async (tx, comment) => {
         if (!tx?.id) return;
 
         try {
-            const ok = await reject(tx.id);
+            const ok = await reject(tx.id, comment);
 
             if (!ok) {
                 await reload();
@@ -177,7 +148,6 @@ export default function TransactionReview() {
                 return;
             }
 
-            toast.success('Solicitud rechazada');
             await reload();
             handleCloseModal();
         } catch (err) {
@@ -290,10 +260,7 @@ export default function TransactionReview() {
                                 key={tx.id}
                                 tx={tx}
                                 user={cardUser}
-                                savingId={rowSavingId}
                                 onEvaluate={handleEvaluate}
-                                onApprove={handleApprove}
-                                onReject={handleReject}
                             />
                         );
                     })}

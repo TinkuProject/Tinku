@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     FaTimes,
     FaMoneyBillWave,
@@ -36,6 +36,15 @@ function getStatusLabel(status) {
     }
 }
 
+function getTypeLabel(type) {
+    return {
+        subscription: 'Suscripción',
+        coin_purchase: 'Compra de Tinkus',
+        partner_upgrade: 'Registro como socio',
+        marketplace_order: 'Compra en Marketplace',
+    }[type] || type || '—';
+}
+
 export default function TransactionViewReview({
     tx,
     user,          // usuario enriquecido
@@ -46,9 +55,17 @@ export default function TransactionViewReview({
     savingId,
     proofUrl,
 }) {
-    if (!isOpen || !tx) return null;
-
     const [showProof, setShowProof] = useState(false);
+    const [action, setAction] = useState(null);
+    const [rejectionReason, setRejectionReason] = useState('');
+
+    useEffect(() => {
+        setAction(null);
+        setRejectionReason('');
+        setShowProof(false);
+    }, [isOpen, tx?.id]);
+
+    if (!isOpen || !tx) return null;
 
     const requestStatus = String(tx.status || '').toLowerCase();
     const paymentStatus = String(tx.payment?.status || 'pending').toLowerCase();
@@ -63,6 +80,19 @@ export default function TransactionViewReview({
         tx.currency ||
         'BOB';
     const isBOB = String(currency).toUpperCase() === 'BOB';
+    const amount = Number(tx.payment?.amount ?? tx.amount ?? 0);
+    const formattedAmount = new Intl.NumberFormat('es-BO', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(Number.isFinite(amount) ? amount : 0);
+    const paymentStatusClass = paymentStatus === 'approved'
+        ? 'text-green-600'
+        : paymentStatus === 'rejected' || paymentStatus === 'failed'
+            ? 'text-red-600'
+            : 'text-amber-600';
+    const userIsActive = ['active', '1', 'true'].includes(
+        String(user?.status ?? '').toLowerCase()
+    );
 
     const dateStr =
         tx.transaction_date ??
@@ -132,7 +162,7 @@ export default function TransactionViewReview({
                     >
                         <div>
                             <h2 className="text-lg font-semibold text-gray-800">
-                                Transacción #{tx.id ?? '—'}
+                                Solicitud de pago #{tx.id ?? '—'}
                             </h2>
                             <p className="text-xs text-gray-500">
                                 Estado:{' '}
@@ -168,7 +198,7 @@ export default function TransactionViewReview({
                                 <div className="flex flex-col">
                                     <span className="text-gray-500">Monto</span>
                                     <span className="text-slate-800 text-sm md:text-base font-semibold">
-                                        {tx.payment?.amount ?? tx.amount ?? 0}
+                                        {formattedAmount}{' '}
                                         <span
                                             className={`font-normal ${isBOB ? 'text-slate-700' : 'text-amber-700'
                                                 }`}
@@ -181,18 +211,8 @@ export default function TransactionViewReview({
                                 {/* Estado del pago */}
                                 <div className="flex flex-col">
                                     <span className="text-gray-500">Estado del pago</span>
-                                    <span
-                                        className={`text-sm font-medium ${String(tx.status || '').toLowerCase() === 'completed'
-                                            ? 'text-green-600'
-                                            : String(tx.status || '').toLowerCase() === 'failed'
-                                                ? 'text-red-600'
-                                                : String(tx.status || '').toLowerCase() ===
-                                                    'reverted'
-                                                    ? 'text-blue-600'
-                                                    : 'text-amber-600'
-                                            }`}
-                                    >
-                                        {getStatusLabel(tx.status)}
+                                    <span className={`text-sm font-medium ${paymentStatusClass}`}>
+                                        {getStatusLabel(paymentStatus)}
                                     </span>
                                 </div>
 
@@ -200,8 +220,12 @@ export default function TransactionViewReview({
                                 <div className="flex flex-col">
                                     <span className="text-gray-500">Tipo de destino</span>
                                     <span className="text-slate-800">
-                                        {tx.type ?? '—'}
+                                        {getTypeLabel(tx.type)}
                                     </span>
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-gray-500">Número de pago</span>
+                                    <span className="text-slate-800">#{tx.paymentId ?? tx.payment_id ?? '—'}</span>
                                 </div>
                             </div>
                         </section>
@@ -308,12 +332,12 @@ export default function TransactionViewReview({
                                                     <p className="text-gray-500">
                                                         Estado:{' '}
                                                         <span
-                                                            className={`font-semibold ${user.status === 1
+                                                            className={`font-semibold ${userIsActive
                                                                 ? 'text-green-600'
                                                                 : 'text-red-600'
                                                                 }`}
                                                         >
-                                                            {user.status === 1
+                                                            {userIsActive
                                                                 ? 'Activo'
                                                                 : 'Inactivo'}
                                                         </span>
@@ -369,7 +393,9 @@ export default function TransactionViewReview({
                                     <div className="h-44 w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400">
                                         <FaImage className="text-2xl mb-2" />
                                         <span className="text-sm">
-                                            Sin comprobante
+                                            {tx.payment?.method === 'gateway'
+                                                ? 'Pago procesado mediante pasarela'
+                                                : 'Sin comprobante'}
                                         </span>
                                     </div>
                                 )}
@@ -424,12 +450,12 @@ export default function TransactionViewReview({
                             <span className="font-semibold">BOB</span>.
                         </p>
 
-                        {isPending && (
+                        {isPending && !action && (
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
                                     disabled={isSaving || !isBOB}
-                                    onClick={() => onReject?.(tx)}
+                                    onClick={() => setAction('reject')}
                                     className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-500 text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
                                     {isSaving ? 'Procesando...' : 'Rechazar'}
@@ -437,7 +463,7 @@ export default function TransactionViewReview({
                                 <button
                                     type="button"
                                     disabled={isSaving || !isBOB}
-                                    onClick={() => onApprove?.(tx)}
+                                    onClick={() => setAction('approve')}
                                     className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
                                     style={{ backgroundColor: UI.primary }}
                                 >
@@ -446,6 +472,32 @@ export default function TransactionViewReview({
                             </div>
                         )}
                     </div>
+                    {isPending && action === 'approve' && (
+                        <div className="border-t border-emerald-200 bg-emerald-50 px-5 py-4">
+                            <p className="text-sm font-semibold text-emerald-900">
+                                ¿Confirmas que verificaste el monto, el usuario y el comprobante?
+                            </p>
+                            <div className="mt-3 flex justify-end gap-2">
+                                <button type="button" disabled={isSaving} onClick={() => setAction(null)} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">Cancelar</button>
+                                <button type="button" disabled={isSaving || !isBOB} onClick={() => onApprove?.(tx)} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">
+                                    {isSaving ? 'Procesando...' : 'Confirmar aprobación'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    {isPending && action === 'reject' && (
+                        <div className="border-t border-red-200 bg-red-50 px-5 py-4">
+                            <label htmlFor="payment-rejection-reason" className="text-sm font-semibold text-red-900">Motivo del rechazo</label>
+                            <textarea id="payment-rejection-reason" value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} maxLength={500} rows={3} className="mt-2 w-full rounded-lg border border-red-200 bg-white p-3 text-sm outline-none" placeholder="Explica el motivo al usuario…" />
+                            <p className="mt-1 text-right text-xs text-slate-500">{rejectionReason.length}/500</p>
+                            <div className="mt-2 flex justify-end gap-2">
+                                <button type="button" disabled={isSaving} onClick={() => setAction(null)} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">Cancelar</button>
+                                <button type="button" disabled={isSaving || !isBOB || !rejectionReason.trim()} onClick={() => onReject?.(tx, rejectionReason.trim())} className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">
+                                    {isSaving ? 'Procesando...' : 'Confirmar rechazo'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

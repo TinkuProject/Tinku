@@ -3,11 +3,8 @@
 
 import {
     FaMoneyBillWave,
-    FaUser,
     FaClock,
     FaImage,
-    FaCheck,
-    FaTimes,
 } from 'react-icons/fa';
 
 const UI = {
@@ -51,7 +48,11 @@ function getTypeLabel(type) {
             return 'Suscripción';
 
         case 'coin_purchase':
-            return 'Compra de Tinku';
+            return 'Compra de Tinkus';
+        case 'partner_upgrade':
+            return 'Registro como socio';
+        case 'marketplace_order':
+            return 'Compra en Marketplace';
 
         default:
             return type || '—';
@@ -62,20 +63,9 @@ export default function TransactionCardReview({
     tx,
     user,
     onEvaluate,
-    onApprove,
-    onReject,
     onImageClick,
-    savingId,
 }) {
     const statusInfo = getStatusPill(tx.status);
-    const requestStatus = String(tx.status || '').toLowerCase();
-    const paymentStatus = String(tx.payment?.status || 'pending').toLowerCase();
-
-    const isPending =
-        requestStatus === 'pending' &&
-        paymentStatus === 'pending';
-    const isSaving = savingId === tx.id;
-
     const currency =
         tx.payment?.currency ||
         tx.currency ||
@@ -111,6 +101,10 @@ export default function TransactionCardReview({
         user.email ||
         String(user.id ?? '')
         : String(tx.userId ?? tx.user_id ?? '—');
+    const formattedAmount = new Intl.NumberFormat('es-BO', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(Number(amount) || 0);
 
     return (
         <div
@@ -161,7 +155,12 @@ export default function TransactionCardReview({
                     <FaMoneyBillWave className="mt-1 text-gray-400" />
 
                     <div>
-                     
+                        <p className="font-semibold text-slate-900">
+                            {formattedAmount} {String(currency).toUpperCase()}
+                        </p>
+                        <p className="text-[11px] text-gray-500">
+                            Usuario: {displayUser}
+                        </p>
 
                         <p className="text-[11px] text-gray-500">
                             Tipo: {getTypeLabel(tx.type)}
@@ -196,32 +195,6 @@ export default function TransactionCardReview({
                 >
                     Ver detalle
                 </button>
-
-                {isPending && (
-                    <div className="grid grid-cols-2 gap-2">
-
-                        <button
-                            type="button"
-                            onClick={() => onApprove?.(tx)}
-                            disabled={isSaving}
-                            className="inline-flex justify-center items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2 transition disabled:opacity-60"
-                        >
-                            <FaCheck />
-                            Aprobar
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => onReject?.(tx)}
-                            disabled={isSaving}
-                            className="inline-flex justify-center items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm py-2 transition disabled:opacity-60"
-                        >
-                            <FaTimes />
-                            Rechazar
-                        </button>
-
-                    </div>
-                )}
 
             </div>
         </div>

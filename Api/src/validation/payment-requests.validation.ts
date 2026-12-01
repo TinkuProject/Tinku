@@ -21,12 +21,12 @@ export const createPaymentRequestSchema = z
 
 export const approvePaymentRequestSchema = z.object({
   requestId: z.number().int().positive(),
-  comment: z.string().optional(),
+  comment: z.string().trim().max(500).optional(),
 });
 
 export const rejectPaymentRequestSchema = z.object({
   requestId: z.number().int().positive(),
-  comment: z.string().optional(),
+  comment: z.string().trim().min(1).max(500),
 });
 
 export type CreatePaymentRequestInput = z.infer<typeof createPaymentRequestSchema>;
