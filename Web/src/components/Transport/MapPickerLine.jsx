@@ -36,7 +36,6 @@ export default function MapPickerLine({
         setLeaflet({
           MapContainer,
           TileLayer,
-          Marker,
           CircleMarker,
           Polyline,
           Tooltip,
