@@ -200,6 +200,11 @@ function normalizeClaim(item) {
             item.comment ??
             null,
 
+        review_comment:
+            item.review_comment ??
+            item.reviewComment ??
+            null,
+
         documents: normalizeDocuments(
             item.documents
         ),
@@ -218,6 +223,12 @@ function normalizeClaim(item) {
             item.reviewed_at ??
             item.reviewedAt ??
             null,
+
+        document_count: Number(
+            item.document_count ??
+            item.documents?.length ??
+            0
+        ),
     };
 }
 
@@ -313,6 +324,20 @@ export const BusinessClaimRequestsService = {
     getPending(opts = {}) {
         return request(
             '/business-claim-requests/pending',
+            opts
+        ).then(normalizeList);
+    },
+
+    getReviewList(
+        params = {},
+        opts = {}
+    ) {
+        return request(
+            `/business-claim-requests/review-list${qs({
+                status: params.status === 'all' ? undefined : params.status,
+                limit: params.limit,
+                offset: params.offset,
+            })}`,
             opts
         ).then(normalizeList);
     },

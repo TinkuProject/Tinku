@@ -16,6 +16,7 @@ import {
 } from "../config/supabase-client.config";
 import { processFile } from "../utils/fileProcessor";
 import { StorageService } from "../services/storage.service";
+import { UsersDAO } from "../dao/users.dao";
 
 export class BusinessClaimRequestsController {
 
@@ -77,7 +78,13 @@ export class BusinessClaimRequestsController {
 
       for (const file of files) {
         const processed = await processFile(file);
-        const fileName = `${uuidv4()}.${processed.extension}`;
+        const originalBase = file.originalname
+          .replace(/\.[^.]+$/, "")
+          .normalize("NFKD")
+          .replace(/[^a-zA-Z0-9_-]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 60) || "documento";
+        const fileName = `${uuidv4()}-${originalBase}.${processed.extension}`;
         const filePath = `business_claim_requests/${req.user.id}/${fileName}`;
         const url = await StorageService.uploadFile({
           filePath,
@@ -136,12 +143,24 @@ export class BusinessClaimRequestsController {
     try {
       const service = this.getService(req, true);
 
-      const { limit = 50, offset = 0 } =
+      const { limit = 50, offset = 0, status } =
         businessClaimRequestPaginationSchema.parse(req.query);
 
-      const result = await service.getAll(limit, offset);
+      const result = await service.getAll(limit, offset, status);
 
       res.json(result);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
+  getReviewList = async (req: Request, res: Response) => {
+    try {
+      const service = this.getService(req, true);
+      const { limit = 100, offset = 0, status } =
+        businessClaimRequestPaginationSchema.parse(req.query);
+      const rows = await service.getReviewList(limit, offset, status);
+      res.json(await this.enrichForReview(rows));
     } catch (err) {
       return handleError(res, err);
     }
@@ -230,10 +249,34 @@ export class BusinessClaimRequestsController {
 
       const { id } = businessClaimRequestIdParamSchema.parse(req.params);
       const result = await service.getById(id, req.user);
-
-      res.json(result);
+      const [enriched] = await this.enrichForReview([result]);
+      res.json(enriched);
     } catch (err) {
       return handleError(res, err);
     }
   };
+
+  private async enrichForReview(rows: any[]): Promise<any[]> {
+    const usersDao = new UsersDAO(supabaseAdmin);
+    const ids = [...new Set(rows.flatMap((row) => [row.user_id, row.reviewed_by]).filter(Boolean))];
+    const users = await usersDao.findByIds(ids);
+    const usersById = new Map(users.map((user) => [user.id, user]));
+    const safeUser = (id: string | null | undefined) => {
+      const user = id ? usersById.get(id) : null;
+      return user ? {
+        first_name: user.first_name,
+        last_name: user.last_name,
+        username: user.username,
+        email: user.email,
+        phone: user.phone,
+        ci: user.ci,
+        status: user.status,
+      } : null;
+    };
+    return rows.map((row) => ({
+      ...row,
+      user: safeUser(row.user_id),
+      reviewer: safeUser(row.reviewed_by),
+    }));
+  }
 }

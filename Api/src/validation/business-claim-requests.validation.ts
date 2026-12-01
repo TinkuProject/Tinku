@@ -20,6 +20,7 @@ export const businessClaimRequestIdParamSchema = z.object({
 export const businessClaimRequestPaginationSchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  status: z.enum(["pending", "approved", "rejected"]).optional(),
 });
 
 export const businessClaimRequestByBusinessSchema = z.object({

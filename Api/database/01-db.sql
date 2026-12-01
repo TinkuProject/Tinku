@@ -321,6 +321,7 @@ CREATE TABLE business_claim_requests (
   user_id uuid NOT NULL REFERENCES users(id),
   status approval_status NOT NULL DEFAULT 'pending',
   comment text,
+  review_comment text,
   documents text[] DEFAULT '{}',
   reviewed_by uuid REFERENCES users(id),
   reviewed_at timestamp,

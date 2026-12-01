@@ -68,6 +68,14 @@ export class UsersDAO {
     return data ? this.mapToEntity(data) : null;
   }
 
+  async findByIds(ids: string[]): Promise<User[]> {
+    const uniqueIds = [...new Set(ids)].filter(Boolean);
+    if (uniqueIds.length === 0) return [];
+    const { data, error } = await this.db.from(this.table).select("*").in("id", uniqueIds);
+    if (error) throw error;
+    return (data ?? []).map((user) => this.mapToEntity(user));
+  }
+
   async findPublicProfilesByIds(ids: string[]): Promise<User[]> {
     const uniqueIds = [...new Set(ids)];
 

@@ -10,7 +10,7 @@ import {
 } from 'react-icons/fa';
 
 const PLACEHOLDER =
-    'https://via.placeholder.com/800x400?text=Sin+imagen';
+    `data:image/svg+xml;charset=UTF-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-family="Arial" font-size="32">Sin imagen</text></svg>')}`;
 
 function getStatusInfo(rawStatus) {
     const status = String(rawStatus || '')
@@ -48,7 +48,7 @@ function getBusinessName(claim, business) {
         business?.name ||
         claim?.business?.name ||
         claim?.business_name ||
-        `Negocio #${claim?.business_id ?? '—'}`
+        'Negocio sin información disponible'
     );
 }
 
@@ -66,7 +66,7 @@ function getClaimantName(claim, user) {
             fullName ||
             user.username ||
             user.email ||
-            `Usuario ${user.id ?? ''}`
+            'Usuario sin nombre registrado'
         );
     }
 
@@ -85,11 +85,11 @@ function getClaimantName(claim, user) {
             fullName ||
             claimUser.username ||
             claimUser.email ||
-            `Usuario ${claim?.user_id ?? ''}`
+            'Usuario sin nombre registrado'
         );
     }
 
-    return `Usuario #${claim?.user_id ?? '—'}`;
+    return 'Usuario sin información disponible';
 }
 
 function formatDate(value) {
@@ -104,6 +104,7 @@ function formatDate(value) {
     return date.toLocaleString('es-BO', {
         dateStyle: 'short',
         timeStyle: 'short',
+        timeZone: 'America/La_Paz',
     });
 }
 
@@ -173,8 +174,7 @@ export default function BusinessClaimCardReview({
 
                     <p className="text-sm text-[#0077B6]/80 inline-flex items-center gap-2">
                         <FaBuilding className="opacity-80" />
-
-                        Negocio #{claim?.business_id ?? '—'}
+                        Solicitud de propiedad
                     </p>
                 </div>
 
@@ -211,8 +211,8 @@ export default function BusinessClaimCardReview({
                         <FaFileAlt className="shrink-0 text-[#0077B6]" />
 
                         <span className="text-xs">
-                            {documents.length}{' '}
-                            {documents.length === 1
+                            {claim?.document_count ?? documents.length}{' '}
+                            {(claim?.document_count ?? documents.length) === 1
                                 ? 'documento'
                                 : 'documentos'}
                         </span>

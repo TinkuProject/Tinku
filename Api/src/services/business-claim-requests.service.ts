@@ -52,14 +52,9 @@ export class BusinessClaimRequestsService {
       throw new Error("Business already has an owner");
     }
 
-    // evitar reclamar tu propio negocio
-    if (business.owner_id === userId) {
-      throw new Error("You already own this business");
-    }
-
     const request = await this.dao.create(userId, data);
 
-    await this.auditDao?.create({
+    await this.createAuditSafely({
       user_id: userId,
       action: "business_claim_created",
       entity_type: "business_claim_request",
@@ -99,9 +94,10 @@ export class BusinessClaimRequestsService {
 
     const wasApproved = data.status === "approved";
 
-    const reviewed = await this.dao.reviewAtomically(id, reviewerId, data);
+    const result = await this.dao.reviewAtomically(id, reviewerId, data);
+    const reviewed = result.reviewed;
 
-    await this.auditDao?.create({
+    await this.createAuditSafely({
       user_id: reviewerId,
       action: wasApproved
         ? "business_claim_approved"
@@ -140,12 +136,54 @@ export class BusinessClaimRequestsService {
       read: false,
     });
 
+    for (const rejected of result.rejected) {
+      await this.createAuditSafely({
+        user_id: reviewerId,
+        action: "business_claim_rejected",
+        entity_type: "business_claim_request",
+        entity_id: rejected.id,
+        details: {
+          business_id: rejected.business_id,
+          requested_owner_id: rejected.user_id,
+          status: "rejected",
+          reason: "competing_claim_approved",
+          approved_claim_id: reviewed.id,
+        },
+      });
+      const competingNotification = buildStatusNotification({
+        entityLabel: "Reclamo de negocio",
+        entityName: businessName,
+        status: "rejected",
+        adminMessage: "Otro reclamo fue aprobado para este negocio.",
+      });
+      await this.notificationsService?.createSafely({
+        user_id: rejected.user_id,
+        sender_id: reviewerId,
+        title: competingNotification.title,
+        message: competingNotification.message,
+        type: "business_claim",
+        entity_type: "business_claim_request",
+        entity_id: rejected.id,
+        route: "/claimBusiness",
+        read: false,
+      });
+    }
+
     return this.signDocuments(reviewed);
   }
 
-  async getAll(limit = 50, offset = 0): Promise<BusinessClaimRequest[]> {
+  async getAll(limit = 50, offset = 0, status?: string): Promise<BusinessClaimRequest[]> {
     const safeLimit = Math.min(limit, 100);
-    return Promise.all((await this.dao.findAll(safeLimit, offset)).map(row => this.signDocuments(row)));
+    return Promise.all((await this.dao.findAll(safeLimit, offset, status)).map(row => this.signDocuments(row)));
+  }
+
+  async getReviewList(limit = 100, offset = 0, status?: string): Promise<any[]> {
+    const rows = await this.dao.findAll(Math.min(limit, 100), offset, status);
+    return rows.map((row) => ({
+      ...row,
+      document_count: row.documents.length,
+      documents: [],
+    }));
   }
 
   async getById(
@@ -203,5 +241,13 @@ export class BusinessClaimRequestsService {
 
   private isAdmin(actor: Actor): boolean {
     return isPrivileged(actor.role);
+  }
+
+  private async createAuditSafely(input: any): Promise<void> {
+    try {
+      await this.auditDao?.create(input);
+    } catch (error) {
+      console.error("Could not create business claim audit log", error);
+    }
   }
 }

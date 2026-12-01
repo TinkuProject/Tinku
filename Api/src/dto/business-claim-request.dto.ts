@@ -7,6 +7,7 @@ export interface BusinessClaimRequest {
     user_id: string;
     status: ApprovalStatus;
     comment?: string | null;
+    review_comment?: string | null;
     documents: string[];
     reviewed_by?: string | null;
     reviewed_at?: Date | null;

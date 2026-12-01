@@ -66,10 +66,13 @@ export default function useBusinessClaimRequests({
                     err?.message ||
                     'No se pudieron cargar las reclamaciones pendientes'
                 );
+                throw err;
             }
         } finally {
-            setLoading(false);
-            abortRef.current = null;
+            if (abortRef.current === controller) {
+                setLoading(false);
+                abortRef.current = null;
+            }
         }
     }, [abortPrevious, normalizeResponse]);
 
@@ -89,8 +92,9 @@ export default function useBusinessClaimRequests({
 
             try {
                 const response =
-                    await BusinessClaimRequestsService.getAll(
+                    await BusinessClaimRequestsService.getReviewList(
                         {
+                            status: statusFilter,
                             limit,
                             offset,
                         },
@@ -106,27 +110,25 @@ export default function useBusinessClaimRequests({
                         err?.message ||
                         'No se pudieron cargar las reclamaciones'
                     );
+                    throw err;
                 }
             } finally {
-                setLoading(false);
-                abortRef.current = null;
+                if (abortRef.current === controller) {
+                    setLoading(false);
+                    abortRef.current = null;
+                }
             }
         },
-        [abortPrevious, normalizeResponse]
+        [abortPrevious, normalizeResponse, statusFilter]
     );
 
     // =====================================================
     // LOAD BY STATUS
     // =====================================================
 
-    const fetchByCurrentFilter = useCallback(async () => {
-        if (statusFilter === 'pending') {
-            await fetchPending();
-            return;
-        }
-
-        await fetchAll();
-    }, [statusFilter, fetchPending, fetchAll]);
+    const fetchByCurrentFilter = useCallback(async (options = {}) => {
+        await fetchAll(options);
+    }, [fetchAll]);
 
     // =====================================================
     // GET BY ID

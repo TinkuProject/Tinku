@@ -39,12 +39,15 @@ export class BusinessClaimRequestsDAO {
     return this.mapToDomain(result);
   }
 
-  async findAll(limit = 50, offset = 0): Promise<BusinessClaimRequest[]> {
-    const { data, error } = await this.db
+  async findAll(limit = 50, offset = 0, status?: string): Promise<BusinessClaimRequest[]> {
+    let query = this.db
       .from(this.table)
-      .select("*")
+      .select("*, business:businesses(*)")
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
+
+    if (status) query = query.eq("status", status);
+    const { data, error } = await query;
 
     if (error) throw error;
 
@@ -54,7 +57,7 @@ export class BusinessClaimRequestsDAO {
   async findById(id: number): Promise<BusinessClaimRequest | null> {
     const { data, error } = await this.db
       .from(this.table)
-      .select("*")
+      .select("*, business:businesses(*)")
       .eq("id", id)
       .maybeSingle();
 
@@ -124,7 +127,7 @@ export class BusinessClaimRequestsDAO {
       .from(this.table)
       .update({
         status: data.status,
-        comment: data.comment ?? null,
+        review_comment: data.comment ?? null,
         reviewed_by: reviewerId,
         reviewed_at: new Date().toISOString(),
       })
@@ -152,7 +155,7 @@ export class BusinessClaimRequestsDAO {
       .from(this.table)
       .update({
         status: "rejected",
-        comment,
+        review_comment: comment,
         reviewed_by: reviewerId,
         reviewed_at: new Date().toISOString(),
       })
@@ -163,7 +166,11 @@ export class BusinessClaimRequestsDAO {
     if (error) throw error;
   }
 
-  async reviewAtomically(id: number, reviewerId: string, input: ReviewBusinessClaimRequestInput): Promise<BusinessClaimRequest> {
+  async reviewAtomically(
+    id: number,
+    reviewerId: string,
+    input: ReviewBusinessClaimRequestInput
+  ): Promise<{ reviewed: BusinessClaimRequest; rejected: BusinessClaimRequest[] }> {
     const client = await dbPool.connect();
     try {
       await client.query("BEGIN");
@@ -172,18 +179,25 @@ export class BusinessClaimRequestsDAO {
       const business = await client.query("SELECT id, name, owner_id FROM businesses WHERE id = $1 FOR UPDATE", [lookup.rows[0].business_id]);
       const request = await client.query("SELECT * FROM business_claim_requests WHERE id = $1 FOR UPDATE", [id]);
       if (request.rows[0]?.status !== "pending") throw new Error("Request already reviewed");
+      let rejectedRows: any[] = [];
       if (input.status === "approved") {
+        const claimant = await client.query("SELECT status FROM users WHERE id = $1", [request.rows[0].user_id]);
+        if (claimant.rows[0]?.status !== "active") throw new Error("Claimant account is not active");
         if (business.rows[0]?.owner_id) throw new Error("Business already has an owner");
-        await client.query("UPDATE businesses SET owner_id = $2, validated = true, status = 'active' WHERE id = $1",
+        await client.query("UPDATE businesses SET owner_id = $2, validated = true, status = 'active', updated_at = now() WHERE id = $1",
           [lookup.rows[0].business_id, request.rows[0].user_id]);
-        await client.query(`UPDATE business_claim_requests SET status = 'rejected', reviewed_by = $3,
-          reviewed_at = now(), comment = 'Otro reclamo fue aprobado para este negocio.'
-          WHERE business_id = $1 AND id <> $2 AND status = 'pending'`, [lookup.rows[0].business_id, id, reviewerId]);
+        const rejected = await client.query(`UPDATE business_claim_requests SET status = 'rejected', reviewed_by = $3,
+          reviewed_at = now(), updated_at = now(), review_comment = 'Otro reclamo fue aprobado para este negocio.'
+          WHERE business_id = $1 AND id <> $2 AND status = 'pending' RETURNING *`, [lookup.rows[0].business_id, id, reviewerId]);
+        rejectedRows = rejected.rows;
       }
-      const updated = await client.query(`UPDATE business_claim_requests SET status = $2, comment = $3,
-        reviewed_by = $4, reviewed_at = now() WHERE id = $1 RETURNING *`, [id, input.status, input.comment ?? null, reviewerId]);
+      const updated = await client.query(`UPDATE business_claim_requests SET status = $2, review_comment = $3,
+        reviewed_by = $4, reviewed_at = now(), updated_at = now() WHERE id = $1 RETURNING *`, [id, input.status, input.comment ?? null, reviewerId]);
       await client.query("COMMIT");
-      return this.mapToDomain({ ...updated.rows[0], business: business.rows[0] });
+      return {
+        reviewed: this.mapToDomain({ ...updated.rows[0], business: business.rows[0] }),
+        rejected: rejectedRows.map((row) => this.mapToDomain({ ...row, business: business.rows[0] })),
+      };
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined); throw error;
     } finally { client.release(); }

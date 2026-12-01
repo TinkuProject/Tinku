@@ -26,14 +26,6 @@ import {
     BusinessService,
 } from '@/services/businessService';
 
-import {
-    NotificationsService,
-} from '@/services/notificationsService';
-
-import {
-    useUser,
-} from '@/context/UserContext';
-
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ??
     'http://localhost:3000';
@@ -42,6 +34,8 @@ const UI = {
     primary: '#0077B6',
     border: '#E2E8F0',
 };
+
+const PAGE_SIZE = 24;
 
 const STATUS_FILTERS = [
     {
@@ -127,7 +121,7 @@ function getBusinessName(claim, business) {
         business?.name ||
         claim?.business?.name ||
         claim?.business_name ||
-        `Negocio #${getBusinessId(claim) || '—'}`
+        'Negocio sin información disponible'
     );
 }
 
@@ -260,10 +254,6 @@ function CardSkeleton() {
 
 export default function BusinessClaimReview() {
     const {
-        user: currentUser,
-    } = useUser();
-
-    const {
         rows,
         loading,
         savingId,
@@ -273,6 +263,7 @@ export default function BusinessClaimReview() {
         setStatusFilter,
 
         fetchByCurrentFilter,
+        getById,
         approveOne,
         rejectOne,
     } = useBusinessClaimRequests({
@@ -292,6 +283,8 @@ export default function BusinessClaimReview() {
     const [query, setQuery] =
         useState('');
 
+    const [page, setPage] = useState(0);
+
     const [viewing, setViewing] =
         useState(null);
 
@@ -310,18 +303,12 @@ export default function BusinessClaimReview() {
     const [mediaByBusiness, setMediaByBusiness] =
         useState({});
 
-    const senderId =
-        currentUser?.id ??
-        currentUser?.user_id ??
-        currentUser?.uid ??
-        null;
-
     // ===================================================
     // LOAD CLAIMS
     // ===================================================
 
     useEffect(() => {
-        fetchByCurrentFilter().catch((loadError) => {
+        fetchByCurrentFilter({ limit: PAGE_SIZE, offset: page * PAGE_SIZE }).catch((loadError) => {
             console.error(
                 '[BusinessClaimReview] Error cargando reclamaciones:',
                 loadError
@@ -332,7 +319,7 @@ export default function BusinessClaimReview() {
                 'No se pudieron cargar las reclamaciones'
             );
         });
-    }, [fetchByCurrentFilter]);
+    }, [fetchByCurrentFilter, page]);
 
     // ===================================================
     // CATEGORY HELPERS
@@ -380,10 +367,17 @@ export default function BusinessClaimReview() {
         ];
     }, [rows]);
 
+    const missingBusinessIds = useMemo(() => {
+        return [...new Set((rows || [])
+            .filter((claim) => !claim?.business)
+            .map(getBusinessId)
+            .filter(Number.isFinite))];
+    }, [rows]);
+
     const claimantIds = useMemo(() => {
         return [
             ...new Set(
-                (rows || [])
+                (rows || []).filter((claim) => !claim?.user)
                     .map(getClaimantId)
                     .filter(Boolean)
                     .map(String)
@@ -397,7 +391,7 @@ export default function BusinessClaimReview() {
 
     useEffect(() => {
         if (
-            businessIds.length === 0 &&
+            missingBusinessIds.length === 0 &&
             claimantIds.length === 0
         ) {
             setBusinessById({});
@@ -416,7 +410,7 @@ export default function BusinessClaimReview() {
             try {
                 const businessEntries =
                     await Promise.all(
-                        businessIds.map(async (businessId) => {
+                        missingBusinessIds.map(async (businessId) => {
                             try {
                                 const response =
                                     await BusinessService.get(
@@ -511,7 +505,7 @@ export default function BusinessClaimReview() {
             mounted = false;
             controller.abort();
         };
-    }, [businessIds, claimantIds]);
+    }, [missingBusinessIds, claimantIds]);
 
     // ===================================================
     // LOAD BUSINESS MEDIA
@@ -668,9 +662,6 @@ export default function BusinessClaimReview() {
                     );
 
                 const values = [
-                    claim?.id,
-                    claim?.business_id,
-                    claim?.user_id,
                     claim?.status,
                     claim?.comment,
 
@@ -717,7 +708,7 @@ export default function BusinessClaimReview() {
         setViewing(null);
     };
 
-    const openReview = ({
+    const openReview = async ({
         claim,
         business,
         user,
@@ -725,10 +716,13 @@ export default function BusinessClaimReview() {
         const businessId =
             getBusinessId(claim);
 
-        setViewing({
-            claim,
-            business,
-            claimant: user,
+        try {
+            const detail = await getById(getClaimId(claim));
+            setViewing({
+            claim: detail,
+            business: detail?.business || business,
+            claimant: detail?.user || user,
+            reviewer: detail?.reviewer || null,
             images:
                 mediaByBusiness[
                 String(businessId)
@@ -737,7 +731,11 @@ export default function BusinessClaimReview() {
                 getCategoryName(
                     business
                 ),
-        });
+            });
+        } catch (detailError) {
+            console.error(detailError);
+            toast.error('No se pudo cargar el detalle de la reclamación');
+        }
     };
 
     // ===================================================
@@ -746,7 +744,7 @@ export default function BusinessClaimReview() {
 
     const handleReload = async () => {
         try {
-            await fetchByCurrentFilter();
+            await fetchByCurrentFilter({ limit: PAGE_SIZE, offset: page * PAGE_SIZE });
 
             toast.success(
                 'Lista de reclamaciones actualizada'
@@ -789,45 +787,17 @@ export default function BusinessClaimReview() {
                 comment
             );
 
-            const businessName =
-                getBusinessName(
-                    claim,
-                    viewing?.business
-                );
-
-            const claimantId =
-                getClaimantId(claim);
-
-            if (
-                claimantId &&
-                senderId
-            ) {
-                try {
-                    await NotificationsService.create({
-                        user_id:
-                            String(claimantId),
-
-                        sender_id:
-                            String(senderId),
-
-                        message:
-                            `Tu reclamación del negocio "${businessName}" fue aprobada. El negocio ya fue asociado a tu cuenta ✅`,
-                    });
-                } catch (notificationError) {
-                    console.error(
-                        'No se pudo enviar la notificación:',
-                        notificationError
-                    );
-                }
-            }
-
             toast.success(
                 'Reclamación aprobada y negocio asociado correctamente'
             );
 
             setViewing(null);
-
-            await fetchByCurrentFilter();
+            try {
+                await fetchByCurrentFilter({ limit: PAGE_SIZE, offset: page * PAGE_SIZE });
+            } catch (refreshError) {
+                console.error(refreshError);
+                toast.error('La reclamación fue aprobada, pero no se pudo actualizar la lista');
+            }
         } catch (approveError) {
             console.error(
                 '[BusinessClaimReview] Error aprobando:',
@@ -852,7 +822,11 @@ export default function BusinessClaimReview() {
 
                 setViewing(null);
 
-                await fetchByCurrentFilter();
+                try {
+                    await fetchByCurrentFilter({ limit: PAGE_SIZE, offset: page * PAGE_SIZE });
+                } catch (refreshError) {
+                    console.error(refreshError);
+                }
 
                 return;
             }
@@ -894,45 +868,17 @@ export default function BusinessClaimReview() {
                 comment
             );
 
-            const businessName =
-                getBusinessName(
-                    claim,
-                    viewing?.business
-                );
-
-            const claimantId =
-                getClaimantId(claim);
-
-            if (
-                claimantId &&
-                senderId
-            ) {
-                try {
-                    await NotificationsService.create({
-                        user_id:
-                            String(claimantId),
-
-                        sender_id:
-                            String(senderId),
-
-                        message:
-                            `Tu reclamación del negocio "${businessName}" fue rechazada ❌`,
-                    });
-                } catch (notificationError) {
-                    console.error(
-                        'No se pudo enviar la notificación:',
-                        notificationError
-                    );
-                }
-            }
-
             toast.success(
                 'Reclamación rechazada'
             );
 
             setViewing(null);
-
-            await fetchByCurrentFilter();
+            try {
+                await fetchByCurrentFilter({ limit: PAGE_SIZE, offset: page * PAGE_SIZE });
+            } catch (refreshError) {
+                console.error(refreshError);
+                toast.error('La reclamación fue rechazada, pero no se pudo actualizar la lista');
+            }
         } catch (rejectError) {
             console.error(
                 '[BusinessClaimReview] Error rechazando:',
@@ -957,7 +903,11 @@ export default function BusinessClaimReview() {
 
                 setViewing(null);
 
-                await fetchByCurrentFilter();
+                try {
+                    await fetchByCurrentFilter({ limit: PAGE_SIZE, offset: page * PAGE_SIZE });
+                } catch (refreshError) {
+                    console.error(refreshError);
+                }
 
                 return;
             }
@@ -1024,11 +974,10 @@ export default function BusinessClaimReview() {
                             <button
                                 key={filter.id}
                                 type="button"
-                                onClick={() =>
-                                    setStatusFilter(
-                                        filter.id
-                                    )
-                                }
+                                onClick={() => {
+                                    setPage(0);
+                                    setStatusFilter(filter.id);
+                                }}
                                 className={`text-xs sm:text-sm inline-flex items-center px-3 py-1.5 rounded-full border transition font-medium ${active
                                         ? 'bg-white text-[#0077B6]'
                                         : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
@@ -1063,7 +1012,7 @@ export default function BusinessClaimReview() {
                         style={{
                             borderColor: UI.border,
                         }}
-                        placeholder="Buscar por negocio, reclamante, correo, comentario o ID…"
+                        placeholder="Buscar por negocio, reclamante, correo o comentario…"
                     />
                 </div>
 
@@ -1150,6 +1099,18 @@ export default function BusinessClaimReview() {
                 </div>
             )}
 
+            {!isLoading && rows.length > 0 && (
+                <div className="mt-5 flex items-center justify-end gap-3">
+                    <span className="text-sm text-slate-600">Página {page + 1}</span>
+                    <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="px-4 py-2 rounded-lg border bg-white text-slate-700 disabled:opacity-40">
+                        Anterior
+                    </button>
+                    <button type="button" disabled={rows.length < PAGE_SIZE} onClick={() => setPage((value) => value + 1)} className="px-4 py-2 rounded-lg border bg-white text-slate-700 disabled:opacity-40">
+                        Siguiente
+                    </button>
+                </div>
+            )}
+
             {/* MODAL */}
             {viewing && (
                 <BusinessClaimViewReview
@@ -1160,6 +1121,7 @@ export default function BusinessClaimReview() {
                     claimant={
                         viewing.claimant
                     }
+                    reviewer={viewing.reviewer}
                     images={
                         viewing.images
                     }

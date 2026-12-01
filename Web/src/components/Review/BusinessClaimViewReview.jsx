@@ -15,7 +15,6 @@ import {
     FaMapMarkerAlt,
     FaExternalLinkAlt,
     FaUser,
-    FaIdBadge,
     FaInfoCircle,
     FaCheckCircle,
     FaClock,
@@ -36,7 +35,7 @@ const UI = {
 };
 
 const PLACEHOLDER =
-    'https://via.placeholder.com/1280x720?text=Sin+imagen';
+    `data:image/svg+xml;charset=UTF-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-family="Arial" font-size="42">Sin imagen</text></svg>')}`;
 
 // =====================================================
 // HELPERS
@@ -149,9 +148,8 @@ function getDocumentName(
             pathname.split('/').pop();
 
         if (lastPart) {
-            return decodeURIComponent(
-                lastPart
-            );
+            return decodeURIComponent(lastPart)
+                .replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-/i, '');
         }
     } catch (_) {
         // URL posiblemente relativa
@@ -174,6 +172,7 @@ function formatDate(value) {
         {
             dateStyle: 'medium',
             timeStyle: 'short',
+            timeZone: 'America/La_Paz',
         }
     );
 }
@@ -237,6 +236,7 @@ export default function BusinessClaimViewReview({
     claim,
     business,
     claimant,
+    reviewer,
     images = [],
     categoryName = '—',
     submitting = false,
@@ -316,8 +316,7 @@ export default function BusinessClaimViewReview({
             location?.lat ??
             coordinates?.[1] ??
             business?.latitude ??
-            business?.lat ??
-            -17.3895
+            business?.lat
         );
 
         const longitude = Number(
@@ -325,20 +324,20 @@ export default function BusinessClaimViewReview({
             location?.lng ??
             coordinates?.[0] ??
             business?.longitude ??
-            business?.lng ??
-            -66.1568
+            business?.lng
         );
+
+        const hasLocation = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+            latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
 
         return {
             latitude:
-                Number.isFinite(latitude)
-                    ? latitude
-                    : -17.3895,
+                latitude,
 
             longitude:
-                Number.isFinite(longitude)
-                    ? longitude
-                    : -66.1568,
+                longitude,
+
+            hasLocation,
 
             status: String(
                 claim?.status ||
@@ -359,7 +358,7 @@ export default function BusinessClaimViewReview({
         business?.name ||
         claim?.business?.name ||
         claim?.business_name ||
-        `Negocio #${claim?.business_id ?? '—'}`;
+        'Negocio sin información disponible';
 
     const claimantName =
         displayNameFrom(
@@ -367,22 +366,11 @@ export default function BusinessClaimViewReview({
             claim?.user
         );
 
-    const claimId =
-        claim?.id ??
-        claim?.claim_id ??
-        '—';
-
-    const businessId =
-        claim?.business_id ??
-        claim?.businessId ??
-        business?.id ??
-        '—';
-
-    const claimantId =
-        claim?.user_id ??
-        claim?.userId ??
-        claimant?.id ??
-        '—';
+    const businessType = business?.business_type === 'service'
+        ? 'Servicio'
+        : business?.business_type === 'business'
+            ? 'Negocio'
+            : '—';
 
     const handleApprove = async () => {
         if (
@@ -392,9 +380,9 @@ export default function BusinessClaimViewReview({
             return;
         }
 
-        await onApprove?.(
-            reviewComment.trim()
-        );
+        if (window.confirm('¿Aprobar esta reclamación y asignar el negocio al reclamante?')) {
+            await onApprove?.(reviewComment.trim());
+        }
     };
 
     const handleReject = async () => {
@@ -459,12 +447,11 @@ export default function BusinessClaimViewReview({
                                 </div>
 
                                 <p className="mt-1 text-sm text-[#0077B6] font-medium">
-                                    Reclamación #{claimId}
+                                    Reclamación de propiedad
                                     {' · '}
                                     {categoryName}
                                     {' · '}
-                                    {business?.business_type ||
-                                        '—'}
+                                    {businessType}
                                 </p>
                             </div>
 
@@ -472,44 +459,6 @@ export default function BusinessClaimViewReview({
                                 <StatusBadge
                                     status={meta.status}
                                 />
-
-                                {canEvaluate && (
-                                    <>
-                                        <button
-                                            type="button"
-                                            onClick={
-                                                handleApprove
-                                            }
-                                            disabled={
-                                                submitting
-                                            }
-                                            className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed transition"
-                                        >
-                                            <FaCheckCircle />
-
-                                            {submitting
-                                                ? 'Procesando…'
-                                                : 'Aprobar'}
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={
-                                                handleReject
-                                            }
-                                            disabled={
-                                                submitting
-                                            }
-                                            className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-60 disabled:cursor-not-allowed transition"
-                                        >
-                                            <FaBan />
-
-                                            {submitting
-                                                ? 'Procesando…'
-                                                : 'Rechazar'}
-                                        </button>
-                                    </>
-                                )}
 
                                 <button
                                     type="button"
@@ -617,16 +566,6 @@ export default function BusinessClaimViewReview({
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
                                         <Row
-                                            label="ID"
-                                            value={
-                                                businessId
-                                            }
-                                            icon={
-                                                <FaIdBadge className="text-slate-400" />
-                                            }
-                                        />
-
-                                        <Row
                                             label="Categoría"
                                             value={
                                                 categoryName
@@ -635,10 +574,7 @@ export default function BusinessClaimViewReview({
 
                                         <Row
                                             label="Tipo"
-                                            value={
-                                                business?.business_type ||
-                                                '—'
-                                            }
+                                            value={businessType}
                                         />
 
                                         <Row
@@ -739,11 +675,9 @@ export default function BusinessClaimViewReview({
 
                                         <Row
                                             label="Coordenadas"
-                                            value={`${meta.latitude.toFixed(
-                                                5
-                                            )}, ${meta.longitude.toFixed(
-                                                5
-                                            )}`}
+                                            value={meta.hasLocation
+                                                ? `${meta.latitude.toFixed(5)}, ${meta.longitude.toFixed(5)}`
+                                                : 'Sin ubicación registrada'}
                                         />
                                     </div>
 
@@ -948,13 +882,6 @@ export default function BusinessClaimViewReview({
                                         />
 
                                         <Row
-                                            label="ID"
-                                            value={
-                                                claimantId
-                                            }
-                                        />
-
-                                        <Row
                                             label="Username"
                                             value={
                                                 claimant?.username ||
@@ -1013,13 +940,6 @@ export default function BusinessClaimViewReview({
 
                                     <div className="space-y-3 text-sm">
                                         <Row
-                                            label="ID"
-                                            value={
-                                                claimId
-                                            }
-                                        />
-
-                                        <Row
                                             label="Estado"
                                             value={
                                                 meta.status ===
@@ -1051,9 +971,7 @@ export default function BusinessClaimViewReview({
                                         <Row
                                             label="Revisada por"
                                             value={
-                                                claim?.reviewed_by ??
-                                                claim?.reviewedBy ??
-                                                '—'
+                                                displayNameFrom(reviewer || claim?.reviewer)
                                             }
                                         />
                                     </div>
@@ -1080,6 +998,18 @@ export default function BusinessClaimViewReview({
                                             'El usuario no agregó ningún comentario.'}
                                     </p>
                                 </section>
+
+                                {!canEvaluate && claim?.review_comment && (
+                                    <section className="bg-white rounded-lg border p-4" style={{ borderColor: UI.border }}>
+                                        <div className="flex items-center gap-2 mb-3 text-slate-800">
+                                            <FaCommentAlt className="text-[#0077B6]" />
+                                            <h3 className="font-semibold">Comentario de revisión</h3>
+                                        </div>
+                                        <p className="text-sm text-slate-700 whitespace-pre-line">
+                                            {claim.review_comment}
+                                        </p>
+                                    </section>
+                                )}
 
                                 {/* COMENTARIO ADMIN */}
                                 {canEvaluate && (
@@ -1159,7 +1089,7 @@ export default function BusinessClaimViewReview({
                                 )}
 
                                 {/* MAPA */}
-                                <section
+                                {meta.hasLocation ? <section
                                     className="bg-white rounded-lg border overflow-hidden"
                                     style={{
                                         borderColor:
@@ -1204,7 +1134,11 @@ export default function BusinessClaimViewReview({
                                             )}
                                         </b>
                                     </div>
-                                </section>
+                                </section> : (
+                                    <section className="bg-white rounded-lg border p-4 text-sm text-slate-600" style={{ borderColor: UI.border }}>
+                                        Este negocio no tiene una ubicación válida registrada.
+                                    </section>
+                                )}
                             </aside>
                         </div>
                     </div>

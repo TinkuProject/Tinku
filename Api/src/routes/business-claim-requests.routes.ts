@@ -28,6 +28,7 @@ router.get("/me",roleMiddleware(["partner"]), controller.getMyRequests);
 
 // ADMIN
 router.get("/pending", roleMiddleware(["admin", "master"]), controller.getPending);
+router.get("/review-list", roleMiddleware(["admin", "master"]), controller.getReviewList);
 router.patch("/:id/review", roleMiddleware(["admin", "master"]), controller.review);
 router.get("/", roleMiddleware(["admin", "master"]), controller.getAll);
 
