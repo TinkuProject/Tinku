@@ -9,7 +9,7 @@ const PAGE_SIZE = 8;
 const FILTERS = [
   { id: 'pending', label: 'Pendientes' },
   { id: 'active', label: 'Activos' },
-  { id: 'rejected', label: 'Rechazados' },
+  { id: 'inactive', label: 'Inactivos / rechazados' },
   { id: 'all', label: 'Todos' },
 ];
 const LABELS = { pending: 'Pendiente', active: 'Activo', inactive: 'Rechazado', archived: 'Archivado' };
@@ -86,11 +86,6 @@ function WarehouseDetail({ warehouse, saving, onClose, onApprove, onReject }) {
               <Field label="Creado">{formatDate(warehouse.created_at)}</Field>
               <Field label="Actualizado">{formatDate(warehouse.updated_at)}</Field>
               <Field label="Descripción" wide>{warehouse.description}</Field>
-              {warehouse.review_comment && (
-                <Field label="Motivo de la revisión" wide>
-                  <span className="block rounded-lg bg-rose-50 p-3 text-rose-800">{warehouse.review_comment}</span>
-                </Field>
-              )}
             </dl>
           </section>
 

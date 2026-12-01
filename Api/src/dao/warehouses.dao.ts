@@ -41,9 +41,6 @@ function warehouseSelect(alias = "") {
     ${prefix}address,
     ${prefix}validated,
     ${prefix}status,
-    ${prefix}review_comment,
-    ${prefix}reviewed_by,
-    ${prefix}reviewed_at,
     ST_Y(${prefix}location::geometry) AS latitude,
     ST_X(${prefix}location::geometry) AS longitude,
     ${prefix}created_at,
@@ -82,13 +79,9 @@ export class WarehousesDAO {
 
   async findAll(status?: string) {
     const params: unknown[] = [];
-    const where = status === "rejected"
-      ? "WHERE w.status = 'inactive' AND w.reviewed_at IS NOT NULL"
-      : status
-        ? "WHERE w.status = $1"
-        : "";
+    const where = status ? "WHERE w.status = $1" : "";
 
-    if (status && status !== "rejected") {
+    if (status) {
       params.push(status);
     }
 
@@ -255,37 +248,31 @@ export class WarehousesDAO {
     return mapWarehouse(result.rows[0] ?? null);
   }
 
-  async approve(id: number, reviewedBy: string, message?: string) {
+  async approve(id: number) {
     const result = await query(
       `UPDATE warehouses
        SET status = 'active',
            validated = true,
-           review_comment = $3,
-           reviewed_by = $2,
-           reviewed_at = CURRENT_TIMESTAMP,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
          AND status = 'pending'
        RETURNING ${warehouseSelect()}`,
-      [id, reviewedBy, message?.trim() || null]
+      [id]
     );
 
     return mapWarehouse(result.rows[0] ?? null);
   }
 
-  async reject(id: number, reviewedBy: string, message: string) {
+  async reject(id: number) {
     const result = await query(
       `UPDATE warehouses
        SET status = 'inactive',
            validated = false,
-           review_comment = $3,
-           reviewed_by = $2,
-           reviewed_at = CURRENT_TIMESTAMP,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $1
          AND status = 'pending'
        RETURNING ${warehouseSelect()}`,
-      [id, reviewedBy, message.trim()]
+      [id]
     );
 
     return mapWarehouse(result.rows[0] ?? null);

@@ -116,7 +116,7 @@ export class WarehousesService {
       throw new Error("Warehouse already processed");
     }
 
-    const updated = await this.dao.approve(id, admin.id, message);
+    const updated = await this.dao.approve(id);
     if (!updated) {
       throw new Error("Warehouse already processed");
     }
@@ -212,7 +212,7 @@ export class WarehousesService {
       throw new Error("Warehouse already processed");
     }
 
-    const updated = await this.dao.reject(id, admin.id, message);
+    const updated = await this.dao.reject(id);
     if (!updated) {
       throw new Error("Warehouse already processed");
     }
