@@ -51,7 +51,10 @@ function formatDate(value) {
     if (!value) return 'Sin fecha';
 
     try {
-        return new Date(value).toLocaleString(
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return 'Sin fecha';
+
+        return date.toLocaleString(
             'es-BO',
             {
                 day: '2-digit',
@@ -68,13 +71,7 @@ function formatDate(value) {
 
 function countChanges(data = {}) {
     return Object.keys(data || {}).filter(
-        (key) =>
-            ![
-                'media',
-                'socials',
-                'hours',
-                'transport',
-            ].includes(key)
+        (key) => !['id', 'created_at', 'updated_at'].includes(key)
     ).length;
 }
 
@@ -96,10 +93,9 @@ export default function UpdateCard({
     const title =
         data?.name ||
         currentEntity?.name ||
-        `${TYPE_LABELS[
-        update?.entity_type
-        ] || 'Entidad'
-        } #${update?.entity_id}`;
+        `Actualización de ${(
+            TYPE_LABELS[update?.entity_type] || 'entidad'
+        ).toLowerCase()}`;
 
     const address =
         data?.address ||
@@ -164,8 +160,7 @@ export default function UpdateCard({
 
                     <p className="text-sm text-[#0077B6]/80 inline-flex items-center gap-2">
                         <FaLayerGroup className="opacity-80" />
-                        ID entidad #
-                        {update?.entity_id}
+                        {TYPE_LABELS[update?.entity_type] || 'Entidad'}
                     </p>
                 </div>
 
@@ -191,9 +186,9 @@ export default function UpdateCard({
                     )}
 
                     <div className="text-xs text-slate-500">
-                        {changes} cambio
+                        {changes} campo
                         {changes === 1 ? '' : 's'}{' '}
-                        directo
+                        en la solicitud
                     </div>
                 </div>
 

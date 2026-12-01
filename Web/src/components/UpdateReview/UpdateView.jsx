@@ -15,12 +15,12 @@ const UI = {
     border: '#E2E8F0',
 };
 
-const HIDDEN_KEYS = [
-    'media',
-    'socials',
-    'hours',
-    'transport',
-];
+const HIDDEN_KEYS = ['id', 'created_at', 'updated_at'];
+
+const TYPE_LABELS = {
+    business: 'Negocio',
+    event: 'Evento',
+};
 
 const FIELD_LABELS = {
     // Generales
@@ -59,6 +59,10 @@ const FIELD_LABELS = {
     is_free: 'Evento gratuito',
     event_type: 'Tipo de evento',
     image: 'Imagen',
+    media: 'Imágenes',
+    socials: 'Redes sociales',
+    hours: 'Horarios',
+    transport: 'Transporte',
 };
 
 function formatValue(value) {
@@ -71,7 +75,14 @@ function formatValue(value) {
     }
 
     if (Array.isArray(value)) {
-        return value.join(', ');
+        if (value.length === 0) return 'Ninguno';
+        return value
+            .map((item) =>
+                typeof item === 'object'
+                    ? JSON.stringify(item)
+                    : String(item)
+            )
+            .join('\n');
     }
 
     if (typeof value === 'object') {
@@ -80,6 +91,10 @@ function formatValue(value) {
             null,
             2
         );
+    }
+
+    if (typeof value === 'boolean') {
+        return value ? 'Sí' : 'No';
     }
 
     return String(value);
@@ -172,12 +187,12 @@ export default function UpdateView({
         Number(update?.id);
 
     const canEvaluate =
-        update?.status === 'pending';
+        String(update?.status || '').toLowerCase() === 'pending';
 
     const title =
         data?.name ||
         currentEntity?.name ||
-        `${update?.entity_type} #${update?.entity_id}`;
+        TYPE_LABELS[update?.entity_type] || 'Actualización';
 
     return (
         <div className="fixed inset-0 z-50">
@@ -186,15 +201,15 @@ export default function UpdateView({
                 onClick={onClose}
             />
 
-            <div className="absolute inset-0 grid place-items-center p-6">
+            <div className="absolute inset-0 grid place-items-center p-2 sm:p-6">
                 <div
-                    className="w-full max-w-6xl bg-white rounded-xl shadow-2xl border overflow-hidden"
+                    className="w-full max-w-6xl max-h-[96vh] sm:max-h-[92vh] bg-white rounded-xl shadow-2xl border overflow-hidden"
                     style={{
                         borderColor: UI.border,
                     }}
                 >
                     <div
-                        className="px-6 py-4 flex items-center justify-between gap-4"
+                        className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                         style={{
                             borderBottom: `1px solid ${UI.border}`,
                             background:
@@ -207,19 +222,11 @@ export default function UpdateView({
                             </h2>
 
                             <p className="text-sm text-[#0077B6] font-medium">
-                                Solicitud #
-                                {update?.id} ·{' '}
-                                {
-                                    update?.entity_type
-                                }{' '}
-                                #
-                                {
-                                    update?.entity_id
-                                }
+                                Revisión de {TYPE_LABELS[update?.entity_type]?.toLowerCase() || 'entidad'}
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-auto">
                             <StatusBadge
                                 status={
                                     update?.status
@@ -277,7 +284,7 @@ export default function UpdateView({
                         </div>
                     </div>
 
-                    <div className="p-6 max-h-[75vh] overflow-y-auto space-y-5">
+                    <div className="p-4 sm:p-6 max-h-[calc(96vh-9rem)] sm:max-h-[75vh] overflow-y-auto space-y-5">
                         {/* GALERIA */}
                         {gallery.length > 0 && (
                             <div
@@ -399,13 +406,13 @@ export default function UpdateView({
                                                             {FIELD_LABELS[row.key] ?? row.key}
                                                         </td>
 
-                                                        <td className="px-3 py-2 text-slate-600 whitespace-pre-wrap">
+                                                        <td className="px-3 py-2 text-slate-600 whitespace-pre-wrap break-words min-w-40">
                                                             {formatValue(
                                                                 row.current
                                                             )}
                                                         </td>
 
-                                                        <td className="px-3 py-2 text-slate-900 whitespace-pre-wrap">
+                                                        <td className="px-3 py-2 text-slate-900 whitespace-pre-wrap break-words min-w-40">
                                                             {formatValue(
                                                                 row.requested
                                                             )}

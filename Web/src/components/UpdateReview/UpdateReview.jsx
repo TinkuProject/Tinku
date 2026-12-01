@@ -52,6 +52,7 @@ export default function UpdateReview() {
         updates,
         loading,
         savingId,
+        error,
         fetchAll,
         approveOne,
         rejectOne,
@@ -80,13 +81,13 @@ export default function UpdateReview() {
         const byType = list.filter((row) => {
             if (typeFilter === 'all') return true;
 
-            return row?.entity_type === typeFilter;
+            return String(row?.entity_type || '').toLowerCase() === typeFilter;
         });
 
         const byStatus = byType.filter((row) => {
             if (statusFilter === 'all') return true;
 
-            return row?.status === statusFilter;
+            return String(row?.status || '').toLowerCase() === statusFilter;
         });
 
         const q = query.trim().toLowerCase();
@@ -289,7 +290,7 @@ export default function UpdateReview() {
     })();
 
     return (
-        <section>
+        <section className="w-full min-w-0">
             <h2 className="text-2xl font-semibold text-slate-900 mb-1">
                 Revisión de Actualizaciones
             </h2>
@@ -355,8 +356,8 @@ export default function UpdateReview() {
                 })}
             </div>
 
-            <div className="mb-4 flex items-center gap-2">
-                <div className="relative flex-1 min-w-[260px]">
+            <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
+                <div className="relative flex-1 min-w-0">
                     <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
 
                     <input
@@ -390,7 +391,7 @@ export default function UpdateReview() {
                             );
                         }
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold border bg-[#EFF4FB] text-slate-800 hover:bg-[#E7EEF9] transition"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-semibold border bg-[#EFF4FB] text-slate-800 hover:bg-[#E7EEF9] transition disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{
                         borderColor: UI.border,
                     }}
@@ -406,10 +407,25 @@ export default function UpdateReview() {
                 </button>
             </div>
 
+            {error && !loading && (
+                <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <span>
+                        {error?.message || 'No se pudieron cargar las solicitudes de actualización.'}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={fetchAll}
+                        className="font-semibold underline underline-offset-2 self-start sm:self-auto"
+                    >
+                        Reintentar
+                    </button>
+                </div>
+            )}
+
             {loading &&
                 (!updates ||
                     updates.length === 0) ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                     {Array.from({
                         length: 6,
                     }).map((_, i) => (
@@ -417,7 +433,7 @@ export default function UpdateReview() {
                     ))}
                 </div>
             ) : filtered.length ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                     {filtered.map((row) => {
                         const mediaKey = `${row.entity_type}:${row.entity_id}`;
 
