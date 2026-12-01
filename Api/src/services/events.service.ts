@@ -129,14 +129,18 @@ export class EventsService {
       throw new Error("Event already processed");
     }
 
+    if (!event.creator_id) throw new Error("Event creator not found");
+    if (!await this.dao.creatorIsActive(event.creator_id)) {
+      throw new Error("Event creator account is not active");
+    }
+    if (event.end_date.getTime() <= Date.now()) {
+      throw new Error("Event has already ended");
+    }
+
     const updated = await this.dao.update({
       id: input.id,
       status: "active",
     });
-
-    if (!event.creator_id) {
-      throw new Error("Event creator not found");
-    }
 
     const notif = buildStatusNotification({
       entityLabel: "Evento",
@@ -147,7 +151,7 @@ export class EventsService {
         : {}),
     });
 
-    await this.notificationsService.create({
+    await this.notificationsService.createSafely({
       user_id: event.creator_id,
       sender_id: admin.id,
       title: notif.title,
@@ -159,7 +163,12 @@ export class EventsService {
       read: false,
     });
 
-    await this.refreshTransportRelations(updated);
+    await this.createModerationAuditSafely(updated, admin.id, "event_approved", message);
+    try {
+      await this.refreshTransportRelations(updated);
+    } catch (error) {
+      console.error("Could not refresh event transport relations", error);
+    }
 
     return updated;
   }
@@ -184,14 +193,12 @@ export class EventsService {
       throw new Error("Event already processed");
     }
 
+    if (!event.creator_id) throw new Error("Event creator not found");
+
     const updated = await this.dao.update({
       id: input.id,
       status: "cancelled",
     });
-
-    if (!event.creator_id) {
-      throw new Error("Event creator not found");
-    }
 
     const notif = buildStatusNotification({
       entityLabel: "Evento",
@@ -202,7 +209,7 @@ export class EventsService {
         : {}),
     });
 
-    await this.notificationsService.create({
+    await this.notificationsService.createSafely({
       user_id: event.creator_id,
       sender_id: admin.id,
       title: notif.title,
@@ -214,7 +221,27 @@ export class EventsService {
       read: false,
     });
 
+    await this.createModerationAuditSafely(updated, admin.id, "event_rejected", message);
     return updated;
+  }
+
+  private async createModerationAuditSafely(
+    event: Event,
+    userId: string,
+    action: string,
+    message?: string
+  ): Promise<void> {
+    try {
+      await this.auditDao?.create({
+        user_id: userId,
+        action,
+        entity_type: "event",
+        entity_id: event.id,
+        details: { status: event.status, message: message?.trim() || null },
+      });
+    } catch (error) {
+      console.error("Could not create event moderation audit log", error);
+    }
   }
 
   // =========================

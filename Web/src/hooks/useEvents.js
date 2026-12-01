@@ -61,6 +61,7 @@ export default function useEvents(options = {}) {
         categoryId = null,
         mine = false,
         adminMode = false,
+        initialStatus,
     } = options;
 
     const { user: currentUser } = useUser();
@@ -101,8 +102,9 @@ export default function useEvents(options = {}) {
      * En modo público no usa filtro administrativo.
      */
     const [statusFilter, setStatusFilter] = useState(
-        adminMode ? 'all' : ''
+        initialStatus ?? (adminMode ? 'all' : '')
     );
+    const [total, setTotal] = useState(0);
 
     const [categoryFilter, setCategoryFilter] = useState(
         categoryId ?? null
@@ -131,7 +133,7 @@ export default function useEvents(options = {}) {
     // LOAD ALL
     // =====================================================
 
-    const fetchAll = useCallback(async ({ throwOnError = false } = {}) => {
+    const fetchAll = useCallback(async ({ throwOnError = false, limit = 24, offset = 0 } = {}) => {
         /*
          * Si el hook está configurado como administrativo,
          * no debe ejecutar peticiones hasta tener un rol permitido.
@@ -191,25 +193,10 @@ export default function useEvents(options = {}) {
                         signal: controller.signal,
                     }
                 );
-            } else if (
-                adminMode &&
-                canManageEvents &&
-                [
-                    'pending',
-                    'active',
-                    'finished',
-                    'cancelled',
-                ].includes(statusFilter)
-            ) {
-                /*
-                 * getByStatus apunta al endpoint administrativo.
-                 * Solo se ejecuta en adminMode para admin/master.
-                 */
-                data = await EventService.getByStatus(
-                    statusFilter,
-                    {
-                        signal: controller.signal,
-                    }
+            } else if (adminMode && canManageEvents) {
+                data = await EventService.getReview(
+                    { status: statusFilter, limit, offset },
+                    { signal: controller.signal }
                 );
             } else {
                 /*
@@ -224,6 +211,7 @@ export default function useEvents(options = {}) {
             }
 
             const list = normalizeList(data);
+            setTotal(Number(data?.total ?? list.length));
 
             if (mountedRef.current) {
                 setRows(list);
@@ -420,7 +408,7 @@ export default function useEvents(options = {}) {
     // =====================================================
 
     const removeOne = useCallback(
-        async (id) => {
+        async (id, message = '') => {
             if (!canManageEvents) {
                 setError(
                     'No tienes permisos para eliminar eventos.'
@@ -527,7 +515,7 @@ export default function useEvents(options = {}) {
 
             try {
                 const updated =
-                    await EventService.approve(id);
+                    await EventService.approve(id, { message });
 
                 setRows((previous) =>
                     previous.map((row) =>
@@ -548,7 +536,7 @@ export default function useEvents(options = {}) {
                     )
                 );
 
-                return null;
+                throw requestError;
             } finally {
                 setSavingId(null);
             }
@@ -561,7 +549,7 @@ export default function useEvents(options = {}) {
     // =====================================================
 
     const rejectOne = useCallback(
-        async (id) => {
+        async (id, message = '') => {
             if (!canManageEvents) {
                 setError(
                     'No tienes permisos para rechazar eventos.'
@@ -577,7 +565,7 @@ export default function useEvents(options = {}) {
 
             try {
                 const updated =
-                    await EventService.reject(id);
+                    await EventService.reject(id, { message });
 
                 setRows((previous) =>
                     previous.map((row) =>
@@ -598,7 +586,7 @@ export default function useEvents(options = {}) {
                     )
                 );
 
-                return null;
+                throw requestError;
             } finally {
                 setSavingId(null);
             }
@@ -750,6 +738,7 @@ export default function useEvents(options = {}) {
 
     return {
         rows,
+        total,
         filteredRows,
         current,
 

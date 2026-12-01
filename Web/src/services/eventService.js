@@ -154,6 +154,14 @@ export const EventService = {
         return request(`/events/admin${qs({ status })}`, opts);
     },
 
+    getReview(params = {}, opts = {}) {
+        return request(`/events/review${qs({
+            status: params.status === 'all' ? undefined : params.status,
+            limit: params.limit,
+            offset: params.offset,
+        })}`, opts);
+    },
+
     async getAdminByStatuses(statuses = [], opts = {}) {
         const clean = statuses.filter(Boolean);
 

@@ -15,6 +15,7 @@ router.get("/:id/availability", optionalAuthMiddleware, controller.getAvailabili
 router.get("/batch", optionalAuthMiddleware, controller.getByIds);
 router.get("/me", authMiddleware, roleMiddleware(["user", "partner", "admin", "master"]), controller.getMine);
 router.get("/admin", authMiddleware, roleMiddleware(["admin", "master"]), controller.getByStatus);
+router.get("/review", authMiddleware, roleMiddleware(["admin", "master"]), controller.getReview);
 router.get("/:id/detail", optionalAuthMiddleware, controller.getDetail);
 router.get("/:id", optionalAuthMiddleware, controller.getById);
 

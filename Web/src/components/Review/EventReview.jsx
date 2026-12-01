@@ -6,16 +6,15 @@ import { FaSearch, FaSyncAlt } from 'react-icons/fa';
 
 import EventCardReview from '@/components/Review/EventCardReview';
 import EventViewReview from '@/components/Review/EventViewReview';
-import { NotificationsService } from "@/services/notificationsService";
 
 import useEvents from '@/hooks/useEvents';
-import { useUser } from "@/context/UserContext";
 import useMedia from '@/hooks/useMedia';
 import useCategories from '@/hooks/useCategories';
 import toast from 'react-hot-toast';
 
 
 const UI = { primary: '#0077B6', border: '#E2E8F0' };
+const PAGE_SIZE = 24;
 
 
 // Skeleton para carga
@@ -102,6 +101,7 @@ export default function EventReview() {
     // ====== DATA BASE ======
     const {
         filteredRows: events,
+        total,
         loading,
         fetchAll,
         approveOne,
@@ -110,7 +110,9 @@ export default function EventReview() {
         statusFilter,
         setStatusFilter,
     } = useEvents({
-        autoLoad: true,
+        autoLoad: false,
+        adminMode: true,
+        initialStatus: 'pending',
     });
 
     const { fetchForBusinessIds } = useMedia();
@@ -127,7 +129,7 @@ export default function EventReview() {
         () =>
             (categories || [])
                 .filter((c) => {
-                    const t = (c.type || c.category_type || '').toString().toLowerCase();
+                    const t = (c.entity_type || c.type || c.category_type || '').toString().toLowerCase();
                     return t === 'event';
                 })
                 .map((c) => ({ value: c.id, label: c.name })),
@@ -142,13 +144,15 @@ export default function EventReview() {
         return hit?.label ?? '—';
     };
 
-    const { user } = useUser();
-    const senderId =
-        user?.id ??
-        user?.idUser ??
-        user?.user_id ??
-        user?.uid ??
-        null;
+    const [page, setPage] = useState(0);
+
+    useEffect(() => {
+        fetchAll({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, throwOnError: true })
+            .catch((error) => {
+                console.error(error);
+                toast.error('No se pudieron cargar los eventos');
+            });
+    }, [fetchAll, page]);
 
     // ====== LISTA FILTRADA ======
     const listForUI = useMemo(() => {
@@ -192,7 +196,7 @@ export default function EventReview() {
         if (!q) return byStatus;
 
         return byStatus.filter((ev) =>
-            [ev.name, ev.description, ev.address, ev.business_name]
+            [ev.name, ev.description, ev.address, ev.business_name, ev.business?.name, ev.creator?.email]
                 .filter(Boolean)
                 .some((v) => String(v).toLowerCase().includes(q))
         );
@@ -246,7 +250,7 @@ export default function EventReview() {
         if (!submitting) setViewing(null);
     };
 
-    const handleApprove = async () => {
+    const handleApprove = async (message = '') => {
         const ev = viewing?.event;
 
         const id = Number(
@@ -259,35 +263,17 @@ export default function EventReview() {
 
         try {
             // ✅ APROBACIÓN REAL
-            await approveOne(id);
-
-            await fetchAll();
+            await approveOne(id, message);
 
             toast.success('Evento aprobado correctamente ✔️');
 
-            // 🔔 NOTIFICACIÓN
-            try {
-                const ownerId =
-                    ev?.user_id ??
-                    ev?.owner_id ??
-                    ev?.creator_id ??
-                    null;
-
-                if (ownerId && senderId) {
-                    await NotificationsService.create({
-                        user_id: ownerId,
-                        sender_id: senderId,
-                        message: `Tu evento "${ev.name}" ha sido aprobado 🎉`,
-                    });
-                }
-            } catch (err) {
-                console.warn(
-                    '[EventReview] Error enviando notificación:',
-                    err
-                );
-            }
-
             setViewing(null);
+            try {
+                await fetchAll({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, throwOnError: true });
+            } catch (refreshError) {
+                console.error(refreshError);
+                toast.error('El evento fue aprobado, pero no se pudo actualizar la lista');
+            }
         } catch (e) {
             console.error(e);
 
@@ -297,7 +283,7 @@ export default function EventReview() {
                 )
             ) {
                 toast.error('Este evento ya fue procesado.');
-                await fetchAll();
+                await fetchAll({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, throwOnError: true });
                 setViewing(null);
                 return;
             }
@@ -310,7 +296,7 @@ export default function EventReview() {
         }
     };
 
-    const handleReject = async () => {
+    const handleReject = async (message) => {
         const ev = viewing?.event;
 
         const id = Number(
@@ -323,35 +309,17 @@ export default function EventReview() {
 
         try {
             // ✅ RECHAZO REAL
-            await rejectOne(id);
-
-            // 🔔 NOTIFICACIÓN
-            try {
-                const ownerId =
-                    ev?.user_id ??
-                    ev?.owner_id ??
-                    ev?.creator_id ??
-                    null;
-
-                if (ownerId && senderId) {
-                    await NotificationsService.create({
-                        user_id: ownerId,
-                        sender_id: senderId,
-                        message: `Tu evento "${ev.name}" ha sido rechazado ❌`,
-                    });
-                }
-            } catch (err) {
-                console.warn(
-                    '[EventReview] Error enviando notificación:',
-                    err
-                );
-            }
-
-            await fetchAll();
+            await rejectOne(id, message);
 
             setViewing(null);
 
             toast.success('Evento rechazado');
+            try {
+                await fetchAll({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, throwOnError: true });
+            } catch (refreshError) {
+                console.error(refreshError);
+                toast.error('El evento fue rechazado, pero no se pudo actualizar la lista');
+            }
         } catch (e) {
             console.error(e);
 
@@ -361,7 +329,7 @@ export default function EventReview() {
                 )
             ) {
                 toast.error('Este evento ya fue procesado.');
-                await fetchAll();
+                await fetchAll({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, throwOnError: true });
                 setViewing(null);
                 return;
             }
@@ -382,6 +350,8 @@ export default function EventReview() {
                 return 'No hay eventos activos.';
             case 'finished':
                 return 'No hay eventos finalizados.';
+            case 'cancelled':
+                return 'No hay eventos cancelados.';
             case 'all':
             default:
                 return 'No hay eventos que coincidan con el filtro.';
@@ -405,7 +375,7 @@ export default function EventReview() {
                     return (
                         <button
                             key={f.id}
-                            onClick={() => setStatusFilter(f.id)}
+                            onClick={() => { setPage(0); setStatusFilter(f.id); }}
                             className={`text-xs sm:text-sm inline-flex items-center px-3 py-1.5 rounded-full border transition font-medium
         ${active ? 'bg-white text-[#0077B6]' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}
       `}
@@ -435,7 +405,7 @@ export default function EventReview() {
                 <button
                     onClick={async () => {
                         try {
-                            await fetchAll();
+                            await fetchAll({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, throwOnError: true });
                             toast.success('Lista de eventos actualizada');
                         } catch (e) {
                             console.error(e);
@@ -490,6 +460,14 @@ export default function EventReview() {
             ) : (
                 <div className="p-6 border rounded-lg bg-white text-slate-500 text-center">
                     {emptyText}
+                </div>
+            )}
+
+            {!loading && total > 0 && (
+                <div className="mt-5 flex items-center justify-end gap-3">
+                    <span className="text-sm text-slate-600">Página {page + 1}</span>
+                    <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="px-4 py-2 rounded-lg border bg-white disabled:opacity-40">Anterior</button>
+                    <button type="button" disabled={(page + 1) * PAGE_SIZE >= total} onClick={() => setPage((value) => value + 1)} className="px-4 py-2 rounded-lg border bg-white disabled:opacity-40">Siguiente</button>
                 </div>
             )}
 

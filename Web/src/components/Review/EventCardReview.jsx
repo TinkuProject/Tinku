@@ -7,7 +7,7 @@ import {
     FaLayerGroup,
 } from 'react-icons/fa';
 
-const PLACEHOLDER = 'https://via.placeholder.com/800x400?text=Sin+imagen';
+const PLACEHOLDER = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-family="Arial" font-size="32">Sin imagen</text></svg>')}`;
 
 // status: 'pending' | 'active' | 'finished'
 function getStatusInfo(ev) {
@@ -57,7 +57,7 @@ function formatDateRange(start, end) {
     const s = toDate(start);
     const e = toDate(end);
 
-    const opts = { day: '2-digit', month: '2-digit', year: 'numeric' };
+    const opts = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/La_Paz' };
 
     if (s && e) {
         const sameDay =

@@ -1,11 +1,10 @@
 // File: src/components/Review/EventViewReview.jsx
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
     FaTimes,
     FaMapMarkerAlt,
-    FaIdBadge,
     FaInfoCircle,
     FaCheckCircle,
     FaClock,
@@ -14,10 +13,7 @@ import {
     FaBuilding,
     FaLayerGroup,
     FaUsers,
-    FaCoins,
 } from 'react-icons/fa';
-
-import { getUser } from '@/services/usersService';
 
 const UI = {
     primary: '#0077B6',
@@ -28,10 +24,7 @@ const UI = {
     chipRejected: '#FEE2E2',
 };
 
-const PLACEHOLDER = 'https://via.placeholder.com/1280x720?text=Sin+imagen';
-
-// 🆕 costo fijo de aprobación de evento
-const COST_TINKU_EVENT = 5;
+const PLACEHOLDER = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" fill="#64748b" font-family="Arial" font-size="42">Sin imagen</text></svg>')}`;
 
 /* ===================== Utils ===================== */
 function osmEmbedUrl(lat, lng, z = 14) {
@@ -58,6 +51,10 @@ function mapEventStatus(raw) {
             bg: UI.chipFinished,
             color: '#075985',
         };
+    }
+
+    if (s === 'cancelled') {
+        return { key: 'cancelled', label: 'Cancelado', bg: UI.chipRejected, color: '#991B1B' };
     }
 
     // default: pending
@@ -95,19 +92,6 @@ function StatusBadge({ status }) {
     );
 }
 
-function ValidBadge({ validated }) {
-    const ok = mapValidated(validated);
-    return (
-        <span
-            className={`text-xs font-semibold px-2 py-1 rounded-full ${ok ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
-                }`}
-            title={ok ? 'Validado' : 'Pendiente de validación'}
-        >
-            {ok ? 'Validado' : 'Pendiente'}
-        </span>
-    );
-}
-
 /* ===================== Componente ===================== */
 export default function EventViewReview({
     event,
@@ -120,9 +104,7 @@ export default function EventViewReview({
 }) {
     const gallery = images.length ? images : [PLACEHOLDER];
     const [current, setCurrent] = useState(0);
-
-    // 👇 ID del evento
-    const id = event?.id ?? event?.event_id ?? event?._id ?? '—';
+    const [reviewComment, setReviewComment] = useState('');
 
     // 👇 Nombre de negocio / empresa asociado
     const businessName =
@@ -130,11 +112,14 @@ export default function EventViewReview({
         event?.business?.name ||
         event?.business?.business_name ||
         '—';
+    const creatorName = [event?.creator?.first_name, event?.creator?.last_name]
+        .filter(Boolean).join(' ').trim() || event?.creator?.username || event?.creator?.email || '—';
 
     const meta = useMemo(() => {
         const coords = event?.location?.coordinates;
-        const lng = Number(coords?.[0] ?? event?.lng ?? -66.1568);
-        const lat = Number(coords?.[1] ?? event?.lat ?? -17.3895);
+        const lng = Number(event?.location?.longitude ?? coords?.[0] ?? event?.lng);
+        const lat = Number(event?.location?.latitude ?? coords?.[1] ?? event?.lat);
+        const hasLocation = Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
 
         const statusInfo = mapEventStatus(
             event?.status ?? event?.event_status ?? 'pending'
@@ -158,6 +143,8 @@ export default function EventViewReview({
             statusLabel: statusInfo.label,
             validated,
             createdAt,
+            updatedAt: event?.updated_at || event?.updatedAt || null,
+            hasLocation,
         };
     }, [event]);
 
@@ -167,72 +154,18 @@ export default function EventViewReview({
         savingId != null &&
         Number(savingId) === Number(event?.id);
 
-    // 🆕 Tinkus del propietario
-    const [ownerBalance, setOwnerBalance] = useState(null);
-    const [balanceStatus, setBalanceStatus] = useState('unknown'); // 'enough' | 'exact' | 'insufficient' | 'unknown'
+    const formatDate = (value) => value ? new Intl.DateTimeFormat('es-BO', {
+        dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/La_Paz',
+    }).format(new Date(value)) : '—';
 
-    useEffect(() => {
-        if (!event) return;
-
-        const ownerId =
-            event?.user_id ?? event?.owner_id ?? event?.creator_id ?? null;
-
-        if (!ownerId) {
-            setOwnerBalance(null);
-            setBalanceStatus('unknown');
-            return;
-        }
-
-        let cancelled = false;
-        (async () => {
-            try {
-                const u = await getUser(ownerId);
-                if (cancelled || !u) return;
-
-                const current = Number(u.coin_balance ?? 0);
-                setOwnerBalance(current);
-
-                if (current > COST_TINKU_EVENT) setBalanceStatus('enough');
-                else if (current === COST_TINKU_EVENT) setBalanceStatus('exact');
-                else setBalanceStatus('insufficient');
-            } catch (e) {
-                console.error('[EventViewReview] Error cargando usuario:', e);
-                setOwnerBalance(null);
-                setBalanceStatus('unknown');
-            }
-        })();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [event]);
-
-    const balanceBadge = (() => {
-        let bg = 'bg-slate-100';
-        let text = 'text-slate-700';
-        let label = 'Saldo no disponible';
-
-        if (balanceStatus === 'enough') {
-            bg = 'bg-emerald-100';
-            text = 'text-emerald-800';
-            label = 'Saldo suficiente';
-        } else if (balanceStatus === 'exact') {
-            bg = 'bg-amber-100';
-            text = 'text-amber-800';
-            label = 'Saldo justo';
-        } else if (balanceStatus === 'insufficient') {
-            bg = 'bg-rose-100';
-            text = 'text-rose-800';
-            label = 'Saldo insuficiente';
-        }
-
-        return { bg, text, label };
-    })();
-
-    const projectedBalance =
-        typeof ownerBalance === 'number'
-            ? ownerBalance - COST_TINKU_EVENT
-            : null;
+    const approve = () => {
+        if (window.confirm('¿Aprobar este evento?')) onApprove?.(reviewComment.trim());
+    };
+    const reject = () => {
+        const message = reviewComment.trim();
+        if (!message) return window.alert('Ingresa el motivo del rechazo.');
+        onReject?.(message);
+    };
 
     return (
         <div className="fixed inset-0 z-50">
@@ -272,7 +205,6 @@ export default function EventViewReview({
 
                         <div className="flex items-center gap-2">
                             <StatusBadge status={event?.status} />
-                            <ValidBadge validated={event?.validated} />
 
                             {/* ✅ Solo cuando el evento está pendiente */}
                             {canEvaluate && (
@@ -281,7 +213,7 @@ export default function EventViewReview({
                                         disabled={isSaving}
                                         onClick={() => {
                                             if (isSaving) return;
-                                            onApprove?.(event);
+                                            approve();
                                         }}
                                         className={`inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold transition
                 ${isSaving
@@ -298,7 +230,7 @@ export default function EventViewReview({
                                         disabled={isSaving}
                                         onClick={() => {
                                             if (isSaving) return;
-                                            onReject?.(event);
+                                            reject();
                                         }}
                                         className={`inline-flex items-center gap-2 px-3 py-2 rounded-md text-white font-semibold transition
                 ${isSaving
@@ -376,19 +308,8 @@ export default function EventViewReview({
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-[15px]">
                                     <Row
-                                        label="ID"
-                                        value={id}
-                                        icon={<FaIdBadge className="text-slate-400" />}
-                                    />
-
-                                    <Row
                                         label="Estado del evento"
                                         value={meta.statusLabel}
-                                    />
-
-                                    <Row
-                                        label="Validación"
-                                        value={meta.validated ? 'Validado' : 'Pendiente'}
                                     />
 
                                     <Row
@@ -407,7 +328,7 @@ export default function EventViewReview({
                                         label="Fecha de inicio"
                                         value={
                                             event?.start_date
-                                                ? new Date(event.start_date).toLocaleString()
+                                                ? formatDate(event.start_date)
                                                 : '—'
                                         }
                                         icon={<FaCalendarAlt className="text-slate-400" />}
@@ -417,7 +338,7 @@ export default function EventViewReview({
                                         label="Fecha de fin"
                                         value={
                                             event?.end_date
-                                                ? new Date(event.end_date).toLocaleString()
+                                                ? formatDate(event.end_date)
                                                 : '—'
                                         }
                                         icon={<FaCalendarAlt className="text-slate-400" />}
@@ -425,9 +346,13 @@ export default function EventViewReview({
 
                                     <Row
                                         label="Nº esperado de asistentes"
-                                        value={event?.attendees_number ?? '—'}
+                                        value={event?.capacity ?? 'Sin límite definido'}
                                         icon={<FaUsers className="text-slate-400" />}
                                     />
+
+                                    <Row label="Asistentes registrados" value={event?.attendees_count ?? 0} icon={<FaUsers className="text-slate-400" />} />
+                                    <Row label="Precio" value={`${event?.tinku_price ?? 0} Tinkus`} />
+                                    <Row label="Organizador" value={creatorName} />
 
                                     <Row
                                         label="Dirección"
@@ -437,18 +362,19 @@ export default function EventViewReview({
 
                                     <Row
                                         label="Coordenadas"
-                                        value={`${meta.lat.toFixed(5)}, ${meta.lng.toFixed(5)}`}
+                                        value={meta.hasLocation ? `${meta.lat.toFixed(5)}, ${meta.lng.toFixed(5)}` : 'Sin ubicación registrada'}
                                     />
 
                                     <Row
                                         label="Creado"
                                         value={
                                             meta.createdAt
-                                                ? new Date(meta.createdAt).toLocaleString()
+                                                ? formatDate(meta.createdAt)
                                                 : '—'
                                         }
                                         icon={<FaClock className="text-slate-400" />}
                                     />
+                                    <Row label="Actualizado" value={formatDate(meta.updatedAt)} icon={<FaClock className="text-slate-400" />} />
                                 </div>
 
                                 {event?.description && (
@@ -462,6 +388,13 @@ export default function EventViewReview({
                                     </div>
                                 )}
                             </div>
+
+                            {canEvaluate && (
+                                <div className="bg-white rounded-lg border p-4" style={{ borderColor: UI.border }}>
+                                    <label className="block text-sm font-semibold text-slate-800 mb-2">Comentario de revisión</label>
+                                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} maxLength={500} rows={3} disabled={isSaving} className="w-full rounded-lg border border-slate-300 p-3 text-slate-900" placeholder="Opcional al aprobar. Obligatorio al rechazar." />
+                                </div>
+                            )}
                         </div>
 
                         {/* Derecha: mapa + Tinkus */}
@@ -469,7 +402,7 @@ export default function EventViewReview({
                             
 
                             {/* Mapa */}
-                            <div
+                            {meta.hasLocation ? <div
                                 className="bg-white rounded-lg border overflow-hidden"
                                 style={{ borderColor: UI.border }}
                             >
@@ -492,7 +425,11 @@ export default function EventViewReview({
                                     Lat: <b>{meta.lat.toFixed(5)}</b> · Lng:{' '}
                                     <b>{meta.lng.toFixed(5)}</b>
                                 </div>
-                            </div>
+                            </div> : (
+                                <div className="bg-white rounded-lg border p-4 text-sm text-slate-600" style={{ borderColor: UI.border }}>
+                                    Este evento no tiene una ubicación válida registrada.
+                                </div>
+                            )}
                         </div>
                     </div>
                     {/* /content */}

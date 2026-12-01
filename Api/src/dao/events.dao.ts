@@ -150,6 +150,31 @@ export class EventsDAO {
     return (data || []).map(this.mapToEntity);
   }
 
+  async findForReview(status: EventStatus | undefined, limit: number, offset: number): Promise<Event[]> {
+    let query = this.db.from(this.table).select("*")
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (status) query = query.eq("status", status);
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data ?? []).map((row) => this.mapToEntity(row));
+  }
+
+  async countForReview(status?: EventStatus): Promise<number> {
+    let query = this.db.from(this.table).select("id", { count: "exact", head: true });
+    if (status) query = query.eq("status", status);
+    const { count, error } = await query;
+    if (error) throw error;
+    return count ?? 0;
+  }
+
+  async creatorIsActive(id: string): Promise<boolean> {
+    const { data, error } = await this.db.from("users").select("id")
+      .eq("id", id).eq("status", "active").maybeSingle();
+    if (error) throw error;
+    return !!data;
+  }
+
   async finishExpiredActive(): Promise<number> {
     const { data, error } = await this.db
       .from(this.table)

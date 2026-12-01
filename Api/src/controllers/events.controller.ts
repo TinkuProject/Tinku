@@ -3,7 +3,7 @@ import { EventsService } from "../services/events.service";
 import { EventsDAO } from "../dao/events.dao";
 import { eventCreateSchema, eventUpdateSchema, eventIdSchema,
   eventBatchSchema, getByStatusQuerySchema, eventModerationSchema, eventRejectSchema,
-  eventPageQuerySchema } from "../validation/events.validation";
+  eventPageQuerySchema, eventReviewQuerySchema } from "../validation/events.validation";
 import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabasePublic, supabaseAdmin } from "../config/supabase-client.config";
 import { assertUser } from "../helper/role.helper";
@@ -144,6 +144,47 @@ export class EventsController {
       const result = await service.getAll(privileged);
 
       res.json(result);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
+  getReview = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { limit, offset, status } = eventReviewQuerySchema.parse(req.query);
+      const eventsDao = new EventsDAO(supabaseAdmin);
+      const [events, total] = await Promise.all([
+        eventsDao.findForReview(status, limit, offset),
+        eventsDao.countForReview(status),
+      ]);
+      const businessDao = new BusinessesDAO(supabaseAdmin);
+      const categoryDao = new CategoriesDAO(supabaseAdmin);
+      const usersDao = new UsersDAO(supabaseAdmin);
+      const [businesses, categories, creators] = await Promise.all([
+        businessDao.findByIds([...new Set(events.map((event) => event.business_id).filter(Boolean))] as number[]),
+        categoryDao.findByIds([...new Set(events.map((event) => event.category_id))]),
+        usersDao.findByIds([...new Set(events.map((event) => event.creator_id).filter(Boolean))]),
+      ]);
+      const businessMap = new Map(businesses.map((business) => [business.id, business]));
+      const categoryMap = new Map(categories.map((category) => [category.id, category]));
+      const creatorMap = new Map(creators.map((creator) => [creator.id, creator]));
+      res.json({
+        items: events.map((event) => ({
+          ...event,
+          business: event.business_id ? businessMap.get(event.business_id) ?? null : null,
+          category: categoryMap.get(event.category_id) ?? null,
+          creator: creatorMap.has(event.creator_id) ? {
+            first_name: creatorMap.get(event.creator_id)?.first_name,
+            last_name: creatorMap.get(event.creator_id)?.last_name,
+            username: creatorMap.get(event.creator_id)?.username,
+            email: creatorMap.get(event.creator_id)?.email,
+            status: creatorMap.get(event.creator_id)?.status,
+          } : null,
+        })),
+        total,
+        limit,
+        offset,
+      });
     } catch (err) {
       return handleError(res, err);
     }

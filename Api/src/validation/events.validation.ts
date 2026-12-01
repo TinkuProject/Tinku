@@ -61,6 +61,10 @@ export const getByStatusQuerySchema = z.object({
   status: z.enum(EVENT_STATUS),
 });
 
+export const eventReviewQuerySchema = eventPageQuerySchema.extend({
+  status: z.enum(EVENT_STATUS).optional(),
+});
+
 export const adminEventUpdateSchema = z.object({
   status: z.enum(EVENT_STATUS).optional(),
 });
