@@ -17,7 +17,7 @@ import {
   FaTag,
 } from 'react-icons/fa';
 import { getUser } from '@/services/usersService';
-import BusinessService from '@/services/businessService';
+import useBusinessProducts from '@/hooks/useBusinessProducts';
 
 const UI = {
   primary: '#0077B6',
@@ -195,53 +195,13 @@ export default function BusinessView({ business, images = [], onClose }) {
 
   const [ownerName, setOwnerName] = useState('—');
   const [ownerEmail, setOwnerEmail] = useState('—');
-  const [products, setProducts] = useState([]);
-  const [productMedia, setProductMedia] = useState({});
-  const [productsLoading, setProductsLoading] = useState(true);
-  const [productsError, setProductsError] = useState('');
-
-  useEffect(() => {
-    const businessId = Number(
-      business?.id ?? business?._id ?? business?.business_id
-    );
-
-    if (!Number.isInteger(businessId) || businessId <= 0) {
-      setProducts([]);
-      setProductMedia({});
-      setProductsError('No se pudo identificar el negocio.');
-      setProductsLoading(false);
-      return undefined;
-    }
-
-    const controller = new AbortController();
-
-    setProductsLoading(true);
-    setProductsError('');
-
-    BusinessService.getDetail(businessId, { signal: controller.signal })
-      .then((detail) => {
-        setProducts(Array.isArray(detail?.products) ? detail.products : []);
-        setProductMedia(
-          detail?.product_media && typeof detail.product_media === 'object'
-            ? detail.product_media
-            : {}
-        );
-      })
-      .catch((error) => {
-        if (error?.name === 'AbortError') return;
-        console.error('No se pudieron cargar los productos del negocio', error);
-        setProducts([]);
-        setProductMedia({});
-        setProductsError(
-          error?.message || 'No se pudieron cargar los productos.'
-        );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setProductsLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [business]);
+  const businessId = business?.id ?? business?._id ?? business?.business_id;
+  const {
+    products,
+    productMedia,
+    loading: productsLoading,
+    error: productsError,
+  } = useBusinessProducts(businessId);
 
   useEffect(() => {
     if (!business) return;
