@@ -81,6 +81,7 @@ jobs:
 
   api:
     needs: [changes]
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -157,6 +158,7 @@ jobs:
 
   web:
     needs: [changes]
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -181,6 +183,7 @@ jobs:
 
   app:
     needs: [changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     defaults:
@@ -202,7 +205,15 @@ jobs:
 
   android:
     needs: [api, web, app, changes]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.TINKU_DEPLOY_ENABLED == 'true' && needs.changes.outputs.app == 'true'
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      vars.TINKU_DEPLOY_ENABLED == 'true' &&
+      needs.changes.outputs.app == 'true' &&
+      needs.app.result == 'success' &&
+      (needs.api.result == 'success' || needs.api.result == 'skipped') &&
+      (needs.web.result == 'success' || needs.web.result == 'skipped')
     environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 50
@@ -278,7 +289,15 @@ jobs:
 
   deploy-api:
     needs: [api, web, app, changes]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.TINKU_DEPLOY_ENABLED == 'true' && needs.changes.outputs.api == 'true'
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      vars.TINKU_DEPLOY_ENABLED == 'true' &&
+      needs.changes.outputs.api == 'true' &&
+      needs.api.result == 'success' &&
+      (needs.web.result == 'success' || needs.web.result == 'skipped') &&
+      (needs.app.result == 'success' || needs.app.result == 'skipped')
     environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -332,9 +351,9 @@ jobs:
       github.event_name != 'pull_request' &&
       vars.TINKU_DEPLOY_ENABLED == 'true' &&
       needs.changes.outputs.web == 'true' &&
-      needs.api.result == 'success' &&
+      (needs.api.result == 'success' || needs.api.result == 'skipped') &&
       needs.web.result == 'success' &&
-      needs.app.result == 'success' &&
+      (needs.app.result == 'success' || needs.app.result == 'skipped') &&
       (needs.android.result == 'success' || needs.android.result == 'skipped') &&
       (needs.deploy-api.result == 'success' || needs.deploy-api.result == 'skipped') &&
       (needs.deploy-apk.result == 'success' || needs.deploy-apk.result == 'skipped')
