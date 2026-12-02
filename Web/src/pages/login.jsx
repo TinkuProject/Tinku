@@ -12,6 +12,7 @@ import FormRegister from '../components/auth/FormRegister';
 
 import { registerUser, loginUser } from '../services/authService';
 import toast from 'react-hot-toast';
+import { getAllowedRoles, getDefaultRoute } from '@/config/panelNavigation';
 
 export default function LoginPage() {
   const [isActive, setIsActive] = useState(false);
@@ -79,8 +80,15 @@ export default function LoginPage() {
         profile: result.profile,
       });
 
-      const redirect = router.query.redirect;
-      router.push(redirect || '/inicio');
+      const role = result.user?.role || result.profile?.role || null;
+      const requestedRedirect = Array.isArray(router.query.redirect)
+        ? router.query.redirect[0]
+        : router.query.redirect;
+      const requestedPath = requestedRedirect?.split(/[?#]/, 1)[0];
+      const allowedRedirect = requestedRedirect?.startsWith('/')
+        && getAllowedRoles(requestedPath).includes(role);
+
+      router.push(allowedRedirect ? requestedRedirect : getDefaultRoute(role));
     } else {
       setError(result.message);
     }

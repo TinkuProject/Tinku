@@ -2,9 +2,12 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useUser } from '../context/UserContext';
+import { PANEL_ROUTES } from '@/config/panelNavigation';
 import {
   FaStore,
   FaSignOutAlt,
@@ -24,130 +27,31 @@ import {
   FaCog,
 } from 'react-icons/fa';
 
-const MENU_ITEMS = [
-  {
-    roles: ['admin', 'partner', 'master'],
-    label: 'Dashboard',
-    icon: FaStore,
-    component: 'Dashboard',
-  },
-  {
-    roles: ['user'],
-    label: 'Inicio',
-    icon: FaMobileAlt,
-    component: 'UserPanel',
-  },
-  {
-    roles: ['master'],
-    label: 'Usuarios',
-    icon: FaUserFriends,
-    component: 'User',
-  },
-  {
-    roles: ['admin', 'master', 'partner'],
-    label: 'Negocios',
-    icon: FaBuilding,
-    component: 'BusinessManager',
-  },
-  {
-    roles: ['admin', 'master'],
-    label: 'Eventos',
-    icon: FaCalendarAlt,
-    component: 'EventManager',
-  },
-  {
-    roles: ['admin', 'master'],
-    label: 'Lugares turísticos',
-    icon: FaMapMarkedAlt,
-    component: 'TouristPlaceManager',
-  },
-  {
-    roles: ['admin', 'master'],
-    label: 'Categorías',
-    icon: FaThList,
-    component: 'Category',
-  },
-  {
-    roles: ['admin', 'master'],
-    label: 'Líneas de transporte',
-    icon: FaBus,
-    component: 'TransportationLines',
-  },
-  {
-    roles: ['admin', 'master'],
-    label: 'Panel de revisión',
-    icon: FaClipboardCheck,
-    component: 'ReviewPanel',
-  },
-  {
-    roles: ['admin', 'master'],
-    label: 'Actualizaciones',
-    icon: FaHistory,
-    component: 'UpdateReview',
-  },
-  {
-    roles: ['master'],
-    label: 'Gestión Tinku',
-    icon: FaWallet,
-    component: 'TinkuManager',
-  },
-  {
-    roles: ['admin', 'master'],
-    label: 'Configuraciones del sistema',
-    icon: FaCog,
-    component: 'SystemConfigManager',
-  },
-];
+const ICONS = {
+  dashboard: FaStore, mobile: FaMobileAlt, users: FaUserFriends,
+  business: FaBuilding, events: FaCalendarAlt, places: FaMapMarkedAlt,
+  categories: FaThList, transport: FaBus, reviews: FaClipboardCheck,
+  updates: FaHistory, wallet: FaWallet, settings: FaCog,
+};
 
-function getDefaultComponent(role) {
-  if (role === 'user') {
-    return 'UserPanel';
-  }
-
-  return 'Dashboard';
-}
-
-const Sidebar = ({ setActiveComponent }) => {
+const Sidebar = () => {
   const { user: currentUser, logout } = useUser();
+  const router = useRouter();
 
   const currentRole =
     currentUser?.role ||
     currentUser?.profile?.role ||
     null;
 
-  const [active, setActive] = useState(() =>
-    getDefaultComponent(currentRole)
-  );
-
   const allowedItems = useMemo(() => {
     if (!currentRole) {
       return [];
     }
 
-    return MENU_ITEMS.filter((item) =>
+    return PANEL_ROUTES.filter((item) =>
       item.roles.includes(currentRole)
     );
   }, [currentRole]);
-
-  /*
-   * Al recuperar el usuario desde el contexto o localStorage,
-   * establece el componente inicial según su rol.
-   */
-  useEffect(() => {
-    if (!currentRole) {
-      return;
-    }
-
-    const defaultComponent = getDefaultComponent(currentRole);
-
-    setActive(defaultComponent);
-    setActiveComponent(defaultComponent);
-  }, [currentRole, setActiveComponent]);
-
-  const handleClick = (component) => {
-    setActive(component);
-    setActiveComponent(component);
-  };
 
   const fullName = [
     currentUser?.profile?.first_name,
@@ -242,14 +146,14 @@ const Sidebar = ({ setActiveComponent }) => {
             </p>
           </div>
         ) : (
-          allowedItems.map(({ label, icon: Icon, component }) => {
-            const isActive = active === component;
+          allowedItems.map(({ label, icon, href }) => {
+            const Icon = ICONS[icon] || FaStore;
+            const isActive = router.pathname === href;
 
             return (
-              <button
-                key={component}
-                type="button"
-                onClick={() => handleClick(component)}
+              <Link
+                key={href}
+                href={href}
                 aria-current={isActive ? 'page' : undefined}
                 title={label}
                 className={`
@@ -293,7 +197,7 @@ const Sidebar = ({ setActiveComponent }) => {
                     }
                   `}
                 />
-              </button>
+              </Link>
             );
           })
         )}
@@ -326,9 +230,8 @@ const Sidebar = ({ setActiveComponent }) => {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleClick('InfoUser')}
+            <Link
+              href="/perfil"
               className="
                 mt-3 flex w-full items-center justify-center gap-2
                 rounded-xl border border-slate-200
@@ -341,7 +244,7 @@ const Sidebar = ({ setActiveComponent }) => {
             >
               <FaUser />
               Ver mi perfil
-            </button>
+            </Link>
 
             <button
               type="button"
