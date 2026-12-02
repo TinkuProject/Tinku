@@ -40,9 +40,10 @@ function validateRequired({
 
     if (
         Number.isNaN(Number(tinkus_amount)) ||
+        !Number.isInteger(Number(tinkus_amount)) ||
         Number(tinkus_amount) <= 0
     ) {
-        return 'La cantidad de Tinkus debe ser mayor a 0';
+        return 'La cantidad de Tinkus debe ser un número entero mayor a 0';
     }
 
     if (
@@ -438,6 +439,12 @@ export default function useCoinPackages({
             setIsSubmitting(true);
 
             try {
+                const editingProtectedPackage =
+                    editIndex !== null &&
+                    String(coinPackages[editIndex]?.name || '')
+                        .trim()
+                        .toLowerCase() === 'partner_upgrade';
+
                 const payload = {
                     name: formData.name.trim(),
                     tinkus_amount: Number(
@@ -447,8 +454,15 @@ export default function useCoinPackages({
                         formData.cash_amount
                     ),
                     status:
-                        formData.status || 'active',
+                        editingProtectedPackage
+                            ? 'active'
+                            : formData.status || 'active',
                 };
+
+                if (formData.name.trim().length > 50) {
+                    setErrorMsg('El nombre no debe superar los 50 caracteres');
+                    return false;
+                }
 
                 let response = null;
 

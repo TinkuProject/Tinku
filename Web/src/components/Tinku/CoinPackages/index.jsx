@@ -5,6 +5,7 @@ import { useState, useMemo, useCallback } from 'react';
 
 import useCoinPackages from '@/hooks/useCoinPackages';
 import { uploadImages } from '@/services/storageService';
+import mediaService from '@/services/mediaService';
 
 import Form from '@/components/Tinku/CoinPackages/Form';
 import Table from '@/components/Tinku/CoinPackages/Table';
@@ -28,6 +29,11 @@ export default function CoinPackages() {
         handleDelete,
         handleToggleActive,
         editIndex,
+        rowUpdatingId,
+        errorMsg,
+        message,
+        showMessage,
+        setShowMessage,
         loadPackages,
         resetForm,
     } = useCoinPackages();
@@ -36,6 +42,12 @@ export default function CoinPackages() {
     const [preview, setPreview] = useState('');
     const [modalImage, setModalImage] = useState(null);
     const [selectedFile, setSelectedFile] = useState(null);
+    const [removeExistingImage, setRemoveExistingImage] = useState(false);
+
+    const editingPackage =
+        editIndex !== null ? coinPackages[editIndex] : null;
+    const protectedPackage =
+        String(editingPackage?.name || '').trim().toLowerCase() === 'partner_upgrade';
 
     const sorted = useMemo(() => {
         return (coinPackages || [])
@@ -58,6 +70,8 @@ export default function CoinPackages() {
             if (idx < 0) return;
 
             handleEdit(idx);
+            setSelectedFile(null);
+            setRemoveExistingImage(false);
 
             const row = coinPackages[idx];
 
@@ -101,26 +115,59 @@ export default function CoinPackages() {
         const file = e.target.files?.[0];
         if (!file) return;
 
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        if (!allowedTypes.includes(file.type)) {
+            alert('Formato no permitido. Usa JPG, PNG, WEBP o GIF.');
+            e.target.value = '';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert('La imagen no debe superar los 5 MB.');
+            e.target.value = '';
+            return;
+        }
+
         setSelectedFile(file);
+        setRemoveExistingImage(false);
         setPreview(URL.createObjectURL(file));
     }, []);
 
     const onClearImage = useCallback(() => {
         setPreview('');
         setSelectedFile(null);
+        setRemoveExistingImage(true);
     }, []);
 
     const handleAfterSubmit = useCallback(
         async (savedPackage) => {
             try {
+                const previousMedia = editIndex !== null
+                    ? (coinPackages[editIndex]?.media || [])
+                    : [];
+
                 if (selectedFile && savedPackage?.id) {
                     setUploading(true);
 
-                    await uploadImages([selectedFile], {
+                    const urls = await uploadImages([selectedFile], {
                         entityType: 'coin_package',
                         entityId: savedPackage.id,
                         folder: 'coin-packages',
                     });
+
+                    if (urls?.[0]) {
+                        await Promise.all(
+                            previousMedia
+                                .filter((item) => item?.id)
+                                .map((item) => mediaService.remove(item.id))
+                        );
+                    }
+                } else if (removeExistingImage && savedPackage?.id) {
+                    await Promise.all(
+                        previousMedia
+                            .filter((item) => item?.id)
+                            .map((item) => mediaService.remove(item.id))
+                    );
                 }
 
                 await loadPackages();
@@ -128,24 +175,44 @@ export default function CoinPackages() {
 
                 setPreview('');
                 setSelectedFile(null);
+                setRemoveExistingImage(false);
             } catch (err) {
                 console.error(err);
-                console.error('[CoinPackages] upload:', err);
+                alert(err?.message || 'El paquete se guardó, pero no se pudo actualizar su imagen.');
             } finally {
                 setUploading(false);
             }
         },
-        [selectedFile, loadPackages, resetForm]
+        [selectedFile, removeExistingImage, editIndex, coinPackages, loadPackages, resetForm]
     );
 
     const handleCancel = useCallback(() => {
         resetForm();
         setPreview('');
         setSelectedFile(null);
+        setRemoveExistingImage(false);
     }, [resetForm]);
 
     return (
         <div className="space-y-6">
+            {errorMsg && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    {errorMsg}
+                </div>
+            )}
+
+            {showMessage && message && (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                    <span>{message}</span>
+                    <button type="button" onClick={() => setShowMessage(false)} className="font-bold" aria-label="Cerrar mensaje">×</button>
+                </div>
+            )}
+
+            {protectedPackage && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+                    <strong>Paquete protegido:</strong> puedes actualizar los Tinkus, el precio y la imagen de partner_upgrade, pero no renombrarlo, desactivarlo ni archivarlo.
+                </div>
+            )}
             <Form
                 UI={UI}
                 formData={formData}
@@ -158,6 +225,7 @@ export default function CoinPackages() {
                 onFileChange={onFileChange}
                 onClearImage={onClearImage}
                 onCancel={handleCancel}
+                protectedPackage={protectedPackage}
             />
 
             <Table
@@ -169,6 +237,7 @@ export default function CoinPackages() {
                 onSoftDeleteById={onSoftDeleteById}
                 onToggleActiveById={onToggleActiveById}
                 onImageClick={(url) => setModalImage(url)}
+                rowUpdatingId={rowUpdatingId}
             />
 
             {modalImage && (

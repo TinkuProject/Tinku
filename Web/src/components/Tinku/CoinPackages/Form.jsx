@@ -23,6 +23,7 @@ export default function Form({
     onFileChange,
     onClearImage,
     onCancel,
+    protectedPackage = false,
 }) {
     return (
         <form
@@ -42,6 +43,8 @@ export default function Form({
                     value={formData.name}
                     onChange={handleChange}
                     required
+                    maxLength={50}
+                    readOnly={protectedPackage}
                     placeholder="Pack Inicial"
                     className="px-3 py-2 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
                 />
@@ -58,6 +61,8 @@ export default function Form({
                 <input
                     type="number"
                     min="1"
+                    step="1"
+                    inputMode="numeric"
                     name="tinkus_amount"
                     value={formData.tinkus_amount}
                     onChange={handleChange}
@@ -79,6 +84,7 @@ export default function Form({
                     type="number"
                     step="0.01"
                     min="1"
+                    inputMode="decimal"
                     name="cash_amount"
                     value={formData.cash_amount}
                     onChange={handleChange}
@@ -98,6 +104,7 @@ export default function Form({
                     name="status"
                     value={formData.status}
                     onChange={handleChange}
+                    disabled={protectedPackage}
                     className="px-3 py-2 rounded-lg border border-slate-300 text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
                 >
                     <option value="active">Activo</option>
@@ -113,6 +120,7 @@ export default function Form({
                 </label>
 
                 <ImageUploader
+                    label="Imagen del paquete"
                     value={preview}
                     preview={preview}
                     hasImage={!!preview}
@@ -128,7 +136,6 @@ export default function Form({
                 <button
                     type="button"
                     onClick={() => {
-                        onClearImage?.();
                         onCancel?.();
                     }}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border bg-white hover:bg-slate-50 text-slate-800 transition shadow-sm"

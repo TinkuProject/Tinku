@@ -28,7 +28,10 @@ async function request(url, options = {}) {
             (isJSON && (data?.message || data?.error)) ||
             'Error en la petición';
 
-        throw new Error(message);
+        const error = new Error(message);
+        error.status = res.status;
+        error.data = data;
+        throw error;
     }
 
     return data;
@@ -43,7 +46,7 @@ export async function getCoinPackages() {
 }
 
 export async function getCoinPackageById(id) {
-    return request(`${BASE}/${id}`);
+    return request(`${BASE}/admin/${id}`);
 }
 
 export async function getActiveCoinPackageById(id) {
@@ -84,6 +87,7 @@ export async function createCoinPackage(payload) {
             name: payload.name,
             tinkus_amount: Number(payload.tinkus_amount),
             cash_amount: Number(payload.cash_amount),
+            status: payload.status || 'active',
         }),
     });
 }

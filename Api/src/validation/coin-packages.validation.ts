@@ -5,6 +5,7 @@ export const createCoinPackageSchema = z.object({
   name: z.string().min(2).max(50),
   tinkus_amount: z.number().int().positive(),
   cash_amount: z.number().positive(),
+  status: z.enum(["active", "inactive"]).default("active"),
 });
 
 export const updateCoinPackageSchema = z

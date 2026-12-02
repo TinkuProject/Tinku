@@ -46,6 +46,20 @@ export class CoinPackagesController {
     try {
       const service = this.getService(req);
       const data = await service.getAllAdmin();
+      res.setHeader("Cache-Control", "no-store");
+      res.json(data);
+    } catch (err) {
+      return handleError(res, err);
+    }
+  };
+
+  getByIdAdmin = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const service = this.getService(req);
+      const { id } = coinPackageIdParamSchema.parse(req.params);
+      const data = await service.getById(id);
+
+      res.setHeader("Cache-Control", "no-store");
       res.json(data);
     } catch (err) {
       return handleError(res, err);
@@ -56,7 +70,7 @@ export class CoinPackagesController {
     try {
       const service = this.getPublicService();
       const { id } = coinPackageIdParamSchema.parse(req.params);
-      const data = await service.getById(id);
+      const data = await service.getActiveById(id);
 
       res.json(data);
     } catch (err) {

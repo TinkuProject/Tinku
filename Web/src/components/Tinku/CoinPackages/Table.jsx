@@ -21,6 +21,7 @@ export default function Table({
     onSoftDeleteById,
     onToggleActiveById,
     onImageClick,
+    rowUpdatingId,
 }) {
     const isActive = (status) => {
         return status === 'active' || status === 1 || status === true;
@@ -44,8 +45,10 @@ export default function Table({
                 </div>
 
                 <button
+                    type="button"
                     onClick={onRefresh}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-white font-semibold shadow-sm transition"
+                    disabled={loading}
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-white font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{ backgroundColor: UI.primary }}
                 >
                     <FaSyncAlt className={loading ? 'animate-spin' : ''} />
@@ -57,7 +60,6 @@ export default function Table({
                 <table className="min-w-full text-sm text-slate-800">
                     <thead className="bg-sky-100 font-semibold text-slate-900">
                         <tr>
-                            <th className="px-4 py-3 text-left">ID</th>
                             <th className="px-4 py-3 text-left">Imagen</th>
                             <th className="px-4 py-3 text-left">Nombre</th>
                             <th className="px-4 py-3 text-left">Tinkus</th>
@@ -71,7 +73,7 @@ export default function Table({
                         {loading ? (
                             <tr>
                                 <td
-                                    colSpan={7}
+                                    colSpan={6}
                                     className="px-4 py-6 text-center text-slate-500"
                                 >
                                     Cargando…
@@ -80,7 +82,7 @@ export default function Table({
                         ) : rows.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={7}
+                                    colSpan={6}
                                     className="px-4 py-6 text-center text-slate-500"
                                 >
                                     Sin resultados.
@@ -90,6 +92,8 @@ export default function Table({
                             rows.map((p) => {
                                 const active = isActive(p.status);
                                 const archived = p.status === 'archived';
+                                const protectedPackage = String(p.name || '').trim().toLowerCase() === 'partner_upgrade';
+                                const updating = Number(rowUpdatingId) === Number(p.id);
 
                                 return (
                                     <tr
@@ -97,11 +101,6 @@ export default function Table({
                                         className="border-t hover:bg-slate-100 transition"
                                         style={{ borderColor: UI.border }}
                                     >
-                                        {/* ID */}
-                                        <td className="px-4 py-3 font-medium">
-                                            #{p.id}
-                                        </td>
-
                                         {/* Imagen */}
                                         <td className="px-4 py-3">
                                             {p.image_url ? (
@@ -175,10 +174,12 @@ export default function Table({
                                             <div className="inline-flex gap-2 flex-wrap justify-end">
                                                 {/* Editar */}
                                                 <button
+                                                    type="button"
                                                     onClick={() =>
                                                         onEditById?.(p.id)
                                                     }
-                                                    className="px-3 py-1.5 rounded-lg border font-semibold text-sky-700 hover:bg-sky-100 flex items-center gap-2 transition"
+                                                    disabled={updating || archived}
+                                                    className="px-3 py-1.5 rounded-lg border font-semibold text-sky-700 hover:bg-sky-100 flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
                                                     style={{
                                                         borderColor: UI.primary,
                                                     }}
@@ -188,12 +189,14 @@ export default function Table({
                                                 </button>
 
                                                 {/* Archivar */}
-                                                {!archived && (
+                                                {!archived && !protectedPackage && (
                                                     <button
+                                                        type="button"
                                                         onClick={() =>
                                                             onSoftDeleteById?.(p.id)
                                                         }
-                                                        className="px-3 py-1.5 rounded-lg font-semibold text-white hover:opacity-90 flex items-center gap-2 transition"
+                                                        disabled={updating}
+                                                        className="px-3 py-1.5 rounded-lg font-semibold text-white hover:opacity-90 flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed"
                                                         style={{
                                                             backgroundColor:
                                                                 UI.danger,
@@ -205,14 +208,16 @@ export default function Table({
                                                 )}
 
                                                 {/* Toggle active */}
-                                                {!archived && (
+                                                {!archived && (!protectedPackage || !active) && (
                                                     <button
+                                                        type="button"
                                                         onClick={() =>
                                                             onToggleActiveById?.(
                                                                 p.id
                                                             )
                                                         }
-                                                        className={`px-3 py-1.5 rounded-lg border font-semibold flex items-center gap-2 transition ${active
+                                                        disabled={updating}
+                                                        className={`px-3 py-1.5 rounded-lg border font-semibold flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed ${active
                                                                 ? 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-300'
                                                                 : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-300'
                                                             }`}

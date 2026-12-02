@@ -20,7 +20,6 @@ export class CoinPackagesDAO {
       .from(this.table)
       .insert({
         ...data,
-        status: "active",
         created_at: new Date().toISOString(),
       })
       .select("*")
@@ -59,6 +58,18 @@ export class CoinPackagesDAO {
       .from(this.table)
       .select("*")
       .eq("id", id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data ? this.mapToDomain(data) : null;
+  }
+
+  async findByName(name: string): Promise<CoinPackage | null> {
+    const { data, error } = await this.db
+      .from(this.table)
+      .select("*")
+      .ilike("name", name.trim())
       .maybeSingle();
 
     if (error) throw error;
