@@ -1,4 +1,5 @@
 // src/services/usersService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ??
@@ -43,7 +44,7 @@ async function getErrorMessage(res, fallback) {
  * =========================
  */
 export async function listUsers() {
-    const res = await fetch(`${API_URL}/users`, {
+    const res = await apiFetch(`${API_URL}/users`, {
         method: 'GET',
         headers: {
             ...authHeader(),
@@ -61,12 +62,11 @@ export async function listUsers() {
 
     return res.json();
 }
-
 /**
  * Crea un usuario desde el panel administrativo.
  */
 export async function createUser(payload) {
-    const res = await fetch(`${API_URL}/users`, {
+    const res = await apiFetch(`${API_URL}/users`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -83,7 +83,6 @@ export async function createUser(payload) {
 
     return res.json();
 }
-
 /**
  * =========================
  * GET USER
@@ -94,7 +93,7 @@ export async function getUser(id) {
         throw new Error('id requerido');
     }
 
-    const res = await fetch(
+    const res = await apiFetch(
         `${API_URL}/users/${id}`,
         {
             method: 'GET',
@@ -115,7 +114,7 @@ export async function getUser(id) {
 
     return res.json();
 }
-
+// Public API intentionally uses named exports.
 /**
  * =========================
  * UPDATE USER
@@ -125,7 +124,7 @@ export async function getUser(id) {
 export async function updateUser(id, payload) {
     if (!id) throw new Error('id requerido');
 
-    const res = await fetch(`${API_URL}/users/${id}`, {
+    const res = await apiFetch(`${API_URL}/users/${id}`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
@@ -164,7 +163,7 @@ export async function deleteUser(id) {
         throw new Error('id requerido');
     }
 
-    const res = await fetch(
+    const res = await apiFetch(
         `${API_URL}/users/${id}`,
         {
             method: 'DELETE',
@@ -205,7 +204,7 @@ export async function activatePartner(id) {
  * =========================
  */
 export async function getProfilePicture() {
-    const res = await fetch(
+    const res = await apiFetch(
         `${API_URL}/users/me/profile-picture`,
         {
             method: 'GET',
@@ -240,7 +239,7 @@ export async function updateProfilePicture(file) {
     const formData = new FormData();
     formData.append('file', file);
 
-    const res = await fetch(
+    const res = await apiFetch(
         `${API_URL}/users/me/profile-picture`,
         {
             method: 'POST',

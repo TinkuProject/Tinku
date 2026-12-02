@@ -1,4 +1,5 @@
 // File: src/services/entityUpdatesService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ??
@@ -25,7 +26,7 @@ function authHeaders() {
 }
 
 async function request(path, { method = 'GET', body, signal } = {}) {
-    const res = await fetch(`${BASE}${path}`, {
+    const res = await apiFetch(`${BASE}${path}`, {
         method,
         signal,
         cache: 'no-store',

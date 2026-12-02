@@ -1,4 +1,5 @@
 // File: src/services/subscriptionPlansService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ??
@@ -24,7 +25,7 @@ async function request(
     url,
     options = {}
 ) {
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
         ...options,
         headers: {
             ...(options.body

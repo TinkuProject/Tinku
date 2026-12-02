@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fa';
 
 import toast from 'react-hot-toast';
+import { apiFetch } from '@/services/apiClient';
 
 import BusinessClaimCardReview from '@/components/Review/BusinessClaimCardReview';
 import BusinessClaimViewReview from '@/components/Review/BusinessClaimViewReview';
@@ -173,7 +174,7 @@ async function fetchUserById(
 ) {
     if (!userId) return null;
 
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_URL}/users/${userId}`,
         {
             method: 'GET',

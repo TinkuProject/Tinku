@@ -1,4 +1,5 @@
 // src/services/mediaService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -13,7 +14,7 @@ function authHeader() {
 async function http(path, { method = 'GET', body, signal, headers } = {}) {
   const isFormData = body instanceof FormData;
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await apiFetch(`${API_URL}${path}`, {
     method,
     signal,
     cache: 'no-store',

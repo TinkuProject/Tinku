@@ -1,34 +1,18 @@
 // src/services/eventService.js
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+import { apiFetch } from '@/services/apiClient';
 
 const jsonHeaders = {
     'Content-Type': 'application/json',
 };
 
-function getToken() {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('token');
-}
-
-function authHeaders() {
-    const token = getToken();
-
-    return token
-        ? {
-            Authorization: `Bearer ${token}`,
-        }
-        : {};
-}
-
 async function request(path, { method = 'GET', body, headers, signal } = {}) {
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await apiFetch(path, {
         method,
         signal,
         cache: 'no-store',
         headers: {
             ...(body ? jsonHeaders : {}),
-            ...authHeaders(),
             ...(headers || {}),
         },
         body: body ? JSON.stringify(body) : undefined,

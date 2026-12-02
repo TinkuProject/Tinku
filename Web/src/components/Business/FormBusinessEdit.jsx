@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import MapPicker from '@/components/Business/MapPicker';
 import mediaService from '@/services/mediaService';
 import { uploadImages } from '@/services/storageService';
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -17,7 +18,7 @@ function authHeader() {
 async function http(path, { method = 'GET', body, signal } = {}) {
   const isFormData = body instanceof FormData;
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await apiFetch(`${API_URL}${path}`, {
     method,
     signal,
     headers: isFormData

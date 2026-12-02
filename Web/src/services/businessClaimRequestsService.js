@@ -1,4 +1,5 @@
 // src/services/businessClaimRequestsService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ??
@@ -41,7 +42,7 @@ async function request(
         signal,
     } = {}
 ) {
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await apiFetch(`${API_URL}${path}`, {
         method,
         signal,
         cache: 'no-store',

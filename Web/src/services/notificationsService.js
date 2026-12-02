@@ -1,11 +1,12 @@
 // File: src/services/notificationsService.js
 // CRUD + helpers para /notifications
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
 async function request(path, { method = 'GET', body, headers, signal } = {}) {
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await apiFetch(`${API_URL}${path}`, {
         method,
         headers: { ...(body ? jsonHeaders : {}), ...(headers || {}) },
         body: body ? JSON.stringify(body) : undefined,

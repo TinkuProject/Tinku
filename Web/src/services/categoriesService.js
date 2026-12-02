@@ -1,4 +1,5 @@
 // File: src/services/categoryService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -98,7 +99,7 @@ async function request(
     let res;
 
     try {
-        res = await fetch(`${API_URL}${path}`, {
+        res = await apiFetch(`${API_URL}${path}`, {
             method,
             signal,
             cache: 'no-store',

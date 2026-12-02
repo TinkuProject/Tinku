@@ -1,4 +1,5 @@
 // src/services/vehicleTypesService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ??
@@ -31,7 +32,7 @@ async function request(
         signal,
     } = {}
 ) {
-    const res = await fetch(
+    const res = await apiFetch(
         `${API_URL}${path}`,
         {
             method,

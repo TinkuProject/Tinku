@@ -11,21 +11,15 @@ import {
   useState,
 } from 'react';
 import { useRouter } from 'next/router';
-import { refreshAccessToken } from '@/services/authService';
+import { apiFetch } from '@/services/apiClient';
+import {
+  clearSession as clearSharedSession,
+  initializeSessionRefresh,
+  onSessionChange,
+  saveSessionTokens,
+} from '@/services/sessionManager';
 
 const UserContext = createContext(null);
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
-
-/**
- * Guarda una única promesa de renovación.
- *
- * Si varios componentes reciben 401 al mismo tiempo,
- * todos esperarán el mismo refresh en lugar de enviar
- * varias solicitudes a /auth/refresh.
- */
-let refreshPromise = null;
 
 function isBrowser() {
   return typeof window !== 'undefined';
@@ -69,30 +63,11 @@ function buildUserFromCurrentUserResponse(data) {
 }
 
 function clearSession() {
-  if (!isBrowser()) {
-    return;
-  }
-
-  localStorage.removeItem('user');
-  localStorage.removeItem('token');
-  localStorage.removeItem('refresh_token');
+  clearSharedSession('user-action');
 }
 
 function saveTokens(accessToken, refreshToken) {
-  if (!isBrowser()) {
-    return;
-  }
-
-  if (accessToken) {
-    localStorage.setItem('token', accessToken);
-  }
-
-  if (refreshToken) {
-    localStorage.setItem(
-      'refresh_token',
-      refreshToken
-    );
-  }
+  saveSessionTokens(accessToken, refreshToken);
 }
 
 function getStoredSession() {
@@ -125,164 +100,6 @@ function getStoredSession() {
 }
 
 /**
- * Ejecuta una única renovación de sesión.
- */
-async function refreshSession() {
-  if (!isBrowser()) {
-    return {
-      success: false,
-      message: 'El navegador no está disponible',
-    };
-  }
-
-  if (refreshPromise) {
-    return refreshPromise;
-  }
-
-  const storedRefreshToken =
-    localStorage.getItem('refresh_token');
-
-  if (!storedRefreshToken) {
-    clearSession();
-
-    return {
-      success: false,
-      message: 'No existe refresh token',
-      sessionExpired: true,
-    };
-  }
-
-  refreshPromise = refreshAccessToken(
-    storedRefreshToken
-  )
-    .then((result) => {
-      if (!result?.success || !result?.token) {
-        clearSession();
-
-        return {
-          ...result,
-          success: false,
-          sessionExpired: true,
-        };
-      }
-
-      saveTokens(
-        result.token,
-        result.refreshToken || storedRefreshToken
-      );
-
-      return result;
-    })
-    .catch(() => {
-      clearSession();
-
-      return {
-        success: false,
-        message: 'No se pudo renovar la sesión',
-        sessionExpired: true,
-      };
-    })
-    .finally(() => {
-      refreshPromise = null;
-    });
-
-  return refreshPromise;
-}
-
-/**
- * =========================
- * API FETCH CON REFRESH TOKEN
- * =========================
- *
- * Solo intenta refresh cuando recibe 401.
- * Un 403 se devuelve normalmente al componente.
- */
-async function apiFetch(path, options = {}) {
-  if (!isBrowser()) {
-    throw new Error(
-      'apiFetch solo puede ejecutarse en el navegador'
-    );
-  }
-
-  const makeRequest = async (accessToken) => {
-    const requestHeaders = new Headers(
-      options.headers || {}
-    );
-
-    if (
-      options.body &&
-      !(options.body instanceof FormData) &&
-      !requestHeaders.has('Content-Type')
-    ) {
-      requestHeaders.set(
-        'Content-Type',
-        'application/json'
-      );
-    }
-
-    if (!requestHeaders.has('Accept')) {
-      requestHeaders.set(
-        'Accept',
-        'application/json'
-      );
-    }
-
-    if (accessToken) {
-      requestHeaders.set(
-        'Authorization',
-        `Bearer ${accessToken}`
-      );
-    } else {
-      requestHeaders.delete('Authorization');
-    }
-
-    return fetch(`${API_URL}${path}`, {
-      ...options,
-      cache: options.cache ?? 'no-store',
-      headers: requestHeaders,
-    });
-  };
-
-  const currentToken =
-    localStorage.getItem('token');
-
-  let response = await makeRequest(currentToken);
-
-  /*
-   * 403 significa falta de permisos.
-   * No se renueva la sesión.
-   */
-  if (response.status !== 401) {
-    return response;
-  }
-
-  const refreshResult = await refreshSession();
-
-  if (!refreshResult?.success) {
-    /*
-     * No lanzamos una excepción aquí.
-     * Devolvemos la respuesta 401 original para que
-     * el hook o componente pueda manejarla.
-     */
-    return response;
-  }
-
-  response = await makeRequest(
-    refreshResult.token
-  );
-
-  /*
-   * Si el token recién renovado también falla,
-   * la sesión ya no es recuperable.
-   */
-  if (response.status === 401) {
-    clearSession();
-  }
-
-  return response;
-}
-
-/**
  * =========================
  * PROVIDER
  * =========================
@@ -292,6 +109,15 @@ export const UserProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   const router = useRouter();
+
+  useEffect(() => onSessionChange((event) => {
+    if (event.type !== 'signed-out') return;
+    setUser(null);
+    if (event.reason !== 'user-action') {
+      sessionStorage.setItem('session_notice', 'Tu sesión finalizó. Inicia sesión nuevamente para continuar.');
+      router.replace({ pathname: '/login', query: { redirect: router.asPath } });
+    }
+  }), [router]);
 
   /**
    * =========================
@@ -319,6 +145,7 @@ export const UserProvider = ({ children }) => {
     let active = true;
 
     const initSession = async () => {
+      initializeSessionRefresh();
       const stored = getStoredSession();
 
       if (stored.user && active) {
@@ -419,6 +246,7 @@ export const UserProvider = ({ children }) => {
         !event.newValue
       ) {
         setUser(null);
+        sessionStorage.setItem('session_notice', 'La sesión se cerró en otra pestaña.');
         router.replace('/login');
         return;
       }

@@ -1,4 +1,5 @@
 // src/services/tagTouristPlaceService.js
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 const BASE = '/tourist-place-tags';
@@ -23,7 +24,7 @@ function authHeaders() {
 }
 
 async function request(path, { method = 'GET', body, headers, signal } = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await apiFetch(`${API_URL}${path}`, {
     method,
     signal,
     cache: 'no-store',

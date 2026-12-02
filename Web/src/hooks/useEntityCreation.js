@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { prepareUploadFiles } from '@/services/uploadPreparation';
+import { apiFetch } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -30,7 +31,7 @@ export default function useEntityCreation() {
         headers['Content-Type'] = 'application/json';
         body = JSON.stringify(data);
       }
-      const response = await fetch(`${API_URL}/${endpoint}`, { method: 'POST', headers, body });
+      const response = await apiFetch(`${API_URL}/${endpoint}`, { method: 'POST', headers, body });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
         if (response.status === 413) throw new Error('La carga supera el tamaño permitido. Reduce el tamaño o la cantidad de archivos.');

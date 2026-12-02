@@ -1,26 +1,6 @@
 // src/services/transportLinesService.js
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
-
-function getToken() {
-    if (typeof window === 'undefined') return null;
-
-    return (
-        localStorage.getItem('token') ||
-        localStorage.getItem('accessToken') ||
-        localStorage.getItem('access_token')
-    );
-}
-
-function authHeaders() {
-    const token = getToken();
-
-    return token
-        ? {
-            Authorization: `Bearer ${token}`,
-        }
-        : {};
-}
+import { apiFetch } from '@/services/apiClient';
 
 function qs(params = {}) {
     const query = new URLSearchParams(
@@ -35,13 +15,12 @@ function qs(params = {}) {
 }
 
 async function request(path, { method = 'GET', body, headers, signal } = {}) {
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await apiFetch(path, {
         method,
         signal,
         cache: 'no-store',
         headers: {
             ...(body ? { 'Content-Type': 'application/json' } : {}),
-            ...authHeaders(),
             ...(headers || {}),
         },
         body: body ? JSON.stringify(body) : undefined,

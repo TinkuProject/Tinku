@@ -1,5 +1,7 @@
 // File: src/services/authService.js
 
+import { apiFetch } from '@/services/apiClient';
+
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -189,7 +191,7 @@ export async function getCurrentUser(token) {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_URL}/auth/me`,
             {
                 method: 'GET',
@@ -277,13 +279,7 @@ export async function refreshAccessToken(
                 ),
                 status: response.status,
                 details: data,
-                sessionExpired: [
-                    400,
-                    401,
-                    403,
-                    404,
-                    500,
-                ].includes(response.status),
+                sessionExpired: [400, 401, 403, 404].includes(response.status),
             };
         }
 
@@ -350,7 +346,7 @@ export async function changePassword(payload) {
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_URL}/auth/change-password`,
             {
                 method: 'POST',
@@ -421,7 +417,7 @@ export async function adminChangeUserPassword(
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_URL}/auth/users/${userId}/password`,
             {
                 method: 'PATCH',
@@ -493,7 +489,7 @@ export async function changeUserEmail(
     }
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `${API_URL}/auth/users/${userId}/email`,
             {
                 method: 'PATCH',

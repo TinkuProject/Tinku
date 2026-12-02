@@ -1,5 +1,7 @@
 // src/services/businessService.js
 
+import { apiFetch } from '@/services/apiClient';
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
@@ -41,17 +43,19 @@ async function request(
     authenticated = true,
   } = {}
 ) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const requestOptions = {
     method,
     signal,
     cache: "no-store",
     headers: {
       ...(body !== undefined ? jsonHeaders : {}),
-      ...(authenticated ? authHeaders() : {}),
       ...(headers ?? {}),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  };
+  const response = authenticated
+    ? await apiFetch(path, requestOptions)
+    : await fetch(`${API_URL}${path}`, requestOptions);
 
   const contentType = response.headers.get("content-type") ?? "";
 

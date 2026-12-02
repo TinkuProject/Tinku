@@ -11,6 +11,7 @@ import LoginForm from '../components/auth/LoginForm';
 import FormRegister from '../components/auth/FormRegister';
 
 import { registerUser, loginUser } from '../services/authService';
+import toast from 'react-hot-toast';
 
 export default function LoginPage() {
   const [isActive, setIsActive] = useState(false);
@@ -19,6 +20,13 @@ export default function LoginPage() {
 
   const router = useRouter();
   const { login } = useUser();
+
+  useEffect(() => {
+    const notice = sessionStorage.getItem('session_notice');
+    if (!notice) return;
+    sessionStorage.removeItem('session_notice');
+    toast(notice, { icon: 'ℹ️', duration: 5000 });
+  }, []);
 
   /**
    * Detectar ?register=true
