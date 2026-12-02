@@ -9,6 +9,7 @@ import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabaseAdmin, supabasePublic } from "../config/supabase-client.config";
 import { OwnershipService } from "../services/ownership.service";
 import { isPrivileged } from "../helper/role.helper";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 
 export class ProductsController {
   private getService(req: Request): ProductsService {
@@ -38,7 +39,7 @@ export class ProductsController {
         req.user!
       );
 
-      const result = await service.create(data);
+      const result = await createEntityWithMedia(req, "product", data, () => service.create(data));
       res.status(201).json(result);
     } catch (err) {
       return handleError(res, err);

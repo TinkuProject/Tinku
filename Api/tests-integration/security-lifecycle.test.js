@@ -35,7 +35,7 @@ if (!process.env.TEST_DATABASE_URL) {
     const seller = await user('partner', 0);
     const category = (await query("INSERT INTO categories(name,entity_type) VALUES ($1,'business') RETURNING id", [randomUUID()])).rows[0].id;
     const business = (await query(`INSERT INTO businesses(category_id,owner_id,name,business_type,address,location,validated,status)
-      VALUES ($1,$2,'Test shop','business','Test address',ST_GeogFromText('POINT(-66 -17)'),true,'active') RETURNING id`, [category,seller.id])).rows[0].id;
+      VALUES ($1,$2,'Test shop','business',$3,ST_GeogFromText('POINT(-66 -17)'),true,'active') RETURNING id`, [category,seller.id,`Test address ${category}`])).rows[0].id;
     const product = (await query("INSERT INTO products(business_id,category_id,name,tinku_price,stock) VALUES ($1,$2,'Product',10,10) RETURNING id", [business,category])).rows[0].id;
     const publication = (await query(`INSERT INTO product_publications(product_id,business_id,created_by,published_stock,unit_tinku_price,payment_mode,status)
       VALUES ($1,$2,$3,10,10,'tinkus','active') RETURNING id`, [product,business,seller.id])).rows[0].id;

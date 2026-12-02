@@ -40,12 +40,7 @@ export default function FormEvent({
     const list = Array.from(e.target.files || []);
     if (!list.length) return;
 
-    const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
-    const MAX = 10 * 1024 * 1024;
-
-    const ok = list.filter((f) => ALLOWED.has(f.type) && f.size <= MAX);
-
-    onFilesChange([...(files || []), ...ok]);
+    onFilesChange([...(files || []), ...list]);
     e.target.value = '';
   };
 
@@ -334,7 +329,7 @@ export default function FormEvent({
             </p>
 
             <p className="text-slate-500 text-sm">
-              PNG/JPG/WEBP — máx. 10MB c/u
+              Hasta 6 imágenes PNG/JPG/WEBP, máx. 20 MB c/u. Se optimizan al guardar.
             </p>
 
             {files?.length > 0 && (

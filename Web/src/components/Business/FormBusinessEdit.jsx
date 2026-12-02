@@ -193,12 +193,7 @@ export default function FormBusinessEdit({
 
     if (!list.length) return;
 
-    const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
-    const MAX = 10 * 1024 * 1024;
-
-    const ok = list.filter((f) => ALLOWED.has(f.type) && f.size <= MAX);
-
-    setFiles((prev) => [...prev, ...ok]);
+    setFiles((prev) => [...prev, ...list]);
 
     e.target.value = '';
   };
@@ -523,7 +518,7 @@ export default function FormBusinessEdit({
                 Haz clic para seleccionar imágenes
               </p>
               <p className="text-slate-500 text-sm">
-                PNG/JPG/WEBP — máx. 10MB c/u
+                Hasta 6 imágenes PNG/JPG/WEBP por envío, máx. 20 MB c/u.
               </p>
               {files.length > 0 && (
                 <p className="text-slate-500 text-xs mt-1">

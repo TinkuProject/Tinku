@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 import { SubscriptionPlansController } from "../controllers/subscription-plans.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
@@ -14,7 +15,7 @@ router.use(authMiddleware);
 router.use(roleMiddleware(["admin", "master"]));
 
 router.get("/admin/all", controller.getAllForAdmin);
-router.post("/", controller.create);
+router.post("/", ...entityCreateUpload, controller.create);
 router.patch("/:id", controller.update);
 router.patch("/:id/archive", controller.softDelete);
 

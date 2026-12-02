@@ -10,19 +10,14 @@ import 'package:tinkuapp/core/enums.dart';
 
 import '../../components/utils.dart';
 import '../../models/tourist_place_model.dart';
-import '../../models/media_model.dart';
-import '../../models/tag_model.dart';
-import '../../models/tourist_place_tag_model.dart';
-import '../../models/opening_hour_model.dart';
+import '../../helpers/error_message_helper.dart';
+import '../../services/creation_request.dart';
+import '../../services/upload_preparation.dart';
 
 import '../../providers/user_provider.dart';
 import '../../services/tourist_place_service.dart';
 import '../../services/category_service.dart';
 import '../../services/storage_service.dart';
-import '../../services/media_service.dart';
-import '../../services/tag_service.dart';
-import '../../services/tourist_place_tag_service.dart';
-import '../../services/opening_hour_service.dart';
 
 import '../../ui/themes/colors.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
@@ -42,10 +37,8 @@ class _TouristPlaceFormPageState extends State<TouristPlaceFormPage> {
   late TouristPlaceService _placeService;
   late CategoryService _categoryService;
   late StorageService _storageService;
-  late MediaService _mediaService;
-  late TagService _tagService;
-  late TouristPlaceTagService _tpTagService;
-  late OpeningHourService _hourService;
+  final _creation = CreationRequest();
+  bool _submitted = false;
 
   bool _initialized = false;
 
@@ -78,10 +71,6 @@ class _TouristPlaceFormPageState extends State<TouristPlaceFormPage> {
     _placeService = TouristPlaceService(auth);
     _categoryService = CategoryService(auth);
     _storageService = StorageService(auth);
-    _mediaService = MediaService(auth);
-    _tagService = TagService(auth);
-    _tpTagService = TouristPlaceTagService(auth);
-    _hourService = OpeningHourService(auth);
 
     _loadInitialData();
 
@@ -153,10 +142,17 @@ class _TouristPlaceFormPageState extends State<TouristPlaceFormPage> {
   Future<void> _pickImages() async {
     final picker = ImagePicker();
     final imgs = await picker.pickMultiImage();
-    if (imgs.isNotEmpty) setState(() => _newImages.addAll(imgs));
+    if (!mounted || imgs.isEmpty) return;
+    final remaining = UploadPreparation.maxFiles - _existingUrls.length - _newImages.length;
+    if (remaining <= 0) {
+      showSnackbar('Puedes adjuntar hasta 6 imágenes.', isError: true);
+      return;
+    }
+    setState(() => _newImages.addAll(imgs.take(remaining)));
   }
 
   Future<void> _submit() async {
+    if (_loading || _submitted) return;
     if (!_formKey.currentState!.validate() ||
         _selectedCategoryId == null ||
         _selectedLocation == null) {
@@ -187,25 +183,12 @@ class _TouristPlaceFormPageState extends State<TouristPlaceFormPage> {
 
         // Subir nuevas imágenes
         if (_newImages.isNotEmpty) {
-          final urls = await _storageService.uploadFiles(
+          await _storageService.uploadFiles(
             entityType: MediaEntityType.tourist_place,
             entityId: widget.place!.id,
             files: _newImages,
             uploadMode: 'direct',
           );
-          for (final url in urls) {
-            await _mediaService.create(MediaModel(
-              id: 0,
-              entityId: widget.place!.id.toString(),
-              entityType: MediaEntityType.tourist_place,
-              url: url,
-              type: MediaType.image,
-              displayOrder: 0,
-              isPrimary: false,
-              createdAt: DateTime.now(),
-              updatedAt: null,
-            ));
-          }
         }
 
         if (!mounted) return;
@@ -228,59 +211,14 @@ class _TouristPlaceFormPageState extends State<TouristPlaceFormPage> {
           updatedAt: null,
         );
 
-        final created = await _placeService.create(place);
-        final id = created.id;
-
-        // Imágenes
-        if (_newImages.isNotEmpty) {
-          final urls = await _storageService.uploadFiles(
-            entityType: MediaEntityType.tourist_place,
-            entityId: id,
-            files: _newImages,
-            uploadMode: 'direct',
-          );
-          for (final url in urls) {
-            await _mediaService.create(MediaModel(
-              id: 0,
-              entityId: id.toString(),
-              entityType: MediaEntityType.tourist_place,
-              url: url,
-              type: MediaType.image,
-              displayOrder: 0,
-              isPrimary: false,
-              createdAt: DateTime.now(),
-              updatedAt: null,
-            ));
-          }
-        }
-
-        // Etiquetas
-        for (final t in _tags) {
-          final tag = await _tagService.create(TagModel(
-            id: 0,
-            name: t,
-            description: null,
-            status: BasicStatus.active,
-            createdAt: DateTime.now(),
-            updatedAt: null,
-          ));
-          await _tpTagService.create(TouristPlaceTagModel(
-            touristPlaceId: id,
-            tagId: tag.id,
-          ));
-        }
-
-        // Horarios
-        await _hourService.create(OpeningHourModel(
-          id: 0,
-          entityId: id,
-          entityType: OpeningEntity.tourist_place,
-          weekDay: WeekDay.monday,
-          startTime: "10:00",
-          endTime: "18:00",
-          createdAt: DateTime.now(),
-          updatedAt: null,
-        ));
+        await _placeService.createWithFiles(place,
+          files: List.of(_newImages), creation: _creation,
+          details: {
+            'tags': List.of(_tags),
+            'hours': [{'week_day': 'monday', 'start_time': '10:00:00', 'end_time': '18:00:00'}],
+          },
+        );
+        _submitted = true;
 
         messenger.showSnackBar(
           tinkuSnackBar("Lugar guardado con éxito"),
@@ -292,7 +230,7 @@ class _TouristPlaceFormPageState extends State<TouristPlaceFormPage> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        tinkuSnackBar("Error: $e", isError: true),
+        tinkuSnackBar(userFacingError(e), isError: true),
       );
     } finally {
       if (mounted) setState(() => _loading = false);

@@ -170,7 +170,7 @@ export default function UpdateView({
         ? images
         : [];
 
-    const data = update?.data || {};
+    const data = useMemo(() => update?.data || {}, [update?.data]);
 
     const rows = useMemo(
         () =>

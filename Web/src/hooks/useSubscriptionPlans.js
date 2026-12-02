@@ -11,7 +11,6 @@ import {
     getSubscriptionPlansForAdmin,
     getSubscriptionPlanById,
 
-    createSubscriptionPlan,
     updateSubscriptionPlan,
 
     archiveSubscriptionPlan,
@@ -20,6 +19,7 @@ import {
     deactivateSubscriptionPlan,
 } from '../services/subscriptionPlansService';
 import mediaService from '../services/mediaService';
+import useEntityCreation from './useEntityCreation';
 
 // =====================================================
 // VALIDATIONS
@@ -92,6 +92,7 @@ function validateDuration(duration) {
 // =====================================================
 
 export default function useSubscriptionPlans() {
+    const createEntity = useEntityCreation();
     // =====================================================
     // FORM
     // =====================================================
@@ -310,7 +311,8 @@ export default function useSubscriptionPlans() {
         useCallback(
             async (
                 e,
-                afterSubmit
+                afterSubmit,
+                files = []
             ) => {
                 e?.preventDefault?.();
 
@@ -461,9 +463,7 @@ export default function useSubscriptionPlans() {
 
                     else {
                         response =
-                            await createSubscriptionPlan(
-                                payload
-                            );
+                            await createEntity('subscription-plans', payload, files);
 
                         setPlans((prev) => [
                             response,
@@ -504,6 +504,7 @@ export default function useSubscriptionPlans() {
             },
             [
                 isSubmitting,
+                createEntity,
                 formData,
                 editIndex,
                 plans,

@@ -9,7 +9,7 @@ import FormBusinessEdit from '@/components/Business/FormBusinessEdit';
 import BusinessCard from '@/components/Business/BusinessCard';
 import { useUser } from '@/context/UserContext';
 import useCategories from '@/hooks/useCategories';
-import { uploadImages } from '@/services/storageService';
+import useEntityCreation from '@/hooks/useEntityCreation';
 import mediaService from '@/services/mediaService';
 import useMedia from '@/hooks/useMedia';
 import BusinessView from '@/components/Business/BusinessView';
@@ -89,6 +89,7 @@ function emptyForm() {
 }
 
 export default function BusinessPage() {
+  const createEntity = useEntityCreation();
   const { user, loading: userLoading } = useUser();
 
   const [token, setToken] = useState(null);
@@ -114,8 +115,6 @@ export default function BusinessPage() {
     .toLowerCase();
 
   const {
-    createOne,
-    createSystemOne,
     fetchAll,
     fetchMine,
     deleteOne,
@@ -273,9 +272,7 @@ export default function BusinessPage() {
         }
       });
 
-      const created = isAdminLike
-        ? await createSystemOne(payload)
-        : await createOne(payload);
+      const created = await createEntity(isAdminLike ? 'businesses/system' : 'businesses', payload, files);
 
       const businessIdRaw =
         created?.id ?? created?.data?.id ?? created?.business?.id;
@@ -286,16 +283,6 @@ export default function BusinessPage() {
         throw new Error('No se obtuvo el ID del negocio creado');
       }
 
-      let urls = [];
-
-      if (files?.length) {
-        urls = await uploadImages(files, {
-          entityType: 'business',
-          entityId: businessId,
-        });
-
-        console.log('UPLOADED URLS:', urls);
-      }
 
 
       resetCreateForm();

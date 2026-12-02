@@ -51,6 +51,10 @@ El flujo espera Node.js 22, `npm`, `pm2`, `curl`, `flock`, `tar` y Bash, además
 
 El usuario SSH necesita permisos para colocar los paquetes y ejecutar el script remoto, y el usuario de proceso necesita acceso a las carpetas compartidas y a la base de datos. El aprovisionamiento del servidor y la configuración de proxy quedan para la siguiente etapa; esta carpeta solo deja listo el mecanismo del lado del repositorio.
 
+Para cargas de imágenes y creaciones con archivos, agrega el contenido de `deploy/nginx-api-upload.conf` al bloque `server {}` del dominio API. Establece `client_max_body_size 61m;` y `client_body_timeout 120s;`: el API admite 60 MiB más el encabezado multipart. Revisa que ninguna ubicación de ese dominio establezca un límite menor. Valida con `sudo nginx -t` y recarga con `sudo systemctl reload nginx` solamente si la validación pasa. Un 413 generado por Nginx ocurre antes de que la solicitud llegue al API. Este ajuste se aplica en el VPS; el despliegue de código no edita Nginx.
+
+La migración `0032_atomic_entity_creation.sql` debe estar aplicada antes de publicar los nuevos clientes web y Android. El deploy API la ejecuta automáticamente. Las pruebas de creación se ejecutan con `npm run test:database` dentro de `Api/`, usando una base local temporal que se elimina al finalizar. La migración conserva los registros duplicados existentes; revisarlos y conciliarlos requiere decidir cuál conservar junto con sus relaciones y cobros.
+
 El workflow ejecuta `Api` migrations antes de activar la nueva release. El mecanismo restaura el enlace de código anterior si el proceso no inicia o no responde al healthcheck, pero no puede deshacer cambios de esquema. Revisa las migraciones y confirma un backup restaurable antes de habilitar despliegues automáticos.
 
 ## APK y redirección estable

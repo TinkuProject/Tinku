@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/enums.dart';
 import '../../models/payment_model.dart';
-import '../../models/payment_request_model.dart';
 import '../../models/subscription_plan_model.dart';
 import '../../models/user_model.dart';
 import '../../services/media_service.dart';
@@ -14,8 +13,10 @@ import '../../services/payment_service.dart';
 import '../../services/stripe_payment_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/subscription_plan_service.dart';
+import '../../services/creation_request.dart';
 
 class SubscriptionsController extends ChangeNotifier {
+  final _creation = CreationRequest();
   SubscriptionsController({
     required this.planService,
     required this.paymentService,
@@ -119,6 +120,7 @@ class SubscriptionsController extends ChangeNotifier {
   }
 
   Future<void> buy(UserModel user) async {
+    if (saving) return;
     final plan = selectedPlan;
 
     if (plan == null) {
@@ -133,30 +135,13 @@ class SubscriptionsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final payment = await paymentService.createPayment(
+      await paymentService.createPaymentWithProof(
         CreatePaymentModel(
           amount: plan.price,
           method: PaymentMethod.qr,
           type: PaymentType.subscription,
         ),
-      );
-
-      await storageService.uploadSingleFile(
-        entityId: payment.id,
-        entityType: MediaEntityType.payment,
-        file: XFile(receiptFile!.path),
-      );
-
-      await paymentRequestService.createRequest(
-        PaymentRequestModel(
-          id: 0,
-          userId: user.id,
-          paymentId: payment.id,
-          type: PaymentType.subscription,
-          targetId: plan.id,
-          status: ApprovalStatus.pending,
-          createdAt: DateTime.now(),
-        ),
+        proof: XFile(receiptFile!.path), creation: _creation, targetId: plan.id,
       );
     } finally {
       saving = false;
@@ -165,6 +150,7 @@ class SubscriptionsController extends ChangeNotifier {
   }
 
   Future<void> payWithStripe() async {
+    if (saving) return;
     final plan = selectedPlan;
 
     if (plan == null) {

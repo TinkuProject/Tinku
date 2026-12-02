@@ -71,6 +71,10 @@ class MediaHero extends StatelessWidget {
           height: 180,
           width: double.infinity,
           fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const SizedBox(
+            height: 180,
+            child: Center(child: Icon(Icons.broken_image, size: 40)),
+          ),
         ),
       );
     }

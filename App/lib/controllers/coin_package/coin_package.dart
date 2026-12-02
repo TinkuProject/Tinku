@@ -6,7 +6,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/enums.dart';
 import '../../models/coin_package_model.dart';
 import '../../models/payment_model.dart';
-import '../../models/payment_request_model.dart';
 import '../../models/user_model.dart';
 import '../../services/coin_package_service.dart';
 import '../../services/media_service.dart';
@@ -14,8 +13,10 @@ import '../../services/payment_request_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/stripe_payment_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/creation_request.dart';
 
 class BuyCoinsController extends ChangeNotifier {
+  final _creation = CreationRequest();
   final CoinPackageService coinPackageService;
   final PaymentService paymentService;
   final PaymentRequestService paymentRequestService;
@@ -108,6 +109,7 @@ class BuyCoinsController extends ChangeNotifier {
   // =========================
 
   Future<void> confirmAndBuy(UserModel user) async {
+    if (saving) return;
     final pack = selectedPack;
 
     if (pack == null) {
@@ -122,30 +124,13 @@ class BuyCoinsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final payment = await paymentService.createPayment(
+      await paymentService.createPaymentWithProof(
         CreatePaymentModel(
           amount: pack.cashAmount,
           method: PaymentMethod.qr,
           type: PaymentType.coin_purchase,
         ),
-      );
-
-      await storageService.uploadSingleFile(
-        entityId: payment.id,
-        entityType: MediaEntityType.payment,
-        file: XFile(receiptFile!.path),
-      );
-
-      await paymentRequestService.createRequest(
-        PaymentRequestModel(
-          id: 0,
-          userId: user.id,
-          paymentId: payment.id,
-          type: PaymentType.coin_purchase,
-          targetId: pack.id,
-          status: ApprovalStatus.pending,
-          createdAt: DateTime.now(),
-        ),
+        proof: XFile(receiptFile!.path), creation: _creation, targetId: pack.id,
       );
     } finally {
       saving = false;
@@ -154,6 +139,7 @@ class BuyCoinsController extends ChangeNotifier {
   }
 
   Future<void> payWithStripe() async {
+    if (saving) return;
     final pack = selectedPack;
 
     if (pack == null) {

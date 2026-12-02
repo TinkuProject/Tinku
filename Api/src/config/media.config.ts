@@ -1,5 +1,8 @@
 import { MediaType } from "../constants/enums.constants";
 
+export const MAX_MEDIA_FILES = 6;
+export const MAX_UPLOAD_TOTAL_SIZE = 60 * 1024 * 1024;
+
 export const MEDIA_RULES: Record<
   MediaType,
   {
@@ -10,7 +13,7 @@ export const MEDIA_RULES: Record<
 > = {
   image: {
     mimeTypes: ["image/jpeg", "image/png", "image/webp"],
-    maxSize: 5 * 1024 * 1024, // 5MB
+    maxSize: 5 * 1024 * 1024, // Clients compress larger originals before uploading.
     process: true,
   },
   video: {

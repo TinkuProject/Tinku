@@ -11,6 +11,7 @@ import '../../../services/media_service.dart';
 import '../../../services/review_service.dart';
 import '../../../services/storage_service.dart';
 import '../../../services/user_service.dart';
+import '../../../services/creation_request.dart';
 
 class SubmitResult {
   final bool ok;
@@ -20,6 +21,7 @@ class SubmitResult {
 }
 
 class ReviewsController extends ChangeNotifier {
+  final _creation = CreationRequest();
   ReviewsController(
     this._reviewSvc,
     this._userSvc,
@@ -192,6 +194,7 @@ class ReviewsController extends ChangeNotifier {
     required ReviewEntityType targetType,
     required String ownerUserId,
   }) async {
+    if (submitting) return const SubmitResult(false, 'La reseña ya se está guardando.');
     if (rating == 0) {
       return const SubmitResult(false, 'Debes calificar para enviar.');
     }
@@ -206,6 +209,7 @@ class ReviewsController extends ChangeNotifier {
 
     try {
       late int reviewId;
+      final creating = myReview == null;
 
       if (myReview == null) {
         final review = ReviewModel(
@@ -222,7 +226,8 @@ class ReviewsController extends ChangeNotifier {
           updatedAt: null,
         );
 
-        final created = await _reviewSvc.create(review);
+        final created = await _reviewSvc.createWithFiles(review,
+          files: [if (pickedImage != null) pickedImage!], creation: _creation);
         reviewId = created.id;
         myReview = created;
       } else {
@@ -249,11 +254,9 @@ class ReviewsController extends ChangeNotifier {
         myReview = saved;
       }
 
-      if (pickedImage != null) {
-        await _storageSvc.deleteEntityMedia(
-          entityType: MediaEntityType.review,
-          entityId: reviewId,
-        );
+      if (!creating && pickedImage != null) {
+        final previous = await _mediaSvc.getByEntity(
+          entityType: MediaEntityType.review, entityId: reviewId.toString());
 
         await _storageSvc.uploadSingleFile(
           entityType: MediaEntityType.review,
@@ -261,6 +264,9 @@ class ReviewsController extends ChangeNotifier {
           file: pickedImage!,
           uploadMode: 'direct',
         );
+        for (final media in previous) {
+          await _storageSvc.deleteFile(media.id);
+        }
       }
 
       await load(

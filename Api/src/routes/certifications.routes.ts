@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { CertificationsController } from "../controllers/certifications.controller";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 import { authMiddleware, optionalAuthMiddleware } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
 
@@ -23,6 +24,7 @@ router.use(authMiddleware);
 router.post(
   "/",
   roleMiddleware(["admin", "master", "partner"]),
+  ...entityCreateUpload,
   controller.create
 );
 router.patch(

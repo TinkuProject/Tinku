@@ -72,13 +72,6 @@ export default function TouristPlaceFormEdit({
   const handlePickImages = (e) => {
     const picked = Array.from(e.target.files || []);
     if (!picked.length) return;
-    const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
-    const invalid = picked.find((file) => !allowed.has(file.type) || file.size > 5 * 1024 * 1024);
-    if (invalid) {
-      alert(`“${invalid.name}” no es PNG/JPG/WEBP o supera los 5 MB.`);
-      e.target.value = '';
-      return;
-    }
     const existing = new Set((newFiles || []).map((file) => `${file.name}:${file.size}:${file.lastModified}`));
     const unique = picked.filter((file) => !existing.has(`${file.name}:${file.size}:${file.lastModified}`));
     onNewFilesChange([...(newFiles || []), ...unique]);
@@ -216,7 +209,7 @@ export default function TouristPlaceFormEdit({
             <>
               <p className="text-xs text-slate-500">
                 {newFiles.length} archivo{newFiles.length > 1 ? 's' : ''} seleccionad{newFiles.length > 1 ? 'os' : 'o'}.
-                PNG/JPG/WEBP — máx. ~5 MB c/u
+                Hasta 6 imágenes PNG/JPG/WEBP por envío, máx. 20 MB c/u.
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {newFiles.map((f, idx) => {

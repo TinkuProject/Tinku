@@ -2,12 +2,13 @@ import sharp from "sharp";
 import { MEDIA_RULES } from "../config/media.config";
 import { MediaType } from "../constants/enums.constants";
 import { ProcessedFile } from "../types/media.type";
+import { AppError } from "./AppError";
 
 export const processFile = async (
   file: Express.Multer.File
 ): Promise<ProcessedFile> => {
   if (!file || !file.buffer) {
-    throw new Error("Invalid file");
+    throw new AppError("Invalid file", 400);
   }
 
   const { fileTypeFromBuffer } = await import("file-type");
@@ -15,7 +16,7 @@ export const processFile = async (
   const detected = await fileTypeFromBuffer(file.buffer);
 
   if (!detected) {
-    throw new Error("Cannot detect file type");
+    throw new AppError("Cannot detect file type", 400);
   }
 
   const mime = detected.mime;
@@ -25,7 +26,7 @@ export const processFile = async (
   );
 
   if (!entry) {
-    throw new Error(`Unsupported file type: ${mime}`);
+    throw new AppError(`Unsupported file type: ${mime}`, 400);
   }
 
   const [mediaType, rule] = entry as [
@@ -34,7 +35,7 @@ export const processFile = async (
   ];
 
   if (file.size > rule.maxSize) {
-    throw new Error(`File too large for type ${mediaType}`);
+    throw new AppError(`File too large for type ${mediaType}`, 413);
   }
 
   // =========================
@@ -47,12 +48,15 @@ export const processFile = async (
       (metadata.width && metadata.width > 8000) ||
       (metadata.height && metadata.height > 8000)
     ) {
-      throw new Error("Image dimensions too large");
+      throw new AppError("Image dimensions too large", 400);
     }
 
     const buffer = await sharp(file.buffer)
+      .rotate()
       .resize({
         width: 1600,
+        height: 1600,
+        fit: "inside",
         withoutEnlargement: true,
       })
       .webp({ quality: 80 })

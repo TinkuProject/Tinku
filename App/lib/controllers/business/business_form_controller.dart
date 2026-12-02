@@ -5,6 +5,9 @@ import '../../models/business_model.dart';
 import '../../models/media_target.dart';
 import '../../services/business_service.dart';
 import '../../services/category_service.dart';
+import '../../services/creation_request.dart';
+import '../../helpers/error_message_helper.dart';
+import '../../utils/date/time.utils.dart';
 import '../shared/entity_updates/entity_update_controller.dart';
 import '../shared/media/media_controller.dart';
 import '../shared/opening_hours/opening_hours_controller.dart';
@@ -51,6 +54,8 @@ class BusinessFormController extends ChangeNotifier {
 
   BusinessModel? _original;
   bool loading = false;
+  bool _submitted = false;
+  final _creation = CreationRequest();
   Map<int, String> categories = {};
 
   // Form fields
@@ -137,6 +142,9 @@ class BusinessFormController extends ChangeNotifier {
     required String userRole,
     String? userId,
   }) async {
+    if (loading || _submitted) {
+      return const SubmitResult(false, 'El formulario ya se está guardando o fue enviado.');
+    }
     if (!(formKey.currentState?.validate() ?? false) ||
         selectedCategoryId == null) {
       return const SubmitResult(false, "Faltan datos obligatorios");
@@ -183,23 +191,16 @@ class BusinessFormController extends ChangeNotifier {
           status: BusinessStatus.active,
         );
 
-        final created = await _businessSvc.create(b);
-        final id = created.id;
-
-        hours.setContext(
-          entityType: OpeningEntity.business,
-          entityId: id,
+        await _businessSvc.createWithFiles(
+          b,
+          files: List.of(media.newMedia),
+          creation: _creation,
+          details: {
+            'hours': _buildHoursData(),
+            'socials': _buildSocialsData(),
+          },
         );
-
-        await media.saveDirect(
-          target: EntityMediaTarget(
-            entityId: id,
-            entityType: MediaEntityType.business,
-          ),
-        );
-
-        await hours.save();
-        await socials.save(entityId: id);
+        _submitted = true;
 
         final label = type == BusinessType.service ? 'Servicio' : 'Negocio';
         return SubmitResult(true, "$label creado con éxito");
@@ -267,7 +268,7 @@ class BusinessFormController extends ChangeNotifier {
         "Solicitud de actualización enviada para revisión",
       );
     } catch (e) {
-      return SubmitResult(false, "Error: $e");
+      return SubmitResult(false, userFacingError(e));
     } finally {
       loading = false;
       notifyListeners();
@@ -323,7 +324,7 @@ class BusinessFormController extends ChangeNotifier {
         .map(
           (s) => {
         'platform': s.platform.trim().toLowerCase(),
-        'url': s.url.trim(),
+        'url': socials.buildProfileUrl(s.platform, s.url),
       },
     )
         .toList();
@@ -334,8 +335,8 @@ class BusinessFormController extends ChangeNotifier {
         .map(
           (h) => {
         'week_day': h.weekDay.name,
-        'start_time': h.startTime,
-        'end_time': h.endTime,
+        'start_time': TimeUtils.normalize(h.startTime),
+        'end_time': TimeUtils.normalize(h.endTime),
       },
     )
         .toList();

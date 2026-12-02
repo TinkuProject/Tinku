@@ -29,9 +29,10 @@ async function run() {
       }
       await db.query("BEGIN");
       await db.query(fs.readFileSync(path.join(__dirname, "../database/migrations/0030_security_and_order_lifecycle.sql"), "utf8"));
-      // Simulate upgrading an existing database whose base schema predates 0031.
+      // Simulate upgrading a database that predates the new optional columns.
       await db.query("ALTER TABLE payments DROP COLUMN IF EXISTS description");
-      for (const migration of ["0031_payment_description.sql"]) {
+      await db.query("ALTER TABLE business_claim_requests DROP COLUMN IF EXISTS review_comment");
+      for (const migration of ["0031_payment_description.sql", "0032_atomic_entity_creation.sql", "0034_business_claim_review_comment.sql"]) {
         await db.query(fs.readFileSync(path.join(__dirname, "../database/migrations", migration), "utf8"));
       }
       const paymentDescription = await db.query(
@@ -40,8 +41,14 @@ async function run() {
       if (paymentDescription.rowCount !== 1) {
         throw new Error("Migration 0031 did not add payments.description");
       }
+      const reviewComment = await db.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'business_claim_requests' AND column_name = 'review_comment'"
+      );
+      if (reviewComment.rowCount !== 1) {
+        throw new Error("Migration 0034 did not add business_claim_requests.review_comment");
+      }
       await db.query("COMMIT");
-      console.log("Fresh schema and migrations 0030-0031 validated in an isolated database.");
+      console.log("Fresh schema and migrations 0030, 0031, 0032 and 0034 validated in an isolated database.");
     } finally { await db.end(); }
     const files = fs.readdirSync(path.join(__dirname, "../tests-integration"))
       .filter(file => file.endsWith(".test.js")).map(file => path.join(__dirname, "../tests-integration", file));

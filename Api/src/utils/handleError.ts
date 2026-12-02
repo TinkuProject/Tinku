@@ -2,9 +2,11 @@ import { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 import { ZodError, ZodIssue } from "zod";
 import { AppError } from "./AppError";
+import { MulterError } from "multer";
 
 type ErrorWithCode = Error & {
   code?: unknown;
+  constraint?: unknown;
 };
 
 export function handleError(
@@ -14,6 +16,17 @@ export function handleError(
 ): void {
   const errorId = randomUUID();
   logError(errorId, err, req);
+
+  if (err instanceof MulterError) {
+    const tooLarge = err.code === "LIMIT_FILE_SIZE" || err.code === "LIMIT_FIELD_VALUE";
+    sendErrorResponse(res, tooLarge ? 413 : 400,
+      tooLarge ? "File too large" : "Too many or invalid upload fields", errorId);
+    return;
+  }
+  if (err instanceof Error && "type" in err && err.type === "entity.too.large") {
+    sendErrorResponse(res, 413, "Request body is too large", errorId);
+    return;
+  }
 
   // =========================
   // ZOD
@@ -35,6 +48,13 @@ export function handleError(
   // DB ERRORS
   // =========================
   if (isErrorWithCode(err)) {
+    if (err.code === "23505") {
+      sendErrorResponse(res, 409,
+        err.constraint === "unique_event_per_creator"
+          ? "Event already exists for this creator and start time"
+          : "Record already exists", errorId);
+      return;
+    }
     const statusCode = statusFromMessage(err.message) ?? 500;
     sendErrorResponse(res, statusCode, err.message, errorId);
     return;
@@ -154,6 +174,9 @@ function statusFromMessage(message?: string): number | undefined {
   if (!message) return undefined;
 
   const knownStatus: Record<string, number> = {
+    "Business already exists at this address": 409,
+    "Event already exists at this address and time": 409,
+    "User already reviewed this entity": 409,
     "Stripe payment target mismatch": 409,
     "Invalid media update": 400,
     "Warehouse must accept a stock request first": 409,
@@ -183,6 +206,11 @@ function statusFromMessage(message?: string): number | undefined {
     "Media not found": 404,
     "Business must be approved before boosting": 403,
     "Warehouse not found": 404,
+    "Warehouse already processed": 409,
+    "Subscription plan not found": 404,
+    "Subscription plan with this name already exists": 409,
+    "Cannot update archived subscription plan": 409,
+    "Subscription plan already archived": 409,
     "Warehouse is required": 400,
     "Invalid warehouse selection": 400,
     "Event not found": 404,

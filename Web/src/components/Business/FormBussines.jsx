@@ -45,12 +45,8 @@ export default function BusinessForm({
     const list = Array.from(e.target.files || []);
     if (list.length === 0) return;
 
-    // filtro básico
-    const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
-    const MAX = 10 * 1024 * 1024;
-
-    const ok = list.filter(f => ALLOWED.has(f.type) && f.size <= MAX);
-    onFilesChange([...(files || []), ...ok]);
+    // Keep selected files visible; preparation errors block saving the form.
+    onFilesChange([...(files || []), ...list]);
 
     // reset para permitir volver a seleccionar las mismas
     e.target.value = '';
@@ -265,7 +261,7 @@ export default function BusinessForm({
                 Haz clic para seleccionar imágenes
               </p>
               <p className="text-slate-500 text-sm">
-                PNG/JPG/WEBP — máx. 10MB c/u
+                Hasta 6 imágenes PNG/JPG/WEBP, máx. 20 MB c/u. Se optimizan al guardar.
               </p>
               {files?.length > 0 && (
                 <p className="text-slate-500 text-xs mt-1">

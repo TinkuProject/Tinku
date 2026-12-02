@@ -6,6 +6,7 @@ import { discountCreateSchema,discountUpdateSchema, discountIdParamSchema,
 import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabaseAdmin, supabasePublic } from "../config/supabase-client.config";
 import { OwnershipService } from "../services/ownership.service";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 
 export class DiscountsController {
 
@@ -29,7 +30,7 @@ export class DiscountsController {
         data.business_id,
         req.user!
       );
-      const result = await service.create(data, req.user);
+      const result = await createEntityWithMedia(req, "discount", data, () => service.create(data, req.user));
 
       res.status(201).json(result);
     } catch (err) {

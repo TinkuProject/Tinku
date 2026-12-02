@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { ChargingPointsService } from "../services/charging-points.service";
 import { ChargingPointsDAO } from "../dao/charging-points.dao";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 import { createChargingPointSchema, updateChargingPointSchema,
   chargingPointIdParamSchema } from "../validation/charging-points.validation";
 import { handleError } from "../utils/handleError";
@@ -23,7 +24,7 @@ export class ChargingPointsController {
     try {
       const service = this.getService(req);
       const data = createChargingPointSchema.parse(req.body);
-      const result = await service.create(data);
+      const result = await createEntityWithMedia(req, "charging_point", data, () => service.create(data));
 
       res.status(201).json(result);
     } catch (err) {

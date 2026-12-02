@@ -113,7 +113,7 @@ export default function CoinPackages() {
     const handleAfterSubmit = useCallback(
         async (savedPackage) => {
             try {
-                if (selectedFile && savedPackage?.id) {
+                if (editIndex !== null && selectedFile && savedPackage?.id) {
                     setUploading(true);
 
                     await uploadImages([selectedFile], {
@@ -135,7 +135,7 @@ export default function CoinPackages() {
                 setUploading(false);
             }
         },
-        [selectedFile, loadPackages, resetForm]
+        [selectedFile, editIndex, loadPackages, resetForm]
     );
 
     const handleCancel = useCallback(() => {
@@ -153,7 +153,7 @@ export default function CoinPackages() {
                 uploading={uploading}
                 editIndex={editIndex}
                 handleChange={handleChange}
-                handleSubmit={(e) => handleSubmit(e, handleAfterSubmit)}
+                handleSubmit={(e) => handleSubmit(e, handleAfterSubmit, selectedFile ? [selectedFile] : [])}
                 preview={preview}
                 onFileChange={onFileChange}
                 onClearImage={onClearImage}

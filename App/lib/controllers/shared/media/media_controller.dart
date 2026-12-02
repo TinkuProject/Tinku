@@ -7,6 +7,7 @@ import '../../../models/media_model.dart';
 import '../../../models/media_target.dart';
 import '../../../services/media_service.dart';
 import '../../../services/storage_service.dart';
+import '../../../services/upload_preparation.dart';
 
 class MediaController extends ChangeNotifier {
   MediaController(
@@ -39,7 +40,8 @@ class MediaController extends ChangeNotifier {
         lower.endsWith('.jpeg') ||
         lower.endsWith('.png') ||
         lower.endsWith('.webp') ||
-        lower.endsWith('.gif');
+        lower.endsWith('.heic') ||
+        lower.endsWith('.heif');
   }
 
   bool _isPdfPath(String path) {
@@ -91,7 +93,7 @@ class MediaController extends ChangeNotifier {
   // PICK FILES
   // =========================
   Future<void> pickImagesFromGallery(BuildContext context) async {
-    const maxFiles = 10;
+    const maxFiles = UploadPreparation.maxFiles;
 
     final picker = ImagePicker();
     final result = await picker.pickMultiImage();
@@ -105,7 +107,7 @@ class MediaController extends ChangeNotifier {
     if (remaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         tinkuSnackBar(
-          "Solo puedes agregar hasta 10 imágenes",
+          "Solo puedes agregar hasta $maxFiles imágenes",
           isError: true,
         ),
       );
@@ -118,13 +120,13 @@ class MediaController extends ChangeNotifier {
     if (result.length > remaining) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar("Solo se agregaron $remaining imágenes (máximo 10)"),
+        tinkuSnackBar("Solo se agregaron $remaining imágenes (máximo $maxFiles)"),
       );
     }
   }
 
   Future<void> pickFiles(BuildContext context) async {
-    const maxFiles = 10;
+    const maxFiles = UploadPreparation.maxFiles;
 
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
@@ -134,7 +136,8 @@ class MediaController extends ChangeNotifier {
         'jpeg',
         'png',
         'webp',
-        'gif',
+        'heic',
+        'heif',
         'pdf',
       ],
     );
@@ -148,7 +151,7 @@ class MediaController extends ChangeNotifier {
     if (remaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         tinkuSnackBar(
-          "Solo puedes agregar hasta 10 archivos",
+          "Solo puedes agregar hasta $maxFiles archivos",
           isError: true,
         ),
       );
@@ -182,7 +185,7 @@ class MediaController extends ChangeNotifier {
     if (result.files.length > remaining) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar("Solo se agregaron $remaining archivos (máximo 10)"),
+        tinkuSnackBar("Solo se agregaron $remaining archivos (máximo $maxFiles)"),
       );
     }
   }

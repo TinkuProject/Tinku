@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ProductsController } from "../controllers/products.controller";
 import { authMiddleware, optionalAuthMiddleware } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 
 const router = Router();
 const controller = new ProductsController();
@@ -22,7 +23,7 @@ router.get("/:id", optionalAuthMiddleware, controller.getById);
 
 // PROTECTED
 router.use(authMiddleware);
-router.post("/", roleMiddleware(["admin", "master", "partner"]), controller.create);
+router.post("/", roleMiddleware(["admin", "master", "partner"]), ...entityCreateUpload, controller.create);
 router.put("/:id", roleMiddleware(["admin", "master", "partner"]), controller.update);
 router.delete("/:id", roleMiddleware(["admin", "master", "partner"]), controller.softDelete);
 

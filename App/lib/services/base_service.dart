@@ -3,6 +3,9 @@ import 'package:http/http.dart' as http;
 import '../config/config.dart';
 import 'api_http_client.dart';
 import 'auth_service.dart';
+import 'package:image_picker/image_picker.dart';
+import 'creation_request.dart';
+import 'upload_preparation.dart';
 
 abstract class BaseService<T> {
   final String baseUrl = Config.baseUrl;
@@ -96,6 +99,52 @@ abstract class BaseService<T> {
 
     final decoded = jsonDecode(response.body);
     return _parseSingle(decoded);
+  }
+
+  Future<T> createWithFiles(
+    T model, {
+    required List<XFile> files,
+    required CreationRequest creation,
+    Map<String, dynamic> details = const {},
+  }) =>
+      createDataWithFiles(toJson(model),
+          files: files, creation: creation, details: details);
+
+  Future<T> createDataWithFiles(
+    Map<String, dynamic> data, {
+    required List<XFile> files,
+    required CreationRequest creation,
+    Map<String, dynamic> details = const {},
+  }) async {
+    final payload = Map<String, dynamic>.from(data)
+      ..remove('id')
+      ..remove('created_at')
+      ..remove('updated_at');
+    if (details.isNotEmpty) payload['creation_details'] = details;
+    final key = await creation.keyFor(payload, files);
+    final prepared = await UploadPreparation.prepare(files);
+    final uri = Uri.parse('$baseUrl/$endpoint');
+    final requestHeaders = await headers();
+    http.Response response;
+    if (prepared.isEmpty) {
+      response = await client.post(uri,
+          headers: {
+            ...requestHeaders,
+            'Idempotency-Key': key,
+            ApiHttpClient.timeoutSecondsHeader: '90',
+          },
+          body: jsonEncode(payload));
+    } else {
+      final upload = http.MultipartRequest('POST', uri)
+        ..headers.addAll(requestHeaders..remove('Content-Type'))
+        ..headers['Idempotency-Key'] = key
+        ..headers[ApiHttpClient.timeoutSecondsHeader] = '90'
+        ..fields['data'] = jsonEncode(payload)
+        ..files.addAll(prepared);
+      response = await http.Response.fromStream(await client.send(upload));
+    }
+    _handleError(response);
+    return _parseSingle(jsonDecode(response.body));
   }
 
   // =========================

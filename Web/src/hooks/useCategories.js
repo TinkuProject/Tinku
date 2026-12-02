@@ -11,9 +11,11 @@ import CategoryService, {
 } from '../services/categoriesService';
 
 import { uploadImages } from '../services/storageService';
+import useEntityCreation from './useEntityCreation';
 import mediaService from '../services/mediaService';
 
 export default function useCategories() {
+    const createEntity = useEntityCreation();
     const { user: currentUser } = useUser();
 
     // =====================================================
@@ -287,22 +289,25 @@ export default function useCategories() {
 
         if (!file) return;
 
+        // Keep rejected selections so preparation blocks a partial creation.
+        setFormData((previous) => ({ ...previous, file }));
+        setRemoveExistingImage(false);
+
         const allowedTypes = new Set([
             'image/jpeg',
             'image/png',
             'image/webp',
-            'image/gif',
         ]);
 
         if (!allowedTypes.has(file.type)) {
             setErrorMsg(
-                'Formatos permitidos: JPG, PNG, WEBP o GIF.'
+                'Formatos permitidos: JPG, PNG o WEBP.'
             );
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            setErrorMsg('La imagen no debe superar los 5 MB.');
+        if (!file.size || file.size > 20 * 1024 * 1024) {
+            setErrorMsg('La imagen original debe tener contenido y no superar los 20 MB.');
             return;
         }
 
@@ -448,7 +453,7 @@ export default function useCategories() {
                     toast(mediaWarning || 'Categoría actualizada');
                 } else {
                     const created =
-                        await CategoryService.create(payload);
+                        await createEntity('categories', payload, formData.file ? [formData.file] : []);
 
                     const categoryId =
                         created?.id ||
@@ -461,17 +466,9 @@ export default function useCategories() {
                         );
                     }
 
-                    let mediaWarning = '';
-                    try {
-                        await uploadCategoryImageIfNeeded(categoryId);
-                    } catch (mediaError) {
-                        logWarning('create media', mediaError);
-                        mediaWarning = 'La categoría fue creada, pero no se pudo subir la imagen.';
-                    }
-
                     await loadCategories();
 
-                    toast(mediaWarning || 'Categoría creada');
+                    toast('Categoría creada');
                 }
 
                 resetForm();
@@ -491,6 +488,7 @@ export default function useCategories() {
         [
             canManageCategories,
             categories,
+            createEntity,
             editIndex,
             formData,
             isSubmitting,

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { TouristPlacesController } from "../controllers/tourist-places.controller";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
 
@@ -29,7 +30,7 @@ router.get("/:id", controller.getById);
 router.use(authMiddleware);
 router.use(roleMiddleware(["admin", "master"]));
 
-router.post("/", controller.create);
+router.post("/", ...entityCreateUpload, controller.create);
 router.put("/:id", controller.update);
 router.patch("/:id/archive", controller.softDelete);
 

@@ -53,13 +53,6 @@ export default function TouristPlaceForm({
   const handlePickImages = (e) => {
     const picked = Array.from(e.target.files || []);
     if (!picked.length) return;
-    const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
-    const invalid = picked.find((file) => !allowed.has(file.type) || file.size > 5 * 1024 * 1024);
-    if (invalid) {
-      alert(`“${invalid.name}” no es PNG/JPG/WEBP o supera los 5 MB.`);
-      e.target.value = '';
-      return;
-    }
     const existing = new Set((files || []).map((file) => `${file.name}:${file.size}:${file.lastModified}`));
     const unique = picked.filter((file) => !existing.has(`${file.name}:${file.size}:${file.lastModified}`));
     onFilesChange([...(files || []), ...unique]);
@@ -96,7 +89,7 @@ export default function TouristPlaceForm({
       },
     };
 
-    // El contenedor hará: crear lugar → subir imágenes → registrar media → enlazar tags
+    // The API commits the place, files and tags together.
     onSubmit?.(payload);
   };
 
@@ -191,7 +184,7 @@ export default function TouristPlaceForm({
           {Array.isArray(files) && files.length > 0 && (
             <>
               <p className="text-xs text-slate-500">
-                {files.length} archivo{files.length > 1 ? 's' : ''} seleccionado{files.length > 1 ? 's' : ''}. PNG/JPG/WEBP — máx. ~5 MB c/u
+                {files.length} seleccionados. Hasta 6 imágenes PNG/JPG/WEBP, máx. 20 MB c/u.
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {files.map((f, idx) => {

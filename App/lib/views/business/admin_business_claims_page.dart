@@ -376,6 +376,16 @@ class _ClaimAdminCard extends StatelessWidget {
               ),
             ),
           ],
+          if (claim.reviewComment?.trim().isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Respuesta de la revisión: ${claim.reviewComment!}',
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                height: 1.35,
+              ),
+            ),
+          ],
           if (claim.documents.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(

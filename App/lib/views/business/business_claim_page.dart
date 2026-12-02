@@ -732,6 +732,16 @@ class _ClaimHistoryCard extends StatelessWidget {
               ),
             ),
           ],
+          if (claim.reviewComment?.trim().isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Respuesta de la revisión: ${claim.reviewComment!}',
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                height: 1.35,
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Row(
             children: [
