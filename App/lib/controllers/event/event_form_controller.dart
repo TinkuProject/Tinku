@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/creation_request.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/enums.dart';
@@ -22,6 +23,8 @@ class SubmitResult {
 }
 
 class EventFormController extends ChangeNotifier {
+  final _creation = CreationRequest();
+  bool _submitted = false;
   EventFormController(
       this._eventSvc,
       this._categorySvc,
@@ -187,6 +190,9 @@ class EventFormController extends ChangeNotifier {
     bool editing = false,
     int? eventId,
   }) async {
+    if (loading || _submitted) {
+      return const SubmitResult(false, 'El formulario ya se está guardando o fue enviado.');
+    }
     final currentUser = _userProvider.user;
 
     if (currentUser == null) {
@@ -306,15 +312,10 @@ class EventFormController extends ChangeNotifier {
         createdAt: DateTime.now(),
       );
 
-      final created = await _eventSvc.create(event);
-      final id = created.id;
-
-      await media.uploadNew(
-        target: EntityMediaTarget(
-          entityId: id,
-          entityType: MediaEntityType.event,
-        ),
+      await _eventSvc.createWithFiles(
+        event, files: List.of(media.newMedia), creation: _creation,
       );
+      _submitted = true;
 
       return const SubmitResult(true, "Evento creado con éxito");
     } catch (e) {

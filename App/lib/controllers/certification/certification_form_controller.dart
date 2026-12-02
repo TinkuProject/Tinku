@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../services/creation_request.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/enums.dart';
@@ -12,6 +13,8 @@ import '../../services/media_service.dart';
 import '../../services/storage_service.dart';
 
 class CertificationFormController extends ChangeNotifier {
+  final _creation = CreationRequest();
+  bool _submitted = false;
   CertificationFormController(
       this._service,
       this._storageService,
@@ -104,7 +107,7 @@ class CertificationFormController extends ChangeNotifier {
   Future<String?> submit({
     required int businessId,
   }) async {
-    if (loading) return 'Ya se está guardando';
+    if (loading || _submitted) return 'El formulario ya se está guardando o fue enviado.';
     if (!(formKey.currentState?.validate() ?? false)) {
       return 'Completá los campos requeridos';
     }
@@ -129,9 +132,14 @@ class CertificationFormController extends ChangeNotifier {
         updatedAt: DateTime.now(),
       );
 
-      final saved = editing
-          ? await _service.patchCertification(cert.id, cert.toJson())
-          : await _service.create(cert);
+      if (!editing) {
+        await _service.createWithFiles(cert,
+          files: [if (_pdfFile != null) XFile(_pdfFile!.path)], creation: _creation);
+        _submitted = true;
+        return null;
+      }
+
+      final saved = await _service.patchCertification(cert.id, cert.toJson());
 
       if (_pdfFile != null) {
         final existingMedia = await _mediaService.getByEntity(
@@ -139,15 +147,15 @@ class CertificationFormController extends ChangeNotifier {
           entityType: MediaEntityType.certification,
         );
 
-        for (final media in existingMedia) {
-          await _mediaService.delete(media.id);
-        }
-
         final url = await _storageService.uploadSingleFile(
           entityType: MediaEntityType.certification,
           entityId: saved.id,
           file: XFile(_pdfFile!.path),
         );
+
+        for (final media in existingMedia) {
+          await _mediaService.delete(media.id);
+        }
 
         _pdfUrl = url;
         _pdfName = _extractFileName(url);

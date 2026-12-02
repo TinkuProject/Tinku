@@ -17,6 +17,7 @@ import EventCard from '@/components/Events/EventCard';
 import FormEvent from '@/components/Events/FormEvent';
 import useCategories from '@/hooks/useCategories';
 import { uploadImages } from '@/services/storageService';
+import useEntityCreation from '@/hooks/useEntityCreation';
 import mediaService from '@/services/mediaService';
 import useBusiness from '@/hooks/useBusiness';
 import EventView from '@/components/Events/EventView';
@@ -51,6 +52,7 @@ function getEventId(ev) {
 }
 
 export default function EventManager() {
+    const createEntity = useEntityCreation();
     const [view, setView] = useState('list');
 
     const { businesses } = useBusiness({ autoLoad: true });
@@ -64,7 +66,6 @@ export default function EventManager() {
         statusFilter = 'all',
         setStatusFilter,
         fetchAll,
-        createOne,
         updateOne,
         removeOne,
         finishOne,
@@ -412,7 +413,7 @@ export default function EventManager() {
                 },
             };
 
-            const created = await createOne(payload);
+            const created = await createEntity('events', payload, createFiles);
 
             const eventId = Number(
                 created?.id ?? created?.data?.id ?? created?.event?.id
@@ -422,12 +423,6 @@ export default function EventManager() {
                 throw new Error('No se obtuvo el ID del evento creado');
             }
 
-            if (Array.isArray(createFiles) && createFiles.length) {
-                await uploadImages(createFiles, {
-                    entityType: 'event',
-                    entityId: eventId,
-                });
-            }
 
 
             await fetchAll();

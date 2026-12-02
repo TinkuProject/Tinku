@@ -20,6 +20,7 @@ import { UsersDAO } from "../dao/users.dao";
 import { TransportLinesDAO } from "../dao/transport-lines.dao";
 import { TransportRoutesDAO } from "../dao/transport-routes.dao";
 import { isPrivileged } from "../helper/role.helper";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 
 export class EventsController {
   private getService(req: Request): EventsService {
@@ -65,10 +66,10 @@ export class EventsController {
       const input = eventCreateSchema.parse(req.body);
 
       const service = this.getService(req);
-      const result = await service.create(input, {
+      const result = await createEntityWithMedia(req, "event", input, () => service.create(input, {
         id: user.id,
         role: user.role,
-      });
+      }));
 
       res.status(201).json(result);
     } catch (err) {

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { CoinPackagesService } from "../services/coin-packages.service";
 import { CoinPackagesDAO } from "../dao/coin-packages.dao";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 import { createCoinPackageSchema, updateCoinPackageSchema, coinPackageIdParamSchema,
   coinPackageFilterSchema } from "../validation/coin-packages.validation";
 import { handleError } from "../utils/handleError";
@@ -23,7 +24,7 @@ export class CoinPackagesController {
     try {
       const service = this.getService(req);
       const data = createCoinPackageSchema.parse(req.body);
-      const result = await service.create(data);
+      const result = await createEntityWithMedia(req, "coin_package", data, () => service.create(data));
 
       res.status(201).json(result);
     } catch (err) {

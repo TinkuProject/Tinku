@@ -155,7 +155,7 @@ export default function SubscriptionPlans() {
                     }
                 }
             },
-            [indexById, handleDelete]
+            [indexById, handleDelete, plans]
         );
 
     // =====================================================
@@ -191,21 +191,23 @@ export default function SubscriptionPlans() {
 
             if (!file) return;
 
-            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-            if (!allowedTypes.includes(file.type)) {
-                alert('Formato no permitido. Usa JPG, PNG, WEBP o GIF.');
-                e.target.value = '';
-                return;
-            }
-
-            if (file.size > 5 * 1024 * 1024) {
-                alert('La imagen no debe superar los 5 MB.');
-                e.target.value = '';
-                return;
-            }
-
             setSelectedFile(file);
             setRemoveExistingImage(false);
+
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!allowedTypes.includes(file.type)) {
+                setPreview('');
+                alert('Formato no permitido. Usa JPG, PNG o WEBP.');
+                e.target.value = '';
+                return;
+            }
+
+            if (!file.size || file.size > 20 * 1024 * 1024) {
+                setPreview('');
+                alert('La imagen original debe tener contenido y no superar los 20 MB.');
+                e.target.value = '';
+                return;
+            }
 
             const localPreview =
                 URL.createObjectURL(file);
@@ -243,6 +245,7 @@ export default function SubscriptionPlans() {
                     // =============================
 
                     if (
+                        editIndex !== null &&
                         selectedFile &&
                         savedPlan?.id
                     ) {
@@ -361,7 +364,8 @@ export default function SubscriptionPlans() {
                 handleSubmit={(e) =>
                     handleSubmit(
                         e,
-                        handleAfterSubmit
+                        handleAfterSubmit,
+                        selectedFile ? [selectedFile] : []
                     )
                 }
                 preview={preview}

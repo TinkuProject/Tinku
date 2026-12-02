@@ -2,6 +2,7 @@ import { Router } from "express";
 import { EventsController } from "../controllers/events.controller";
 import { authMiddleware, optionalAuthMiddleware } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 
 const router = Router();
 const controller = new EventsController();
@@ -22,7 +23,7 @@ router.get("/:id", optionalAuthMiddleware, controller.getById);
 // AUTH REQUIRED
 router.use(authMiddleware);
 
-router.post("/", roleMiddleware(["partner", "admin", "master"]), controller.create);
+router.post("/", roleMiddleware(["partner", "admin", "master"]), ...entityCreateUpload, controller.create);
 router.put("/:id", roleMiddleware(["partner", "admin", "master"]), controller.update);
 router.patch("/:id/finish", roleMiddleware(["admin", "master"]), controller.finish);
 //router.delete("/:id", roleMiddleware(["partner", "admin", "master"]), controller.delete);

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 import { CoinPackagesController } from "../controllers/coin-packages.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
@@ -20,7 +21,7 @@ router.use(roleMiddleware(["admin", "master"]));
 
 // ADMIN ONLY
 
-router.post("/", controller.create);
+router.post("/", ...entityCreateUpload, controller.create);
 router.patch("/:id", controller.update);
 router.patch("/:id/softDelete", controller.softDelete);
 router.patch("/:id/activate", controller.activate);

@@ -47,7 +47,7 @@ export const corsOptions: CorsOptions = {
     callback(new AppError("Origin not allowed", 403));
   },
   methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Authorization", "Content-Type", "Accept"],
+  allowedHeaders: ["Authorization", "Content-Type", "Accept", "Idempotency-Key"],
   maxAge: 86400,
 };
 

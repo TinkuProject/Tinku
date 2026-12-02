@@ -7,6 +7,7 @@ import useChargingPoints from '@/hooks/useChargingPoints';
 import useMedia from '@/hooks/useMedia';
 
 import { uploadImages } from '@/services/storageService';
+import useEntityCreation from '@/hooks/useEntityCreation';
 
 import ChargingPointFormModal from './ChargingPointFormModal';
 import ChargingPointCard from './ChargingPointCard';
@@ -19,13 +20,13 @@ const UI = {
 };
 
 export default function ChargingPointsPanel() {
+  const createEntity = useEntityCreation();
   const {
     rows,
     loading,
     savingId,
     error,
     fetchAll,
-    createOne,
     updateOne,
     removeOne,
     activateOne,
@@ -173,12 +174,12 @@ export default function ChargingPointsPanel() {
       if (editing?.id) {
         saved = await updateOne(editing.id, payload);
       } else {
-        saved = await createOne(payload);
+        saved = await createEntity('charging-points', payload, file ? [file] : []);
       }
 
       const savedId = Number(saved?.id ?? editing?.id);
 
-      if (file && savedId) {
+      if (editing?.id && file && savedId) {
         await uploadImages([file], {
           entityType: 'charging_point',
           entityId: savedId,

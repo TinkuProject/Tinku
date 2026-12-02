@@ -408,7 +408,7 @@ class PgQueryBuilder {
 
       if (
         this.table === "payment_requests" &&
-        filter.column === "payments.method" &&
+        ["payments.method", "payment.method"].includes(filter.column) &&
         filter.operator === "="
       ) {
         values.push(filter.value);
@@ -476,6 +476,13 @@ class PgQueryBuilder {
     }
 
     if (
+      this.table === "payment_requests" &&
+      this.selectColumns.includes("payment:payments")
+    ) {
+      return this.withPayments(rows);
+    }
+
+    if (
       this.table === "business_claim_requests" &&
       this.selectColumns.includes("business:businesses")
     ) {
@@ -532,6 +539,24 @@ class PgQueryBuilder {
     }
 
     return rows;
+  }
+
+  private async withPayments(rows: any[]) {
+    const ids = uniqueValues(rows.map((row) => row.payment_id));
+    if (ids.length === 0) return rows;
+
+    const result = await query(
+      `SELECT id, method, status, amount, currency, external_reference,
+              description, created_at, updated_at
+       FROM payments WHERE id = ANY($1)`,
+      [ids],
+      this.context
+    );
+    const byId = new Map(result.rows.map((row) => [row.id, row]));
+    return rows.map((row) => ({
+      ...row,
+      payment: byId.get(row.payment_id) ?? null,
+    }));
   }
 
   private async withBusinesses(rows: any[]) {

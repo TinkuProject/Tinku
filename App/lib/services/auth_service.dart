@@ -17,6 +17,9 @@ class ApiException implements Exception {
   ApiException(this.statusCode, this.message);
 
   String get userMessage {
+    if (statusCode == 413) {
+      return 'La carga supera el tamaño permitido. Reduce el tamaño o la cantidad de archivos e intenta nuevamente.';
+    }
     String raw = message;
 
     try {

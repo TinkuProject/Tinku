@@ -4,6 +4,7 @@ import '../../core/enums.dart';
 import '../../models/media_target.dart';
 import '../../models/product_model.dart';
 import '../../services/category_service.dart';
+import '../../services/creation_request.dart';
 import '../../services/media_service.dart';
 import '../../services/product_service.dart';
 import '../../services/storage_service.dart';
@@ -43,6 +44,8 @@ class ProductFormController extends ChangeNotifier {
   String categoryId = '';
   String volumeTier = 'small';
   bool loading = false;
+  final _creation = CreationRequest();
+  ProductModel? _created;
 
   Map<String, String> categories = {};
 
@@ -148,6 +151,8 @@ class ProductFormController extends ChangeNotifier {
   // SAVE
   // =========================
   Future<ProductModel> save() async {
+    if (loading) throw StateError('El formulario ya se está guardando.');
+    if (_created != null) return _created!;
     loading = true;
     notifyListeners();
 
@@ -169,14 +174,16 @@ class ProductFormController extends ChangeNotifier {
 
       final saved = editing
           ? await _productService.update(product!.id, model.toJson())
-          : await _productService.create(model);
+          : await _productService.createWithFiles(model,
+              files: List.of(media.newMedia), creation: _creation);
 
-      await media.saveDirect(
-        target: EntityMediaTarget(
-          entityId: saved.id,
-          entityType: MediaEntityType.product,
-        ),
-      );
+      if (editing) {
+        await media.saveDirect(
+          target: EntityMediaTarget(entityId: saved.id, entityType: MediaEntityType.product),
+        );
+      } else {
+        _created = saved;
+      }
 
       return saved;
     } finally {

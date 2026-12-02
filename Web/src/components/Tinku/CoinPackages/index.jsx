@@ -146,7 +146,7 @@ export default function CoinPackages() {
                     ? (coinPackages[editIndex]?.media || [])
                     : [];
 
-                if (selectedFile && savedPackage?.id) {
+                if (editIndex !== null && selectedFile && savedPackage?.id) {
                     setUploading(true);
 
                     const urls = await uploadImages([selectedFile], {
@@ -162,7 +162,11 @@ export default function CoinPackages() {
                                 .map((item) => mediaService.remove(item.id))
                         );
                     }
-                } else if (removeExistingImage && savedPackage?.id) {
+                } else if (
+                    editIndex !== null &&
+                    removeExistingImage &&
+                    savedPackage?.id
+                ) {
                     await Promise.all(
                         previousMedia
                             .filter((item) => item?.id)
@@ -220,7 +224,7 @@ export default function CoinPackages() {
                 uploading={uploading}
                 editIndex={editIndex}
                 handleChange={handleChange}
-                handleSubmit={(e) => handleSubmit(e, handleAfterSubmit)}
+                handleSubmit={(e) => handleSubmit(e, handleAfterSubmit, selectedFile ? [selectedFile] : [])}
                 preview={preview}
                 onFileChange={onFileChange}
                 onClearImage={onClearImage}

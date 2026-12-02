@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { DiscountsController } from "../controllers/discounts.controller";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
 
@@ -18,7 +19,7 @@ router.get("/:id", controller.getById);
 router.use(authMiddleware);
 router.use(roleMiddleware(["partner", "admin", "master"]));
 
-router.post("/", controller.create);
+router.post("/", ...entityCreateUpload, controller.create);
 router.put("/:id", controller.update);
 router.delete("/:id", controller.softDelete);
 

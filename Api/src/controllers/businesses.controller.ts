@@ -26,6 +26,7 @@ import { TransportLinesDAO } from "../dao/transport-lines.dao";
 import { TransportRoutesDAO } from "../dao/transport-routes.dao";
 import { isPrivileged } from "../helper/role.helper";
 import { UsersDAO } from "../dao/users.dao";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 
 export class BusinessesController {
   private getService(req: Request): BusinessesService {
@@ -59,7 +60,8 @@ export class BusinessesController {
       const input = createBusinessSchema.parse(req.body);
 
       const service = this.getService(req);
-      const business = await service.createSystem(input);
+      const business = await createEntityWithMedia(req, "business", input,
+        () => service.createSystem(input), "business/system");
 
       res.status(201).json(business);
     } catch (err) {
@@ -79,10 +81,10 @@ export class BusinessesController {
 
       const service = this.getService(req);
 
-      const business = await service.createOwned(input, {
+      const business = await createEntityWithMedia(req, "business", input, () => service.createOwned(input, {
         id: user.id,
         role: user.role,
-      });
+      }));
 
       res.status(201).json(business);
     } catch (err) {

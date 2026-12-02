@@ -8,7 +8,6 @@ import { useUser } from '@/context/UserContext';
 
 import {
     getCoinPackagesAdmin,
-    createCoinPackage,
     updateCoinPackage,
     archiveCoinPackage,
     activateCoinPackage,
@@ -17,6 +16,7 @@ import {
 } from '@/services/coinPackagesService';
 
 import mediaService from '@/services/mediaService';
+import useEntityCreation from './useEntityCreation';
 
 // Cambia esto si en tu tabla media utilizas otro entity_type.
 const MEDIA_ENTITY_TYPE = 'coin_package';
@@ -116,6 +116,7 @@ function logWarning(scope, error) {
 export default function useCoinPackages({
     autoLoad = true,
 } = {}) {
+    const createEntity = useEntityCreation();
     const { user: currentUser } = useUser();
 
     // =====================================================
@@ -405,7 +406,7 @@ export default function useCoinPackages({
     // =====================================================
 
     const handleSubmit = useCallback(
-        async (event, afterSubmit) => {
+        async (event, afterSubmit, files = []) => {
             event?.preventDefault?.();
 
             if (isSubmitting) {
@@ -506,9 +507,7 @@ export default function useCoinPackages({
                     toast('Paquete actualizado');
                 } else {
                     response =
-                        await createCoinPackage(
-                            payload
-                        );
+                        await createEntity('coin-packages', payload, files);
 
                     setCoinPackages(
                         (previous) => [
@@ -551,6 +550,7 @@ export default function useCoinPackages({
         },
         [
             canManagePackages,
+            createEntity,
             isSubmitting,
             formData,
             editIndex,

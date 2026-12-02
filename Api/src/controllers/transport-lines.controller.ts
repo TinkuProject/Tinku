@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { TransportLinesService } from "../services/transport-lines.service";
 import { TransportLinesDAO } from "../dao/transport-lines.dao";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 import {
   transportLineCreateSchema, transportLineUpdateSchema,
   transportLineIdSchema
@@ -31,7 +32,7 @@ export class TransportLinesController {
       const input = transportLineCreateSchema.parse(req.body);
 
       const service = this.getService(req);
-      const result = await service.create(input);
+      const result = await createEntityWithMedia(req, "transport_line", input, () => service.create(input));
 
       res.status(201).json(result);
     } catch (err) {

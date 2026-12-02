@@ -9,6 +9,7 @@ import { EntityTransportRelationsDAO } from "../dao/entity-transport-relations.d
 import { EntityTransportRelationsService } from "../services/entity-transport-relations.service";
 import { CategoriesDAO } from "../dao/categories.dao";
 import { MediaDAO } from "../dao/media.dao";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 
 export class TouristPlacesController {
   private getService(req: Request): TouristPlacesService {
@@ -36,7 +37,7 @@ export class TouristPlacesController {
       await this.assertTouristPlaceCategory(req, input.category_id);
 
       const service = this.getService(req);
-      const result = await service.create(input, req.user);
+      const result = await createEntityWithMedia(req, "tourist_place", input, () => service.create(input, req.user));
 
       res.status(201).json(result);
     } catch (err) {

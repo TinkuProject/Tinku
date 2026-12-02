@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { CategoriesService } from "../services/categories.service";
 import { CategoriesDAO } from "../dao/categories.dao";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 import { categoryCreateSchema, categoryUpdateSchema, idParamSchema,
   categoryFilterSchema } from "../validation/categories.validation";
 import { handleError } from "../utils/handleError";
@@ -23,7 +24,7 @@ export class CategoriesController {
     try {
       const service = this.getService(req);
       const data = categoryCreateSchema.parse(req.body);
-      const result = await service.create(data);
+      const result = await createEntityWithMedia(req, "category", data, () => service.create(data));
 
       res.status(201).json(result);
     } catch (err) {

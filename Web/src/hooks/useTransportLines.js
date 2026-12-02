@@ -11,10 +11,12 @@ import TransportLinesService, {
 import VehicleTypesService from '@/services/vehicleTypesService';
 
 import { uploadImages } from '@/services/storageService';
+import useEntityCreation from './useEntityCreation';
 import mediaService from '@/services/mediaService';
 
 
 export default function useTransportLines() {
+  const createEntity = useEntityCreation();
   const [allRows, setAllRows] = useState([]);
   const [vehicleTypes, setVehicleTypes] = useState([]);
 
@@ -217,11 +219,6 @@ export default function useTransportLines() {
       setSavingId('create');
 
       try {
-        const created =
-          await TransportLinesService.create(
-            payload
-          );
-
         const uploadList = [];
 
         if (files.logoFile) {
@@ -236,17 +233,10 @@ export default function useTransportLines() {
           );
         }
 
-        let imageWarning = '';
-        if (uploadList.length > 0) {
-          try {
-            await uploadImages(uploadList, { entityType: 'transport_line', entityId: created.id });
-          } catch {
-            imageWarning = 'La línea fue creada, pero no se pudieron subir las imágenes';
-          }
-        }
+        await createEntity('transport-lines', payload, uploadList);
 
         toast.success(
-          imageWarning || 'Línea creada',
+          'Línea creada',
           {
             id: toastId,
           }
@@ -269,7 +259,7 @@ export default function useTransportLines() {
         setSavingId(null);
       }
     },
-    [fetchAll]
+    [fetchAll, createEntity]
   );
 
   // =====================================================

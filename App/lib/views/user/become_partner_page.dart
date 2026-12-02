@@ -11,14 +11,13 @@ import '../../core/enums.dart';
 import '../../helpers/error_message_helper.dart';
 import '../../models/coin_package_model.dart';
 import '../../models/payment_model.dart';
-import '../../models/payment_request_model.dart';
 import '../../providers/user_provider.dart';
 import '../../services/coin_package_service.dart';
 import '../../services/media_service.dart';
 import '../../services/payment_request_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/stripe_payment_service.dart';
-import '../../services/storage_service.dart';
+import '../../services/creation_request.dart';
 import '../../ui/themes/colors.dart';
 import '../../views/user/edit_profile.dart';
 import '../../widgets/common/loaders/app_loader.dart';
@@ -36,7 +35,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
   late PaymentService _paymentService;
   late PaymentRequestService _paymentRequestService;
   late StripePaymentService _stripePaymentService;
-  late StorageService _storageSvc;
+  final _creation = CreationRequest();
   late MediaService _mediaService;
 
   CoinPackageModel? pack;
@@ -75,7 +74,6 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
     _paymentService = PaymentService(auth);
     _paymentRequestService = PaymentRequestService(auth);
     _stripePaymentService = StripePaymentService(auth);
-    _storageSvc = StorageService(auth);
     _mediaService = MediaService(auth);
 
     _initialized = true;
@@ -284,6 +282,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
     if (user == null) return;
 
     final freshUser = await context.read<UserProvider>().refreshCurrentUser();
+    if (!mounted || submitting) return;
 
     if (freshUser == null || !isProfileComplete(freshUser)) {
       _showIncompleteProfileDialog();
@@ -317,29 +316,13 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
     try {
       setState(() => submitting = true);
 
-      final payment = await _paymentService.createPayment(
+      await _paymentService.createPaymentWithProof(
         CreatePaymentModel(
           amount: pack!.cashAmount,
           method: PaymentMethod.qr,
           type: PaymentType.partner_upgrade,
         ),
-      );
-
-      await _storageSvc.uploadSingleFile(
-        entityId: payment.id,
-        entityType: MediaEntityType.payment,
-        file: XFile(_proofFile!.path),
-      );
-
-      await _paymentRequestService.createRequest(
-        PaymentRequestModel(
-          id: 0,
-          userId: user.id,
-          paymentId: payment.id,
-          type: PaymentType.partner_upgrade,
-          status: ApprovalStatus.pending,
-          createdAt: DateTime.now(),
-        ),
+        proof: XFile(_proofFile!.path), creation: _creation,
       );
 
       if (!mounted) return;

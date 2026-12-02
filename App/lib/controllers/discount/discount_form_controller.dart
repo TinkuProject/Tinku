@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/enums.dart';
 import '../../models/discount_model.dart';
 import '../../models/media_target.dart';
+import '../../services/creation_request.dart';
 
 import '../shared/media/media_controller.dart';
 import 'discount_controller.dart';
@@ -29,6 +30,8 @@ class DiscountFormController extends ChangeNotifier {
 
   bool active = true;
   bool loading = false;
+  bool _submitted = false;
+  final _creation = CreationRequest();
   double createCostPerDay = 0;
 
   DiscountModel? _discount;
@@ -159,7 +162,7 @@ class DiscountFormController extends ChangeNotifier {
   Future<bool> submit({
     required int businessId,
   }) async {
-    if (loading) return false;
+    if (loading || _submitted) return false;
 
     if (!formKey.currentState!.validate()) {
       return false;
@@ -214,9 +217,11 @@ class DiscountFormController extends ChangeNotifier {
           data,
         );
       } else {
-        final created = await _discountController.createDiscount(data);
-
-        discountId = created.id;
+        await _discountController.discountService.createDataWithFiles(
+          data, files: List.of(mediaController.newMedia), creation: _creation,
+        );
+        _submitted = true;
+        return true;
       }
 
       await mediaController.saveDirect(

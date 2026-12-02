@@ -7,6 +7,7 @@ class BusinessClaimRequestModel {
   final String userId;
   final ApprovalStatus status;
   final String? comment;
+  final String? reviewComment;
   final List<String> documents;
   final String? reviewedBy;
   final DateTime? reviewedAt;
@@ -19,6 +20,7 @@ class BusinessClaimRequestModel {
     required this.userId,
     required this.status,
     this.comment,
+    this.reviewComment,
     required this.documents,
     this.reviewedBy,
     this.reviewedAt,
@@ -33,6 +35,7 @@ class BusinessClaimRequestModel {
       userId: json['user_id'],
       status: approvalStatusFromString(json['status']),
       comment: json['comment'],
+      reviewComment: json['review_comment'],
       documents: List<String>.from(json['documents'] ?? []),
       reviewedBy: json['reviewed_by'],
       reviewedAt: json['reviewed_at'] != null

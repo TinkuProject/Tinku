@@ -16,6 +16,7 @@ import TouristPlaceCard from '@/components/TouristPlace/TouristPlaceCard';
 import TouristPlaceFormEdit from '@/components/TouristPlace/TouristPlaceFormEdit';
 
 import { uploadImages } from '@/services/storageService';
+import useEntityCreation from '@/hooks/useEntityCreation';
 import mediaService from '@/services/mediaService';
 import useMedia from '@/hooks/useMedia';
 
@@ -54,11 +55,11 @@ function getPlaceId(place) {
 }
 
 export default function TouristPlaceManager() {
+  const createEntity = useEntityCreation();
   const {
     items,
     loading,
     error,
-    createOne,
     fetchAll,
     deleteOne,
     updateOne,
@@ -337,7 +338,8 @@ export default function TouristPlaceManager() {
     setFormError('');
 
     try {
-      const created = await createOne(payload, selectedTagIds);
+      const created = await createEntity('tourist-places', payload, tpFiles,
+        { tag_ids: selectedTagIds.map(Number) });
 
       if (!created) {
         throw new Error('No se pudo crear el lugar turístico');
@@ -351,12 +353,6 @@ export default function TouristPlaceManager() {
         throw new Error('No se obtuvo el ID del lugar creado');
       }
 
-      if (tpFiles?.length) {
-        await uploadImages(tpFiles, {
-          entityType: 'tourist_place',
-          entityId: placeId,
-        });
-      }
 
       setTpFiles([]);
       setSelectedTagIds([]);

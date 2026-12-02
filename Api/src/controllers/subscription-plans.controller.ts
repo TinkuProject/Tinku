@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { SubscriptionPlansService } from "../services/subscription-plans.service";
 import { SubscriptionPlansDAO } from "../dao/subscription-plans.dao";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 import { createSubscriptionPlanSchema, updateSubscriptionPlanSchema,
   subscriptionPlanIdSchema } from "../validation/subscription-plans.validation";
 import { handleError } from "../utils/handleError";
@@ -23,7 +24,7 @@ export class SubscriptionPlansController {
       const input = createSubscriptionPlanSchema.parse(req.body);
 
       const service = this.getService(req);
-      const result = await service.create(input);
+      const result = await createEntityWithMedia(req, "subscription", input, () => service.create(input));
 
       res.status(201).json(result);
     } catch (err) {

@@ -5,6 +5,7 @@ import {
   optionalAuthMiddleware,
 } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
+import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
 
 const controller = new BusinessesController();
 const router = Router();
@@ -21,8 +22,8 @@ router.get("/:id", optionalAuthMiddleware, controller.getById);
 
 router.use(authMiddleware);
 
-router.post("/system", roleMiddleware(["admin", "master"]), controller.createSystem);
-router.post("/", roleMiddleware(["partner", "admin", "master"]), controller.createOwned);
+router.post("/system", roleMiddleware(["admin", "master"]), ...entityCreateUpload, controller.createSystem);
+router.post("/", roleMiddleware(["partner", "admin", "master"]), ...entityCreateUpload, controller.createOwned);
 router.put("/:id", roleMiddleware(["admin", "master"]), controller.update);
 router.patch("/:id/validate", roleMiddleware(["admin", "master"]), controller.validate);
 router.patch("/:id/reject", roleMiddleware(["admin", "master"]), controller.reject);

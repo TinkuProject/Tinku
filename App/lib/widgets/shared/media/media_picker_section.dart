@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../models/media_model.dart';
+import '../../../services/upload_preparation.dart';
 
 class MediaPickerSection extends StatelessWidget {
   final List<dynamic> images;
@@ -41,6 +42,13 @@ class MediaPickerSection extends StatelessWidget {
 
   Widget _buildPreview(dynamic item,
       {double width = double.infinity, double height = 220}) {
+    if (item is XFile && _isPdfUrl(item.name)) {
+      return SizedBox(
+        width: width,
+        height: height,
+        child: const Center(child: Icon(Icons.picture_as_pdf, size: 40)),
+      );
+    }
     if (item is MediaModel && _isPdfUrl(item.url)) {
       return Container(
         width: width,
@@ -80,12 +88,16 @@ class MediaPickerSection extends StatelessWidget {
       width: width,
       height: height,
       fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => SizedBox(
+        width: width, height: height,
+        child: const Center(child: Icon(Icons.broken_image, size: 40)),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const maxImages = 5;
+    const maxImages = UploadPreparation.maxFiles;
     final hasImages = images.isNotEmpty;
     final canAdd = images.length < maxImages;
 
@@ -142,7 +154,7 @@ class MediaPickerSection extends StatelessWidget {
                       color: Colors.black.withValues(alpha: 0.25),
                       child: const Center(
                         child: Text(
-                          "Máximo 5 imágenes",
+                          "Máximo $maxImages archivos",
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 13,

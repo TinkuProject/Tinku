@@ -245,8 +245,21 @@ La API monta rutas sin prefijo global:
 - Las migraciones `0026` a `0029` corrigen expiración horaria de eventos, notificaciones estructuradas, búsquedas con `pg_trgm`, triggers uniformes de `updated_at` y retención/incidencias de Marketplace.
 - `0030` agrega idempotencia de pedidos, validacion del ciclo de reservas, correo verificado, dias cobrados de impulsos y cola push persistente. Ver [despliegue de seguridad](docs/09-security-rollout.md) para documentos antiguos, cuentas heredadas y firma Android.
 - `0031` agrega una descripción opcional a pagos y mantiene alineados el esquema base y las bases existentes.
+- `0032` agrega claves de creación persistentes y protección contra negocios y eventos duplicados. Conserva los duplicados existentes para revisión.
 - Antes de ejecutar `0026` en una base existente, un superusuario debe habilitar `pg_trgm` con `CREATE EXTENSION IF NOT EXISTS pg_trgm;`; la migración se detiene sin registrarse si falta la extensión.
 - Pruebas API: `npm test`. Las pruebas económicas reales se ejecutan con `TEST_DATABASE_URL` y `npm run test:integration`; esta URL debe apuntar a una base exclusiva ya migrada. La prueba de carga usa `/auth/login`, `/businesses` y `/notifications/unread-count`.
+
+## Creación con archivos
+
+Los POST de negocios, eventos, productos, descuentos, certificaciones, lugares turísticos, categorías, líneas de transporte, puntos de carga, paquetes de monedas, planes, reseñas y pagos manuales aceptan JSON o `multipart/form-data`. En multipart, `data` contiene el mismo objeto JSON y `files` los adjuntos. El header opcional `Idempotency-Key` debe ser UUID; un reintento con los mismos datos devuelve el resultado original sin volver a crear ni cobrar. Cambiar los datos con la misma clave devuelve 409.
+
+En pagos manuales, `payment_request: { type, targetId? }` incluye la solicitud de revisión en la misma transacción y exige un comprobante. La app utiliza este flujo para monedas, suscripciones y alta de socio. Los pagos de Stripe conservan su flujo propio.
+
+Todos los archivos se validan antes de crear. La entidad, media, cobros, notificaciones, horarios, redes y tags incluidos en `creation_details` se confirman en una transacción. Si una subida falla, se revierte la base y se intenta limpiar el almacenamiento. La API admite imágenes de hasta 5 MiB y 8000 px por lado; se orientan y convierten a WebP de hasta 1600 px por lado. La app y web permiten seleccionar originales de hasta 20 MiB, los comprimen antes del envío y rechazan el archivo si el resultado supera los 5 MiB. El límite es 6 archivos por solicitud, 10 MiB por PDF y 60 MiB en total.
+
+Los negocios activos, pendientes o suspendidos se identifican por nombre y dirección normalizados (mayúsculas y espacios no crean otra identidad). Otra dirección permite una sucursal. Los eventos conservan el índice por creador, nombre e inicio y agregan la detección normalizada de nombre, dirección y fechas. Los conflictos devuelven 409.
+
+El proxy del VPS también debe admitir las solicitudes: ver `deploy/nginx-api-upload.conf` y la guía de despliegue del monorepo. El deploy de código no cambia la configuración de Nginx.
 
 ## Documentación
 

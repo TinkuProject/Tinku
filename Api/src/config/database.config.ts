@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import { Pool, PoolClient, QueryResult, types, defaults } from "pg";
 import { UserRole } from "../constants/enums.constants";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 export type QueryResultRow = { [column: string]: any; };
 
@@ -33,11 +34,52 @@ export type DbContext = {
   role?: UserRole;
 };
 
+type Transaction = {
+  client: PoolClient;
+  pending: Promise<unknown>;
+  failure?: unknown;
+};
+const transactions = new AsyncLocalStorage<Transaction>();
+
+// All DAOs and RPCs in this async scope share the same connection and commit.
+export async function withTransaction<T>(work: () => Promise<T>): Promise<T> {
+  if (transactions.getStore()) return work();
+  const client = await dbPool.connect();
+  const transaction: Transaction = { client, pending: Promise.resolve() };
+  try {
+    await client.query("BEGIN");
+    const result = await transactions.run(transaction, work);
+    await transaction.pending;
+    if (transaction.failure) throw transaction.failure;
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await transaction.pending.catch(() => undefined);
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function query<T extends QueryResultRow = any>(
   text: string,
   values: unknown[] = [],
   context?: DbContext
 ): Promise<QueryResult<T>> {
+  const transaction = transactions.getStore();
+  if (transaction) {
+    // Serialize context changes with their query, including Promise.all callers.
+    const operation = transaction.pending.then(async () => {
+      if (transaction.failure) throw transaction.failure;
+      await setDbContext(transaction.client, context ?? {});
+      return transaction.client.query<T>(text, values);
+    });
+    transaction.pending = operation.catch(error => {
+      transaction.failure = error;
+    });
+    return operation;
+  }
   const client = await dbPool.connect();
 
   try {
@@ -61,15 +103,8 @@ export async function query<T extends QueryResultRow = any>(
 }
 
 async function setDbContext(client: PoolClient, context: DbContext) {
-  if (context.userId) {
-    await client.query("SELECT set_config('app.user_id', $1, true)", [
-      context.userId,
-    ]);
-  }
-
-  if (context.role) {
-    await client.query("SELECT set_config('app.user_role', $1, true)", [
-      context.role,
-    ]);
-  }
+  await client.query(
+    "SELECT set_config('app.user_id', $1, true), set_config('app.user_role', $2, true)",
+    [context.userId ?? "", context.role ?? ""]
+  );
 }

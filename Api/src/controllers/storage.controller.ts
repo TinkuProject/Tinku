@@ -1,15 +1,15 @@
 import { Request, Response } from "express";
-import { v4 as uuidv4 } from "uuid";
 import { uploadSchema, deleteMediaSchema, deleteEntityMediaSchema } from "../validation/storage.validation";
-import { processFile } from "../utils/fileProcessor";
 import { StorageService } from "../services/storage.service";
 import { OwnershipService } from "../services/ownership.service";
 import { MediaService } from "../services/media.service";
 import { MediaDAO } from "../dao/media.dao";
 import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest } from "../config/supabase-client.config";
+import { withTransaction } from "../config/database.config";
+import { cleanupUploadedFiles, persistMediaFiles, prepareMediaFiles } from "../services/entity-creation.service";
+import { MAX_MEDIA_FILES, MAX_UPLOAD_TOTAL_SIZE } from "../config/media.config";
 
-const MAX_UPLOAD_TOTAL_SIZE = 60 * 1024 * 1024;
 const MAX_PAYMENT_PROOF_FILES = 1;
 const MAX_PROFILE_FILES = 1;
 
@@ -49,7 +49,7 @@ export class StorageController {
       const maxFiles =
         entityType === "payment" || entityType === "user"
           ? MAX_PAYMENT_PROOF_FILES
-          : 6;
+          : MAX_MEDIA_FILES;
 
       if (entityType === "user" && files.length > MAX_PROFILE_FILES) {
         return res.status(400).json({ error: "Only one profile file is allowed" });
@@ -59,66 +59,15 @@ export class StorageController {
         return res.status(400).json({ error: "Too many files for this entity" });
       }
 
-      const { mediaService, ownershipService } = StorageController.getServices(req);
+      const { ownershipService } = StorageController.getServices(req);
 
       await ownershipService.validate(entityType, entityId, req.user);
 
-      const urls: string[] = [];
-      const filesMeta: Array<{
-        url: string;
-        type: string;
-        is_primary: boolean;
-      }> = [];
-
-      for (const file of files) {
-        const processed = await processFile(file);
-
-        const fileName = `${uuidv4()}.${processed.extension}`;
-
-        const filePath = StorageService.generateFilePath(
-          entityType,
-          entityId,
-          fileName
-        );
-
-        const url = await StorageService.uploadFile({
-          filePath,
-          buffer: processed.buffer,
-          contentType: processed.contentType,
-        });
-
-        uploadedPaths.push(filePath);
-
-        const isPrimary = urls.length === 0;
-
-        filesMeta.push({
-          url,
-          type: processed.type,
-          is_primary: isPrimary,
-        });
-
-        if (persistMedia) {
-          if (entityType === "user") {
-            await mediaService.create({
-              entity_id: entityId as string,
-              entity_type: "user",
-              url,
-              type: processed.type,
-              is_primary: isPrimary,
-            });
-          } else {
-            await mediaService.create({
-              entity_id: entityId as number,
-              entity_type: entityType,
-              url,
-              type: processed.type,
-              is_primary: isPrimary,
-            });
-          }
-        }
-
-        urls.push(url);
-      }
+      const processed = await prepareMediaFiles(files);
+      const filesMeta = await withTransaction(() => persistMediaFiles(
+        entityType, entityId, processed, uploadedPaths, persistMedia
+      ));
+      const urls = filesMeta.map(file => file.url);
 
       return res.status(201).json({
         urls,
@@ -126,11 +75,7 @@ export class StorageController {
         upload_mode: uploadMode,
       });
     } catch (err) {
-      if (uploadedPaths.length > 0) {
-        await Promise.all(
-          uploadedPaths.map((path) => StorageService.deleteFile(path))
-        );
-      }
+      await cleanupUploadedFiles(uploadedPaths);
 
       return handleError(res, err, req);
     }

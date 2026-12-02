@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { ReviewsService } from "../services/reviews.service";
+import { createEntityWithMedia } from "../services/entity-creation.service";
 import { ReviewsDAO } from "../dao/reviews.dao";
 import { NotificationsDAO } from "../dao/notifications.dao";
 import { NotificationsService } from "../services/notifications.service";
@@ -37,7 +38,7 @@ export class ReviewsController {
             const userId = req.user!.id;
             const data = reviewCreateSchema.parse(req.body);
 
-            const result = await service.create(userId, data);
+            const result = await createEntityWithMedia(req, "review", data, () => service.create(userId, data));
             res.status(201).json(result);
         } catch (err) {
             return handleError(res, err);

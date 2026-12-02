@@ -6,6 +6,7 @@ import 'package:tinkuapp/core/enums.dart';
 import '../config/config.dart';
 import 'api_http_client.dart';
 import 'auth_service.dart';
+import 'upload_preparation.dart';
 
 class StorageService {
   final String baseUrl = Config.baseUrl;
@@ -22,6 +23,7 @@ class StorageService {
     required List<XFile> files,
     required String uploadMode, // direct | storage_only
   }) async {
+    final prepared = await UploadPreparation.prepare(files);
     final uri = Uri.parse('$baseUrl/storage/upload');
     final request = http.MultipartRequest('POST', uri);
 
@@ -36,15 +38,7 @@ class StorageService {
     request.fields['entityId'] = entityId.toString();
     request.fields['uploadMode'] = uploadMode;
 
-    for (final file in files) {
-      request.files.add(
-        await http.MultipartFile.fromPath(
-          'files',
-          file.path,
-          filename: file.name,
-        ),
-      );
-    }
+    request.files.addAll(prepared);
 
     final streamedResponse = await authService.client.send(request);
     final response = await http.Response.fromStream(streamedResponse);

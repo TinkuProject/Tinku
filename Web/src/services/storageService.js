@@ -1,4 +1,5 @@
 // src/services/storageService.js
+import { prepareUploadFiles } from './uploadPreparation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -19,6 +20,7 @@ async function httpUpload(formData) {
     } catch (_) { }
 
     if (!res.ok) {
+        if (res.status === 413) throw new Error('La carga supera el tamaño permitido. Reduce el tamaño o la cantidad de archivos.');
         throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
     }
 
@@ -48,7 +50,8 @@ export async function uploadImages(files, { entityType, entityId, folder, itemId
     fd.append('entityType', finalEntityType);
     fd.append('entityId', String(finalEntityId));
 
-    list.forEach((file) => {
+    const prepared = await prepareUploadFiles(list);
+    prepared.forEach((file) => {
         fd.append('files', file);
     });
 
