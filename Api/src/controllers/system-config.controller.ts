@@ -38,6 +38,7 @@ export class SystemConfigController {
       const service = this.getPublicService();
       const value = await service.getNumber(input.key);
 
+      res.setHeader("Cache-Control", "no-store");
       res.json({
         key: input.key,
         value,
@@ -52,6 +53,7 @@ export class SystemConfigController {
       const service = this.getService(req);
       const configs = await service.getAll();
 
+      res.setHeader("Cache-Control", "no-store");
       res.json(configs);
     } catch (err) {
       return handleError(res, err);
@@ -67,8 +69,18 @@ export class SystemConfigController {
       });
 
       const service = this.getService(req);
+      const previous = await service.get({ key: input.key });
       const updated = await service.upsert(input);
 
+      console.info("SYSTEM CONFIG UPDATED:", {
+        key: input.key,
+        previousValue: previous.value,
+        newValue: updated.value,
+        userId: req.user?.id,
+        role: req.user?.role,
+      });
+
+      res.setHeader("Cache-Control", "no-store");
       res.json(updated);
     } catch (err) {
       return handleError(res, err);

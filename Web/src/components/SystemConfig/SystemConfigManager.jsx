@@ -12,6 +12,10 @@ import toast from 'react-hot-toast';
 
 import useSystemConfig from '@/hooks/useSystemConfig';
 import FormSystemConfig from '@/components/SystemConfig/FormSystemConfig';
+import {
+    SYSTEM_CONFIG_CATALOG,
+    getSystemConfigMeta,
+} from '@/components/SystemConfig/systemConfigCatalog';
 
 const UI = {
     primary: '#0077B6',
@@ -22,6 +26,7 @@ const initialForm = {
     key: '',
     value: '',
     description: '',
+    expected_updated_at: '',
 };
 
 function formatDate(value) {
@@ -40,6 +45,7 @@ function formatDate(value) {
 export default function SystemConfigManager() {
     const {
         rows,
+        allRows,
         loading,
         err,
         savingKey,
@@ -54,6 +60,12 @@ export default function SystemConfigManager() {
     const [form, setForm] = useState(initialForm);
     const [formError, setFormError] = useState('');
 
+    const availableConfigs = Object.entries(SYSTEM_CONFIG_CATALOG)
+        .filter(([key]) => !allRows.some((row) => row.key === key))
+        .map(([key, value]) => ({ key, label: value.label }));
+
+    const selectedMeta = form.key ? getSystemConfigMeta(form.key) : null;
+
     const closeModal = () => {
         if (savingKey) return;
 
@@ -63,8 +75,14 @@ export default function SystemConfigManager() {
     };
 
     const openCreate = () => {
+        const first = availableConfigs[0];
         setIsEditing(false);
-        setForm(initialForm);
+        setForm(first ? {
+            ...initialForm,
+            key: first.key,
+            value: String(SYSTEM_CONFIG_CATALOG[first.key].defaultValue),
+            description: SYSTEM_CONFIG_CATALOG[first.key].label,
+        } : initialForm);
         setFormError('');
         setIsModalOpen(true);
     };
@@ -75,6 +93,7 @@ export default function SystemConfigManager() {
             key: config.key || '',
             value: config.value ?? '',
             description: config.description ?? '',
+            expected_updated_at: config.updated_at || '',
         });
         setFormError('');
         setIsModalOpen(true);
@@ -82,11 +101,19 @@ export default function SystemConfigManager() {
 
     const handleChange = (event) => {
         const { name, value } = event.target;
+        setFormError('');
 
-        setForm((previous) => ({
-            ...previous,
-            [name]: value,
-        }));
+        setForm((previous) => {
+            if (name === 'key' && SYSTEM_CONFIG_CATALOG[value]) {
+                return {
+                    ...previous,
+                    key: value,
+                    value: String(SYSTEM_CONFIG_CATALOG[value].defaultValue),
+                    description: SYSTEM_CONFIG_CATALOG[value].label,
+                };
+            }
+            return { ...previous, [name]: value };
+        });
     };
 
     const handleSubmit = async (event) => {
@@ -106,24 +133,52 @@ export default function SystemConfigManager() {
             return;
         }
 
+        const numericValue = Number(value);
+        const meta = getSystemConfigMeta(key);
+        if (!Number.isFinite(numericValue)) {
+            setFormError('El valor debe ser numérico.');
+            return;
+        }
+        if (meta.type === 'integer' && !Number.isInteger(numericValue)) {
+            setFormError('El valor debe ser un número entero.');
+            return;
+        }
+        if (numericValue < meta.min || (meta.max !== undefined && numericValue > meta.max)) {
+            setFormError(
+                meta.max !== undefined
+                    ? `El valor permitido para ${meta.label} está entre ${meta.min} y ${meta.max}.`
+                    : `El valor de ${meta.label} debe ser mayor o igual a ${meta.min}.`
+            );
+            return;
+        }
+
+        const currentRow = allRows.find((row) => row.key === key);
+        if (isEditing && String(value) !== String(currentRow?.value)) {
+            const confirmed = window.confirm(
+                `¿Confirmas cambiar "${meta.label}" de ${currentRow?.value} a ${value} ${meta.unit}?`
+            );
+            if (!confirmed) return;
+        }
+
         const result = await save(key, {
             value,
             description: form.description.trim() || null,
+            expected_updated_at: form.expected_updated_at || undefined,
         });
 
-        if (!result) return;
+        if (!result) {
+            setFormError('No se pudo guardar. Verifica el valor o recarga si otra persona modificó esta configuración.');
+            return;
+        }
 
         setIsModalOpen(false);
         setForm(initialForm);
     };
 
     const handleReload = async () => {
-        try {
-            await fetchAll();
+        const success = await fetchAll();
+        if (success) {
             toast.success('Configuraciones actualizadas');
-        } catch (error) {
-            console.error(error);
-            toast.error('No se pudieron actualizar las configuraciones');
         }
     };
 
@@ -150,7 +205,8 @@ export default function SystemConfigManager() {
                     <button
                         type="button"
                         onClick={openCreate}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-white font-semibold"
+                        disabled={availableConfigs.length === 0}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                         style={{ background: UI.primary }}
                     >
                         <FaPlus />
@@ -226,11 +282,12 @@ export default function SystemConfigManager() {
                                 rows.map((config) => (
                                     <tr key={config.key} className="hover:bg-slate-50/70">
                                         <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-800">
-                                            {config.key}
+                                            <span className="block font-sans text-sm">{getSystemConfigMeta(config.key).label}</span>
+                                            <span className="block mt-1 text-[11px] text-slate-500">{config.key}</span>
                                         </td>
 
                                         <td className="px-4 py-3 text-slate-900 break-all">
-                                            {config.value}
+                                            {config.value} <span className="text-xs text-slate-500">{getSystemConfigMeta(config.key).unit}</span>
                                         </td>
 
                                         <td className="px-4 py-3 text-slate-600 max-w-md">
@@ -297,6 +354,8 @@ export default function SystemConfigManager() {
                             onChange={handleChange}
                             onSubmit={handleSubmit}
                             onCancel={closeModal}
+                            availableConfigs={availableConfigs}
+                            configMeta={selectedMeta}
                         />
                     </div>
                 </div>

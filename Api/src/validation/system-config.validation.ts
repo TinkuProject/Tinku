@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 const baseUpdateConfigSchema = z.object({
-  value: z.string().optional(),
-  description: z.string().optional().nullable(),
+  value: z.string().trim().min(1).max(50).optional(),
+  description: z.string().trim().max(500).optional().nullable(),
+  expected_updated_at: z.string().datetime().optional(),
 });
 
 export const updateConfigSchema = baseUpdateConfigSchema.refine(
@@ -13,12 +14,12 @@ export const updateConfigSchema = baseUpdateConfigSchema.refine(
 );
 
 export const keyParamSchema = z.object({
-  key: z.string().min(1),
+  key: z.string().regex(/^[a-z][a-z0-9_]{2,79}$/),
 });
 
 export const updateConfigWithKeySchema = baseUpdateConfigSchema
   .extend({
-    key: z.string().min(1),
+    key: z.string().regex(/^[a-z][a-z0-9_]{2,79}$/),
   })
   .refine(
     (data) => data.value !== undefined || data.description !== undefined,

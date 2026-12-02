@@ -62,6 +62,24 @@ export class SystemConfigDAO {
     return this.mapToEntity(data);
   }
 
+  async updateExisting(
+    input: UpdateConfigWithKeyInput,
+    expectedUpdatedAt?: string
+  ): Promise<SystemConfig | null> {
+    const { key, value, description } = input;
+
+    let query = this.db
+      .from(this.table)
+      .update({ value, description, updated_at: new Date().toISOString() })
+      .eq("key", key);
+
+    if (expectedUpdatedAt) query = query.eq("updated_at", expectedUpdatedAt);
+
+    const { data, error } = await query.select().maybeSingle();
+    if (error) throw error;
+    return data ? this.mapToEntity(data) : null;
+  }
+
   // =========================
   // HELPERS
   // =========================

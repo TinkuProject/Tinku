@@ -280,6 +280,14 @@ function statusFromMessage(message?: string): number | undefined {
     "Payment is still initializing": 409,
     "Cashout request already processed": 409,
     "User already has a pending cashout request": 409,
+    "Unknown system configuration key": 400,
+    "System configuration value is required": 400,
+    "System configuration value must be numeric": 400,
+    "System configuration value must be an integer": 400,
+    "System configuration value is outside the allowed range": 400,
+    "System configuration is not public": 403,
+    "System configuration was modified by another administrator": 409,
+    "Value is required for new config": 400,
   };
 
   return knownStatus[message];

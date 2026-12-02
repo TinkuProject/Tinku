@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import SystemConfigService, {
     buildSystemConfigPayload,
 } from '@/services/systemConfigService';
+import { getSystemConfigMeta } from '@/components/SystemConfig/systemConfigCatalog';
 
 export default function useSystemConfig() {
     const [allRows, setAllRows] = useState([]);
@@ -34,6 +35,7 @@ export default function useSystemConfig() {
             const data = await SystemConfigService.list();
 
             setAllRows(normalizeList(data));
+            return true;
         } catch (e) {
             console.error('[useSystemConfig] list:', e);
 
@@ -47,6 +49,7 @@ export default function useSystemConfig() {
             );
 
             setAllRows([]);
+            return false;
         } finally {
             setLoading(false);
         }
@@ -62,7 +65,7 @@ export default function useSystemConfig() {
         if (!term) return allRows;
 
         return allRows.filter((row) =>
-            [row.key, row.value, row.description]
+            [row.key, row.value, row.description, getSystemConfigMeta(row.key).label]
                 .map((item) => String(item ?? '').toLowerCase())
                 .some((item) => item.includes(term))
         );

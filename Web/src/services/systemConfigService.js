@@ -42,9 +42,10 @@ async function request(
     } catch (_) { }
 
     if (!res.ok) {
-        throw new Error(
-            data?.error || data?.message || `HTTP ${res.status}`
-        );
+        const error = new Error(data?.error || data?.message || `HTTP ${res.status}`);
+        error.status = res.status;
+        error.data = data;
+        throw error;
     }
 
     return data;
@@ -90,6 +91,7 @@ export const SystemConfigService = {
 export function buildSystemConfigPayload({
     value,
     description,
+    expected_updated_at,
 } = {}) {
     const payload = {};
 
@@ -100,6 +102,10 @@ export function buildSystemConfigPayload({
     if (description !== undefined) {
         payload.description =
             description === null ? null : String(description);
+    }
+
+    if (expected_updated_at) {
+        payload.expected_updated_at = expected_updated_at;
     }
 
     return payload;

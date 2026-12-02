@@ -1,22 +1,15 @@
 import { SystemConfigDAO } from "../dao/system-config.dao";
 import { KeyParamInput, UpdateConfigWithKeyInput } from "../validation/system-config.validation";
 import { SystemConfig } from "../dto/system-config.dto";
+import {
+  SYSTEM_CONFIG_CATALOG,
+  getSystemConfigDefinition,
+  normalizeSystemConfigValue,
+} from "../constants/system-config.constants";
 
-const DEFAULT_CONFIG_NUMBERS: Record<string, number> = {
-  upgrade_to_partner: 100,
-  business_create_cost: 25,
-  event_create_cost: 15,
-  discount_create_cost: 10,
-  boost_create_cost: 20,
-  product_publication_base_cost: 5,
-  product_publication_stock_unit_cost: 1,
-  product_publication_price_rate: 0.02,
-  marketplace_service_fee_rate: 0.10,
-  warehouse_delivery_reward_tinkus: 3,
-  warehouse_delivery_reward_small: 1,
-  warehouse_delivery_reward_medium: 2,
-  warehouse_delivery_reward_large: 3,
-};
+const DEFAULT_CONFIG_NUMBERS = Object.fromEntries(
+  Object.entries(SYSTEM_CONFIG_CATALOG).map(([key, value]) => [key, value.defaultValue])
+) as Record<string, number>;
 
 export class SystemConfigService {
   constructor(private readonly dao: SystemConfigDAO) { }
@@ -26,6 +19,7 @@ export class SystemConfigService {
   // =========================
 
   async get(input: KeyParamInput): Promise<SystemConfig> {
+    getSystemConfigDefinition(input.key);
     const config = await this.dao.get(input);
 
     if (!config) {
@@ -44,11 +38,16 @@ export class SystemConfigService {
   }
 
   async getAll(): Promise<SystemConfig[]> {
-    return this.dao.getAll();
+    const rows = await this.dao.getAll();
+    return rows.filter((row) => SYSTEM_CONFIG_CATALOG[row.key] !== undefined);
   }
 
   async upsert(input: UpdateConfigWithKeyInput): Promise<SystemConfig> {
+    const definition = getSystemConfigDefinition(input.key);
     const existing = await this.dao.get({ key: input.key });
+    const normalizedValue = input.value !== undefined
+      ? normalizeSystemConfigValue(input.key, input.value)
+      : undefined;
 
     // 🔴 CREATE
     if (!existing) {
@@ -58,20 +57,23 @@ export class SystemConfigService {
 
       return this.dao.upsert({
         key: input.key,
-        value: input.value,
-        description: input.description ?? null,
+        value: normalizedValue!,
+        description: input.description ?? definition.label,
       });
     }
 
     // 🟢 UPDATE
-    return this.dao.upsert({
+    const updated = await this.dao.updateExisting({
       key: input.key,
-      value: input.value ?? existing.value,
+      value: normalizedValue ?? existing.value,
       description:
         input.description !== undefined
           ? input.description
           : existing.description,
-    });
+    }, input.expected_updated_at);
+
+    if (!updated) throw new Error("System configuration was modified by another administrator");
+    return updated;
   }
 
   // =========================
@@ -92,6 +94,8 @@ export class SystemConfigService {
   }
 
   async getNumber(key: string): Promise<number> {
+    const definition = getSystemConfigDefinition(key);
+    if (!definition.public) throw new Error("System configuration is not public");
     const value = await this.dao.getNumber(key);
 
     if (value === null) {

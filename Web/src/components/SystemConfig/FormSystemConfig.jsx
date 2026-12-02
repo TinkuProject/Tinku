@@ -8,6 +8,8 @@ export default function FormSystemConfig({
     onSubmit,
     onCancel,
     isEditing = false,
+    availableConfigs = [],
+    configMeta,
 }) {
     return (
         <form onSubmit={onSubmit} className="space-y-4">
@@ -17,7 +19,7 @@ export default function FormSystemConfig({
                         Clave de configuración *
                     </label>
 
-                    <input
+                    {isEditing ? <input
                         type="text"
                         name="key"
                         value={formData.key || ''}
@@ -28,10 +30,23 @@ export default function FormSystemConfig({
                         className="w-full border border-slate-300 p-3 rounded-lg text-slate-800
               focus:outline-none focus:ring-2 focus:ring-[#0077B6]
               disabled:bg-slate-100 disabled:text-slate-500"
-                    />
+                    /> : <select
+                        name="key"
+                        value={formData.key || ''}
+                        onChange={onChange}
+                        required
+                        className="w-full border border-slate-300 p-3 rounded-lg text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
+                    >
+                        <option value="">Selecciona una configuración…</option>
+                        {availableConfigs.map(({ key, label }) => (
+                            <option key={key} value={key}>{label}</option>
+                        ))}
+                    </select>}
 
                     <p className="mt-1 text-xs text-slate-500">
-                        La clave no puede modificarse una vez creada.
+                        {isEditing
+                            ? 'La clave no puede modificarse una vez creada.'
+                            : 'Solo puedes restaurar configuraciones reconocidas por la plataforma.'}
                     </p>
                 </div>
 
@@ -41,15 +56,26 @@ export default function FormSystemConfig({
                     </label>
 
                     <input
-                        type="text"
+                        type="number"
                         name="value"
                         value={formData.value ?? ''}
                         onChange={onChange}
                         required
-                        placeholder="Ej. 30"
+                        min={configMeta?.min}
+                        max={configMeta?.max}
+                        step={configMeta?.type === 'integer' ? '1' : 'any'}
+                        placeholder={configMeta ? String(configMeta.defaultValue ?? '') : 'Selecciona una clave'}
                         className="w-full border border-slate-300 p-3 rounded-lg text-slate-800
               focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
                     />
+                    {configMeta && (
+                        <p className="mt-1 text-xs text-slate-500">
+                            Unidad: {configMeta.unit}
+                            {configMeta.max !== undefined
+                                ? ` · Rango permitido: ${configMeta.min} a ${configMeta.max}`
+                                : ` · Valor mínimo: ${configMeta.min}`}
+                        </p>
+                    )}
                 </div>
 
                 <div>
@@ -61,6 +87,7 @@ export default function FormSystemConfig({
                         name="description"
                         rows={3}
                         value={formData.description || ''}
+                        maxLength={500}
                         onChange={onChange}
                         placeholder="Explica para qué sirve esta configuración…"
                         className="w-full border border-slate-300 p-3 rounded-lg text-slate-800
