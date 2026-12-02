@@ -1,12 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import BusinessService from '@/services/businessService';
-
-function normalizeProductMedia(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  return value;
-}
+import ProductService from '@/services/productService';
+import mediaService from '@/services/mediaService';
 
 export default function useBusinessProducts(businessId) {
   const normalizedBusinessId = useMemo(() => {
@@ -38,13 +34,46 @@ export default function useBusinessProducts(businessId) {
     setLoading(true);
     setError('');
 
-    BusinessService.getDetail(normalizedBusinessId, {
+    ProductService.listByBusiness(normalizedBusinessId, {
       signal: controller.signal,
     })
-      .then((detail) => {
+      .then(async (businessProducts) => {
         if (controller.signal.aborted) return;
-        setProducts(Array.isArray(detail?.products) ? detail.products : []);
-        setProductMedia(normalizeProductMedia(detail?.product_media));
+
+        setProducts(businessProducts);
+
+        const productIds = businessProducts
+          .map((product) => Number(product?.id))
+          .filter((id) => Number.isInteger(id) && id > 0);
+
+        if (productIds.length === 0) {
+          setProductMedia({});
+          return;
+        }
+
+        try {
+          const media = await mediaService.getByEntities(
+            'product',
+            productIds,
+            { signal: controller.signal }
+          );
+
+          if (!controller.signal.aborted) {
+            setProductMedia(
+              media && typeof media === 'object' && !Array.isArray(media)
+                ? media
+                : {}
+            );
+          }
+        } catch (mediaError) {
+          if (mediaError?.name !== 'AbortError' && !controller.signal.aborted) {
+            console.warn(
+              'No se pudieron cargar las imágenes de los productos',
+              mediaError
+            );
+            setProductMedia({});
+          }
+        }
       })
       .catch((requestError) => {
         if (requestError?.name === 'AbortError' || controller.signal.aborted) {
@@ -58,7 +87,9 @@ export default function useBusinessProducts(businessId) {
         setProducts([]);
         setProductMedia({});
         setError(
-          requestError?.message || 'No se pudieron cargar los productos.'
+          requestError?.status >= 500
+            ? 'No se pudieron consultar los productos en este momento.'
+            : requestError?.message || 'No se pudieron cargar los productos.'
         );
       })
       .finally(() => {
