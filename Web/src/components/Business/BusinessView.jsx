@@ -12,8 +12,12 @@ import {
   FaUser,
   FaInfoCircle,
   FaClock,
+  FaBoxOpen,
+  FaCoins,
+  FaTag,
 } from 'react-icons/fa';
 import { getUser } from '@/services/usersService';
+import BusinessService from '@/services/businessService';
 
 const UI = {
   primary: '#0077B6',
@@ -191,6 +195,53 @@ export default function BusinessView({ business, images = [], onClose }) {
 
   const [ownerName, setOwnerName] = useState('—');
   const [ownerEmail, setOwnerEmail] = useState('—');
+  const [products, setProducts] = useState([]);
+  const [productMedia, setProductMedia] = useState({});
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState('');
+
+  useEffect(() => {
+    const businessId = Number(
+      business?.id ?? business?._id ?? business?.business_id
+    );
+
+    if (!Number.isInteger(businessId) || businessId <= 0) {
+      setProducts([]);
+      setProductMedia({});
+      setProductsError('No se pudo identificar el negocio.');
+      setProductsLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    setProductsLoading(true);
+    setProductsError('');
+
+    BusinessService.getDetail(businessId, { signal: controller.signal })
+      .then((detail) => {
+        setProducts(Array.isArray(detail?.products) ? detail.products : []);
+        setProductMedia(
+          detail?.product_media && typeof detail.product_media === 'object'
+            ? detail.product_media
+            : {}
+        );
+      })
+      .catch((error) => {
+        if (error?.name === 'AbortError') return;
+        console.error('No se pudieron cargar los productos del negocio', error);
+        setProducts([]);
+        setProductMedia({});
+        setProductsError(
+          error?.message || 'No se pudieron cargar los productos.'
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setProductsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [business]);
 
   useEffect(() => {
     if (!business) return;
@@ -495,9 +546,145 @@ export default function BusinessView({ business, images = [], onClose }) {
                   <b>{meta.lng.toFixed(5)}</b>
                 </div>
               </div>
+
+              <div
+                className="bg-white rounded-lg border overflow-hidden"
+                style={{ borderColor: UI.border }}
+              >
+                <div
+                  className="px-4 py-3 border-b"
+                  style={{ borderColor: UI.border }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="flex items-center gap-2 font-semibold text-slate-800">
+                      <FaBoxOpen className="text-[#0077B6]" />
+                      Productos
+                    </h3>
+                    {!productsLoading && !productsError && (
+                      <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-semibold text-[#0077B6]">
+                        {products.length}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Productos registrados en este negocio
+                  </p>
+                </div>
+
+                <div className="max-h-80 space-y-3 overflow-y-auto p-3 overscroll-contain">
+                  {productsLoading ? (
+                    Array.from({ length: 2 }).map((_, index) => (
+                      <ProductSkeleton key={index} />
+                    ))
+                  ) : productsError ? (
+                    <div className="rounded-lg bg-red-50 p-4 text-center text-sm text-red-700">
+                      {productsError}
+                    </div>
+                  ) : products.length === 0 ? (
+                    <div className="rounded-lg bg-slate-50 p-5 text-center">
+                      <FaBoxOpen className="mx-auto mb-2 text-2xl text-slate-300" />
+                      <p className="text-sm font-medium text-slate-600">
+                        Este negocio todavía no tiene productos.
+                      </p>
+                    </div>
+                  ) : (
+                    products.map((product) => (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        media={
+                          productMedia?.[product.id] ||
+                          productMedia?.[String(product.id)] ||
+                          []
+                        }
+                      />
+                    ))
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductCard({ product, media = [] }) {
+  const imageUrl = Array.isArray(media)
+    ? media.find((item) => item?.is_primary)?.url || media[0]?.url
+    : null;
+  const status = String(product?.status || '').toLowerCase();
+  const isActive = status === 'active';
+  const price = Number(product?.price);
+  const tinkuPrice = Number(product?.tinku_price);
+  const stock = Number(product?.stock);
+
+  return (
+    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="flex min-h-28">
+        <div className="h-auto w-28 shrink-0 bg-slate-100">
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={product?.name || 'Producto'}
+              className="h-full w-full object-cover"
+              onError={(event) => {
+                event.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : (
+            <div className="flex h-full min-h-28 items-center justify-center text-2xl text-slate-300">
+              <FaBoxOpen />
+            </div>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 p-3">
+          <div className="flex items-start justify-between gap-2">
+            <h4 className="line-clamp-2 text-sm font-bold text-slate-900">
+              {product?.name || 'Producto sin nombre'}
+            </h4>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
+              {isActive ? 'Activo' : 'Inactivo'}
+            </span>
+          </div>
+
+          {product?.description && (
+            <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+              {product.description}
+            </p>
+          )}
+
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            {Number.isFinite(price) && price > 0 && (
+              <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                <FaTag className="text-[#0077B6]" /> Bs {price.toFixed(2)}
+              </span>
+            )}
+            {Number.isFinite(tinkuPrice) && tinkuPrice > 0 && (
+              <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                <FaCoins /> {tinkuPrice} Tinkus
+              </span>
+            )}
+            <span className="text-slate-500">
+              Stock: {Number.isFinite(stock) ? stock : 'No registrado'}
+            </span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="flex min-h-28 animate-pulse overflow-hidden rounded-lg border border-slate-200">
+      <div className="w-28 shrink-0 bg-slate-200" />
+      <div className="flex-1 space-y-2 p-3">
+        <div className="h-4 w-3/4 rounded bg-slate-200" />
+        <div className="h-3 w-full rounded bg-slate-100" />
+        <div className="h-3 w-1/2 rounded bg-slate-100" />
       </div>
     </div>
   );

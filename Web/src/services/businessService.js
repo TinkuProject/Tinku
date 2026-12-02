@@ -135,6 +135,22 @@ async function getById(id, options = {}) {
 }
 
 /**
+ * Obtiene el detalle enriquecido de un negocio, incluidos sus productos y
+ * los archivos multimedia asociados.
+ *
+ * GET /businesses/:id/detail
+ */
+async function getDetail(id, options = {}) {
+  if (!id) {
+    throw new Error("El ID del negocio es requerido");
+  }
+
+  return request(`/businesses/${id}/detail`, {
+    signal: options.signal,
+  });
+}
+
+/**
  * Obtiene negocios por categoría.
  *
  * GET /businesses/category/:categoryId
@@ -394,6 +410,7 @@ const BusinessService = {
   getAll: list,
   get: getById,
   getById,
+  getDetail,
   getByIds,
   getByCategory,
   getMine,
@@ -418,6 +435,7 @@ export {
   BusinessService,
   list,
   getById,
+  getDetail,
   getByIds,
   getByCategory,
   getMine,
