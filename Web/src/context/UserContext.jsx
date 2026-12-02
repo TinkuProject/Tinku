@@ -515,8 +515,28 @@ export const UserProvider = ({ children }) => {
    * UPDATE USER
    * =========================
    */
-  const updateUser = useCallback(async () => {
+  const updateUser = useCallback(async (updates) => {
     try {
+      if (updates && typeof updates === 'object') {
+        const updateResponse = await apiFetch('/users/me', {
+          method: 'PUT',
+          body: JSON.stringify(updates),
+        });
+
+        if (!updateResponse.ok) {
+          const errorData = await updateResponse.json().catch(() => ({}));
+          return {
+            success: false,
+            message:
+              errorData?.message ||
+              errorData?.error ||
+              'No se pudo actualizar el perfil',
+            status: updateResponse.status,
+            details: errorData,
+          };
+        }
+      }
+
       const response = await apiFetch(
         '/auth/me',
         {

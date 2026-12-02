@@ -188,6 +188,7 @@ function statusFromMessage(message?: string): number | undefined {
     "Organizer balance is insufficient for refund": 409,
     "Gateway payments must be processed by Stripe": 403,
     "Email changes require verification": 409,
+    "Invalid profile image type": 400,
     "Marketplace order is not ready for pickup": 409,
     "Marketplace pickup expired": 409,
     "Idempotency key reused with different data": 409,

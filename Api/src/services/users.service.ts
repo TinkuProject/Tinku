@@ -71,41 +71,49 @@ export class UsersService {
       throw new Error("User not found");
     }
 
-    // 1. eliminar foto anterior (si existe)
-    const current = await this.mediaService.getPrimaryByEntity(userId, "user");
-
-    if (current) {
-      // eliminar archivo físico
-      await StorageService.deleteFile(
-        StorageService.extractFilePath(current.url)
-      );
-
-      // eliminar registro en DB
-      await this.mediaService.delete(current.id);
+    const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowedMimeTypes.has(file.mimeType)) {
+      throw new Error("Invalid profile image type");
     }
 
-    // 2. generar path
+    // Conservamos la foto anterior hasta que la nueva esté subida y registrada.
+    const current = await this.mediaService.getPrimaryByEntity(userId, "user");
     const filePath = StorageService.generateFilePath(
       "user",
       userId,
       file.originalName
     );
 
-    // 3. subir archivo
     const url = await StorageService.uploadFile({
       filePath,
       buffer: file.buffer,
       contentType: file.mimeType,
     });
 
-    // 4. registrar media nueva
-    await this.mediaService.create({
-      entity_id: userId,
-      entity_type: "user",
-      url,
-      type: "image",
-      is_primary: true,
-    });
+    try {
+      if (current) {
+        await this.mediaService.update(current.id, { url, type: "image", is_primary: true });
+      } else {
+        await this.mediaService.create({
+          entity_id: userId,
+          entity_type: "user",
+          url,
+          type: "image",
+          is_primary: true,
+        });
+      }
+    } catch (error) {
+      await StorageService.deleteFile(filePath).catch(() => undefined);
+      throw error;
+    }
+
+    if (current) {
+      await StorageService.deleteFile(
+        StorageService.extractFilePath(current.url)
+      ).catch((error) => {
+        console.warn("Could not remove previous profile image:", error);
+      });
+    }
 
     return url;
   }
