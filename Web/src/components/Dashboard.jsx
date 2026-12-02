@@ -1,728 +1,157 @@
-// src/components/Dashboard.jsx
 'use client';
 
-import { useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { useUser } from '../context/UserContext';
-
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import {
-  FaUsers,
-  FaStore,
-  FaCalendarAlt,
-  FaMapMarkerAlt,
-  FaExclamationCircle,
-  FaUserShield,
-  FaListAlt,
-  FaBolt,
-  FaBus,
-  FaCreditCard,
-  FaMoneyBillWave,
-  FaCheckCircle,
-  FaTimesCircle,
-  FaHourglassHalf,
-  FaCoins,
-  FaChartLine,
-  FaCrown,
-  FaBoxOpen,
+  FaBolt, FaBoxOpen, FaBus, FaCalendarAlt, FaCheckCircle, FaClock,
+  FaCoins, FaExclamationTriangle, FaListAlt, FaMapMarkerAlt,
+  FaMoneyBillWave, FaRedo, FaStore, FaTimesCircle, FaUserShield,
+  FaUsers, FaWarehouse,
 } from 'react-icons/fa';
-
 import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Legend,
+  Bar, BarChart, CartesianGrid, Legend, Line, LineChart,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
+import { useUser } from '@/context/UserContext';
 
-import useBusiness from '@/hooks/useBusiness';
-import useEvents from '@/hooks/useEvents';
-import useUsers from '@/hooks/useUsers';
-import useSubscriptionPlans from '@/hooks/useSubscriptionPlans';
-import useTransportLines from '@/hooks/useTransportLines';
-import useTouristPlace from '@/hooks/useTouristPlace';
-import useCategories from '@/hooks/useCategories';
-import useChargingPoints from '@/hooks/useChargingPoints';
-import usePaymentRequests from '@/hooks/usePaymentRequests';
-import useCoinPackages from '@/hooks/useCoinPackages';
-
-const COLORS = ['#0ea5e9', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6'];
-
-const toNumber = (v) => {
-  const n = Number(v ?? 0);
-  return Number.isFinite(n) ? n : 0;
-};
-
-const lower = (v) => String(v ?? '').trim().toLowerCase();
-
-const isActiveStatus = (raw) =>
-  ['1', 'active', 'activo', 'true', 'si', 'yes'].includes(lower(raw));
-
-const isStatus = (item, status) => lower(item?.status) === status;
-
-const getNested = (obj, paths = []) => {
-  for (const path of paths) {
-    const value = path.split('.').reduce((acc, key) => acc?.[key], obj);
-    if (value !== undefined && value !== null && value !== '') return value;
-  }
-
-  return undefined;
-};
-
-const getPaymentTargetId = (p) =>
-  Number(
-    getNested(p, [
-      'targetId',
-      'target_id',
-      'package_id',
-      'coin_package_id',
-      'subscription_plan_id',
-      'plan_id',
-      'payment.target_id',
-    ])
-  );
-
-const getPaymentType = (p) =>
-  lower(
-    getNested(p, [
-      'type',
-      'request_type',
-      'payment_type',
-      'payment.type',
-    ])
-  );
-
-const getPaymentAmount = (p, coinPackages = [], plans = []) => {
-  const direct = toNumber(
-    getNested(p, [
-      'cash_amount',
-      'cashAmount',
-      'amount',
-      'price',
-      'total',
-      'total_amount',
-      'bs_amount',
-      'bob_amount',
-      'payment.amount',
-      'payment.price',
-      'payment.total',
-      'payment.total_amount',
-      'payment.cash_amount',
-      'package.price',
-      'package.cash_amount',
-      'coin_package.cash_amount',
-      'coinPackage.cash_amount',
-      'subscription.price',
-      'subscription_plan.price',
-      'plan.price',
-    ])
-  );
-
-  if (direct > 0) return direct;
-
-  const type = getPaymentType(p);
-  const targetId = getPaymentTargetId(p);
-
-  if (type.includes('coin') || type.includes('package')) {
-    const pkg = coinPackages.find((x) => Number(x.id) === targetId);
-    return toNumber(pkg?.cash_amount ?? pkg?.price ?? pkg?.amount);
-  }
-
-  if (type.includes('subscription') || type.includes('partner')) {
-    const plan = plans.find((x) => Number(x.id) === targetId);
-    return toNumber(plan?.price ?? plan?.amount);
-  }
-
-  return 0;
-};
-
-const getPaymentTinkus = (p, coinPackages = [], plans = []) => {
-  const direct = toNumber(
-    getNested(p, [
-      'tinkus_amount',
-      'tinkusAmount',
-      'included_tinku',
-      'coins',
-      'tinkus',
-      'payment.tinkus_amount',
-      'payment.included_tinku',
-      'package.tinkus_amount',
-      'coin_package.tinkus_amount',
-      'coinPackage.tinkus_amount',
-      'subscription.included_tinku',
-      'subscription_plan.included_tinku',
-      'plan.included_tinku',
-    ])
-  );
-
-  if (direct > 0) return direct;
-
-  const type = getPaymentType(p);
-  const targetId = getPaymentTargetId(p);
-
-  if (type.includes('coin') || type.includes('package')) {
-    const pkg = coinPackages.find((x) => Number(x.id) === targetId);
-    return toNumber(pkg?.tinkus_amount);
-  }
-
-  if (type.includes('subscription') || type.includes('partner')) {
-    const plan = plans.find((x) => Number(x.id) === targetId);
-    return toNumber(plan?.included_tinku);
-  }
-
-  return 0;
-};
+const roleLabels = { user: 'Usuario', partner: 'Socio', admin: 'Administrador', master: 'Master' };
+const numberFormat = new Intl.NumberFormat('es-BO');
+const moneyFormat = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function Dashboard() {
-  const { user, loading } = useUser();
+  const { user, loading: sessionLoading, apiFetch } = useUser();
   const router = useRouter();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const { users = [], loading: loadingUsers } = useUsers?.() || {};
-  const { businesses = [], loading: loadingBusinesses } = useBusiness({ autoLoad: true });
-  const { filteredRows: events = [], loading: loadingEvents } = useEvents({ autoLoad: true });
-  const { plans = [], loadingList: loadingPlans } = useSubscriptionPlans();
-  const { coinPackages = [], loadingList: loadingCoinPackages } = useCoinPackages();
-  const { rawRows: paymentRequests = [], loading: loadingPayments } = usePaymentRequests();
-  const { allRows: transportLines = [], loading: loadingTransport } = useTransportLines();
-  const { places = [], loading: loadingPlaces } = useTouristPlace({ autoLoad: true });
-  const { categories = [], loadingList: loadingCategories } = useCategories();
-
-  const {
-    rows: chargingPoints = [],
-    loading: loadingChargingPoints,
-  } = useChargingPoints({ autoLoad: true });
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await apiFetch('/home-dashboard', { method: 'GET' });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body?.message || body?.error || 'No se pudo cargar el dashboard.');
+      setData(body);
+    } catch (requestError) {
+      setError(requestError?.message || 'No se pudo conectar con el servidor.');
+    } finally {
+      setLoading(false);
+    }
+  }, [apiFetch]);
 
   useEffect(() => {
-    if (!loading && !user) router.push('/');
-  }, [user, loading, router]);
+    if (!sessionLoading && !user) {
+      router.replace('/login');
+      return;
+    }
+    if (user) loadDashboard();
+  }, [user, sessionLoading, router, loadDashboard]);
 
-  const stats = useMemo(() => {
-    const totalUsers = users.length;
+  const profile = user?.profile || user;
+  const displayName = profile?.username || [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || profile?.email || user?.email || 'Usuario';
+  const role = user?.role || profile?.role;
 
-    const partners = users.filter((u) =>
-      ['partner', 'socio'].includes(lower(u?.user_type ?? u?.role ?? u?.rol))
-    ).length;
+  if (sessionLoading || (!data && loading)) return <DashboardState text="Cargando indicadores del sistema…" />;
+  if (error && !data) return <DashboardState error={error} onRetry={loadDashboard} />;
 
-    const totalBusinesses = businesses.length;
-    const activeBusinesses = businesses.filter((b) => isStatus(b, 'active')).length;
-    const pendingBusinesses = businesses.filter((b) => isStatus(b, 'pending')).length;
+  if (data?.mode === 'partner') {
+    return <div className="p-4 md:p-8 space-y-6">
+      <DashboardHeader name={displayName} role={role} loading={loading} onReload={loadDashboard} />
+      {error && <InlineError message={error} />}
+      <PartnerDashboard data={data} />
+    </div>;
+  }
 
-    const totalEvents = events.length;
-    const activeEvents = events.filter((e) => isStatus(e, 'active')).length;
-    const pendingEvents = events.filter((e) => isStatus(e, 'pending')).length;
+  const dashboard = data?.admin;
+  if (!dashboard) return <DashboardState error="La API no devolvió un resumen administrativo válido." onRetry={loadDashboard} />;
 
-    const activePlans = plans.filter((p) => isActiveStatus(p?.status)).length;
-    const activeCoinPackages = coinPackages.filter((p) => isActiveStatus(p?.status)).length;
+  return <div className="p-4 md:p-8 space-y-6">
+    <DashboardHeader name={displayName} role={role} loading={loading} onReload={loadDashboard} generatedAt={dashboard.generated_at} />
+    {error && <InlineError message={error} />}
 
-    const totalTransportLines = transportLines.length;
-    const activeTransportLines = transportLines.filter((l) =>
-      isActiveStatus(l?.status ?? l?.estado ?? l?.is_active ?? l?.active)
-    ).length;
+    <Section title="Resumen general" subtitle="Estado actual de las principales áreas de Tinku.">
+      <CardGrid>
+        <Metric label="Usuarios totales" value={dashboard.general.users} icon={<FaUsers />} tone="sky" />
+        <Metric label="Socios" value={dashboard.general.partners} icon={<FaUserShield />} tone="violet" />
+        <Metric label="Negocios activos" value={dashboard.general.active_businesses} icon={<FaStore />} tone="emerald" />
+        <Metric label="Eventos activos" value={dashboard.general.active_events} icon={<FaCalendarAlt />} tone="amber" />
+        <Metric label="Líneas activas" value={dashboard.general.active_transport_lines} icon={<FaBus />} tone="lime" />
+        <Metric label="Lugares activos" value={dashboard.general.active_places} icon={<FaMapMarkerAlt />} tone="rose" />
+        <Metric label="Categorías" value={dashboard.general.categories} icon={<FaListAlt />} tone="indigo" />
+        <Metric label="Puntos de recarga" value={dashboard.general.active_charging_points} icon={<FaBolt />} tone="yellow" />
+      </CardGrid>
+    </Section>
 
-    const totalPlaces = places.length;
-    const activePlaces = places.filter((p) =>
-      isActiveStatus(p?.status ?? p?.estado ?? p?.is_active ?? p?.active)
-    ).length;
+    <Section title={`Tareas pendientes (${numberFormat.format(dashboard.pending.total)})`} subtitle="Elementos que requieren revisión o atención administrativa." alert={dashboard.pending.total > 0}>
+      <CardGrid>
+        <Metric label="Negocios" value={dashboard.pending.businesses} icon={<FaStore />} tone="amber" />
+        <Metric label="Eventos" value={dashboard.pending.events} icon={<FaCalendarAlt />} tone="amber" />
+        <Metric label="Almacenes" value={dashboard.pending.warehouses} icon={<FaWarehouse />} tone="amber" />
+        <Metric label="Reclamaciones" value={dashboard.pending.claims} icon={<FaExclamationTriangle />} tone="orange" />
+        <Metric label="Pagos" value={dashboard.pending.payments} icon={<FaMoneyBillWave />} tone="rose" />
+        <Metric label="Actualizaciones" value={dashboard.pending.updates} icon={<FaClock />} tone="sky" />
+      </CardGrid>
+      {dashboard.pending.payments > 0 && <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">El pago pendiente más antiguo lleva {dashboard.pending.oldest_payment_days} día(s) esperando revisión.</p>}
+    </Section>
 
-    const placesWithoutCoords = places.filter((p) => {
-      const hasLatLng =
-        (p.lat != null && p.lng != null) ||
-        (p.latitude != null && p.longitude != null) ||
-        (p.location?.latitude != null && p.location?.longitude != null);
+    <Section title="Economía Tinku" subtitle="Valores calculados en la API a partir de pagos y transacciones registrados.">
+      <CardGrid>
+        <Metric label="Ingresos aprobados" value={`Bs ${moneyFormat.format(dashboard.economy.revenue_bob)}`} icon={<FaMoneyBillWave />} tone="emerald" />
+        <Metric label="Ingresos últimos 30 días" value={`Bs ${moneyFormat.format(dashboard.economy.revenue_last_30_days)}`} icon={<FaCheckCircle />} tone="sky" />
+        <Metric label="Tinkus vendidos" value={dashboard.economy.tinkus_sold} icon={<FaCoins />} tone="amber" />
+        <Metric label="Valor ponderado por Tinku" value={`Bs ${moneyFormat.format(dashboard.economy.weighted_bob_per_tinku)}`} icon={<FaBolt />} tone="violet" />
+      </CardGrid>
+      <RevenueComparison economy={dashboard.economy} />
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <SmallMetric label="Pagos aprobados" value={dashboard.economy.approved_payments} icon={<FaCheckCircle />} />
+        <SmallMetric label="Pagos pendientes" value={dashboard.economy.pending_payments} icon={<FaClock />} />
+        <SmallMetric label="Pagos rechazados" value={dashboard.economy.rejected_payments} icon={<FaTimesCircle />} />
+        <SmallMetric label="Paquetes activos" value={dashboard.economy.active_packages} icon={<FaBoxOpen />} />
+        <SmallMetric label="Planes activos" value={dashboard.economy.active_plans} icon={<FaUserShield />} />
+      </div>
+    </Section>
 
-      const hasGeoJSON =
-        p.location?.type === 'Point' &&
-        Array.isArray(p.location?.coordinates) &&
-        p.location.coordinates.length === 2;
+    <Section title="Actividad de los últimos 7 días" subtitle="Altas diarias e ingresos aprobados por fecha.">
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Chart title="Nuevos registros"><ResponsiveContainer width="100%" height={280}><LineChart data={dashboard.trend}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" tickFormatter={shortDate} /><YAxis allowDecimals={false} /><Tooltip labelFormatter={longDate} /><Legend /><Line type="monotone" dataKey="users" name="Usuarios" stroke="#0284c7" strokeWidth={2} /><Line type="monotone" dataKey="businesses" name="Negocios" stroke="#059669" strokeWidth={2} /><Line type="monotone" dataKey="events" name="Eventos" stroke="#d97706" strokeWidth={2} /></LineChart></ResponsiveContainer></Chart>
+        <Chart title="Ingresos aprobados (BOB)"><ResponsiveContainer width="100%" height={280}><BarChart data={dashboard.trend}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" tickFormatter={shortDate} /><YAxis /><Tooltip labelFormatter={longDate} formatter={(value) => [`Bs ${moneyFormat.format(value)}`, 'Ingresos']} /><Bar dataKey="revenue_bob" name="Ingresos" fill="#0ea5e9" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></Chart>
+      </div>
+    </Section>
 
-      return !hasLatLng && !hasGeoJSON;
-    }).length;
-
-    const totalCategories = categories.length;
-
-    const eventCategories = categories.filter(
-      (c) => lower(c.type || c.entity_type) === 'event'
-    ).length;
-
-    const businessCategories = categories.filter(
-      (c) => lower(c.type || c.entity_type) === 'business'
-    ).length;
-
-    const totalChargingPoints = chargingPoints.length;
-
-    const activeChargingPoints = chargingPoints.filter((cp) =>
-      isActiveStatus(cp?.status ?? cp?.estado ?? cp?.is_active ?? cp?.active)
-    ).length;
-
-    const loadingAny =
-      loadingUsers ||
-      loadingBusinesses ||
-      loadingEvents ||
-      loadingPlans ||
-      loadingCoinPackages ||
-      loadingPayments ||
-      loadingTransport ||
-      loadingPlaces ||
-      loadingCategories ||
-      loadingChargingPoints;
-
-    return {
-      loadingAny,
-      totalUsers,
-      partners,
-      totalBusinesses,
-      activeBusinesses,
-      pendingBusinesses,
-      totalEvents,
-      activeEvents,
-      pendingEvents,
-      activePlans,
-      activeCoinPackages,
-      totalTransportLines,
-      activeTransportLines,
-      totalPlaces,
-      activePlaces,
-      placesWithoutCoords,
-      totalCategories,
-      eventCategories,
-      businessCategories,
-      totalChargingPoints,
-      activeChargingPoints,
-    };
-  }, [
-    users,
-    businesses,
-    events,
-    plans,
-    coinPackages,
-    transportLines,
-    places,
-    categories,
-    chargingPoints,
-    loadingUsers,
-    loadingBusinesses,
-    loadingEvents,
-    loadingPlans,
-    loadingCoinPackages,
-    loadingPayments,
-    loadingTransport,
-    loadingPlaces,
-    loadingCategories,
-    loadingChargingPoints,
-  ]);
-
-  const economy = useMemo(() => {
-    const approved = paymentRequests.filter((p) => lower(p?.status) === 'approved');
-    const pending = paymentRequests.filter((p) => lower(p?.status) === 'pending');
-    const rejected = paymentRequests.filter((p) => lower(p?.status) === 'rejected');
-
-    const totalRevenue = approved.reduce(
-      (acc, p) => acc + getPaymentAmount(p, coinPackages, plans),
-      0
-    );
-
-    const tinkusSold = approved.reduce(
-      (acc, p) => acc + getPaymentTinkus(p, coinPackages, plans),
-      0
-    );
-
-    const activePackages = coinPackages.filter((p) => lower(p?.status) === 'active');
-    const activePlans = plans.filter((p) => lower(p?.status) === 'active');
-
-    const offeredTinkusPackages = activePackages.reduce(
-      (acc, p) => acc + toNumber(p?.tinkus_amount),
-      0
-    );
-
-    const offeredTinkusPlans = activePlans.reduce(
-      (acc, p) => acc + toNumber(p?.included_tinku),
-      0
-    );
-
-    const offeredTinkus = offeredTinkusPackages + offeredTinkusPlans;
-
-    const packageValueRows = activePackages.map((p) => {
-      const cash = toNumber(p?.cash_amount ?? p?.price ?? p?.amount);
-      const tinkus = toNumber(p?.tinkus_amount);
-      const ratio = cash > 0 ? tinkus / cash : 0;
-      const bobPerTinku = tinkus > 0 ? cash / tinkus : 0;
-
-      return {
-        id: p.id,
-        name: p.name || `Pack ${p.id}`,
-        cash,
-        tinkus,
-        ratio,
-        bobPerTinku,
-      };
-    });
-
-    const planValueRows = activePlans.map((p) => {
-      const cash = toNumber(p?.price ?? p?.amount);
-      const tinkus = toNumber(p?.included_tinku);
-      const duration = toNumber(p?.duration_months);
-      const monthly = duration > 0 ? cash / duration : cash;
-      const ratio = cash > 0 ? tinkus / cash : 0;
-      const bobPerTinku = tinkus > 0 ? cash / tinkus : 0;
-
-      return {
-        id: p.id,
-        name: p.name || `Plan ${p.id}`,
-        cash,
-        tinkus,
-        duration,
-        monthly,
-        ratio,
-        bobPerTinku,
-      };
-    });
-
-    const allValueRows = [...packageValueRows, ...planValueRows];
-
-    const bestPackage = packageValueRows
-      .slice()
-      .sort((a, b) => b.ratio - a.ratio)[0];
-
-    const bestPlan = planValueRows
-      .slice()
-      .sort((a, b) => b.ratio - a.ratio)[0];
-
-    const avgTinkuValue =
-      allValueRows.length > 0
-        ? allValueRows.reduce((acc, p) => acc + p.bobPerTinku, 0) / allValueRows.length
-        : 0;
-
-    const paymentStatusData = [
-      { name: 'Aprobados', value: approved.length },
-      { name: 'Pendientes', value: pending.length },
-      { name: 'Rechazados', value: rejected.length },
-    ];
-
-    const coinPackageChartData = packageValueRows.map((p) => ({
-      name: p.name,
-      Tinkus: p.tinkus,
-      Bs: p.cash,
-    }));
-
-    const subscriptionChartData = planValueRows.map((p) => ({
-      name: p.name,
-      Tinkus: p.tinkus,
-      Bs: p.cash,
-      Mensual: Number(p.monthly.toFixed(2)),
-    }));
-
-    return {
-      approvedPayments: approved.length,
-      pendingPayments: pending.length,
-      rejectedPayments: rejected.length,
-      totalRevenue,
-      tinkusSold,
-      offeredTinkus,
-      offeredTinkusPackages,
-      offeredTinkusPlans,
-      activePackages: activePackages.length,
-      activePlans: activePlans.length,
-      bestPackage,
-      bestPlan,
-      avgTinkuValue,
-      paymentStatusData,
-      coinPackageChartData,
-      subscriptionChartData,
-      packageValueRows,
-      planValueRows,
-    };
-  }, [paymentRequests, coinPackages, plans]);
-
-  if (loading || !user) return null;
-
-  return (
-    <div className="p-6 md:p-10 space-y-8">
-      <header>
-        <h1 className="text-3xl font-bold text-sky-700">Dashboard Tinku</h1>
-
-        <p className="mt-2 text-base md:text-lg text-gray-800">
-          Bienvenido, <b>{user.username || user.email}</b>
-        </p>
-
-        <p className="text-sm text-gray-600">
-          Rol:{' '}
-          <span className="font-semibold">
-            {user.user_type || user.role || 'No definido'}
-          </span>
-        </p>
-      </header>
-
-      <section className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-        <HeaderSection title="Resumen general" loading={stats.loadingAny} />
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Usuarios totales" value={stats.totalUsers} icon={<FaUsers />} color="text-sky-600" />
-          <StatCard label="Socios" value={stats.partners} icon={<FaUserShield />} color="text-purple-600" />
-          <StatCard label="Negocios activos" value={stats.activeBusinesses} icon={<FaStore />} color="text-emerald-600" />
-          <StatCard label="Eventos activos" value={stats.activeEvents} icon={<FaCalendarAlt />} color="text-amber-500" />
-        </div>
-
-        <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard label="Líneas activas" value={stats.activeTransportLines} icon={<FaBus />} color="text-lime-600" />
-          <StatCard label="Lugares activos" value={stats.activePlaces} icon={<FaMapMarkerAlt />} color="text-rose-600" />
-          <StatCard label="Categorías totales" value={stats.totalCategories} icon={<FaListAlt />} color="text-indigo-600" />
-          <StatCard label="Puntos de recarga activos" value={stats.activeChargingPoints} icon={<FaBolt />} color="text-yellow-500" />
-        </div>
-      </section>
-
-      <section className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-        <HeaderSection
-          title="Economía Tinku"
-          subtitle="Estado financiero, paquetes, suscripciones y movimiento de pagos."
-          loading={loadingPayments || loadingCoinPackages || loadingPlans}
-        />
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
-
-          <StatCard
-            label="Tinkus vendidos"
-            value={economy.tinkusSold}
-            icon={<FaCoins />}
-            color="text-yellow-500"
-          />
-
-          <StatCard
-            label="Tinkus ofertados"
-            value={economy.offeredTinkus}
-            icon={<FaBolt />}
-            color="text-sky-600"
-          />
-
-          <StatCard
-            label="Valor promedio Tinku"
-            value={`${economy.avgTinkuValue.toFixed(2)} Bs`}
-            icon={<FaChartLine />}
-            color="text-purple-600"
-          />
-        </div>
-
-        <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <SmallStat label="Pagos aprobados" value={economy.approvedPayments} icon={<FaCheckCircle />} />
-          <SmallStat label="Pagos pendientes" value={economy.pendingPayments} icon={<FaHourglassHalf />} />
-          <SmallStat label="Pagos rechazados" value={economy.rejectedPayments} icon={<FaTimesCircle />} />
-          <SmallStat label="Paquetes activos" value={economy.activePackages} icon={<FaBoxOpen />} />
-        </div>
-
-        <div className="mt-6 grid lg:grid-cols-2 gap-6">
-          <ChartCard title="Estado de pagos">
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart>
-                <Pie
-                  data={economy.paymentStatusData}
-                  dataKey="value"
-                  nameKey="name"
-                  outerRadius={90}
-                  label
-                >
-                  {economy.paymentStatusData.map((_, index) => (
-                    <Cell key={index} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
-          <ChartCard title="Paquetes de monedas: Bs vs Tinkus">
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={economy.coinPackageChartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="Bs" fill="#0ea5e9" />
-                <Bar dataKey="Tinkus" fill="#f59e0b" />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartCard>
-        </div>
-
-        <div className="mt-6 grid lg:grid-cols-2 gap-6">
-          <ChartCard title="Suscripciones: precio, tinkus y valor mensual">
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={economy.subscriptionChartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="Bs" fill="#22c55e" />
-                <Bar dataKey="Tinkus" fill="#f59e0b" />
-                <Bar dataKey="Mensual" fill="#8b5cf6" />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
-          <div className="grid gap-4">
-            <HighlightCard
-              title="Mejor paquete"
-              value={economy.bestPackage?.name || '—'}
-              detail={
-                economy.bestPackage
-                  ? `${economy.bestPackage.ratio.toFixed(2)} tinkus por Bs.`
-                  : 'Sin paquetes activos'
-              }
-              icon={<FaCrown />}
-            />
-
-            <HighlightCard
-              title="Mejor suscripción"
-              value={economy.bestPlan?.name || '—'}
-              detail={
-                economy.bestPlan
-                  ? `${economy.bestPlan.ratio.toFixed(2)} tinkus por Bs.`
-                  : 'Sin planes activos'
-              }
-              icon={<FaCreditCard />}
-            />
-
-            <HighlightCard
-              title="Oferta disponible"
-              value={`${economy.offeredTinkusPackages} + ${economy.offeredTinkusPlans}`}
-              detail="Tinkus en paquetes + tinkus en planes"
-              icon={<FaBolt />}
-            />
-          </div>
-        </div>
-      </section>
-
-
-    </div>
-  );
+    <Section title="Calidad de datos" subtitle="Registros que conviene completar o corregir.">
+      <div className="grid gap-4 md:grid-cols-3">
+        <QualityAlert label="Lugares activos sin imágenes" value={dashboard.quality.places_without_images} />
+        <QualityAlert label="Negocios sin contacto" value={dashboard.quality.businesses_without_contact} />
+        <QualityAlert label="Eventos vencidos aún activos" value={dashboard.quality.expired_active_events} />
+      </div>
+    </Section>
+  </div>;
 }
 
-function HeaderSection({ title, subtitle, loading }) {
-  return (
-    <div className="flex items-center justify-between mb-4 gap-4">
-      <div>
-        <h2 className="text-lg md:text-xl font-semibold text-gray-800">
-          {title}
-        </h2>
-
-        {subtitle && (
-          <p className="text-sm text-slate-500 mt-1">{subtitle}</p>
-        )}
-      </div>
-
-      {loading && (
-        <span className="text-xs text-gray-500 flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          Actualizando datos…
-        </span>
-      )}
-    </div>
-  );
+function DashboardHeader({ name, role, loading, onReload, generatedAt }) {
+  return <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><h1 className="text-3xl font-bold text-sky-700">Dashboard Tinku</h1><p className="mt-2 text-lg text-slate-800">Bienvenido, <strong>{name}</strong></p><p className="text-sm text-slate-500">Rol: {roleLabels[role] || 'No definido'}</p>{generatedAt && <p className="mt-1 text-xs text-slate-400">Actualizado: {new Date(generatedAt).toLocaleString('es-BO')}</p>}</div><button type="button" onClick={onReload} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"><FaRedo className={loading ? 'animate-spin' : ''} /> {loading ? 'Actualizando…' : 'Recargar'}</button></header>;
 }
 
-function StatCard({ label, value, icon, color }) {
-  return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-100 bg-slate-50">
-      <div className={`w-10 h-10 flex items-center justify-center rounded-full bg-white shadow-sm ${color}`}>
-        <span className="text-lg">{icon}</span>
-      </div>
-
-      <div>
-        <p className="text-xs text-gray-500">{label}</p>
-        <p className="text-2xl font-bold text-gray-900">{value ?? 0}</p>
-      </div>
-    </div>
-  );
+function PartnerDashboard({ data }) {
+  return <div className="grid gap-6 xl:grid-cols-2"><Section title="Ventas y publicaciones"><CardGrid compact><Metric label="Ventas totales" value={data.partner?.total_sales} icon={<FaMoneyBillWave />} tone="sky" /><Metric label="Ventas activas" value={data.partner?.active_sales} icon={<FaClock />} tone="amber" /><Metric label="Ventas entregadas" value={data.partner?.delivered_sales} icon={<FaCheckCircle />} tone="emerald" /><Metric label="Publicaciones activas" value={data.partner?.active_publications} icon={<FaBoxOpen />} tone="violet" /></CardGrid></Section><Section title="Almacenes y tareas"><CardGrid compact><Metric label="Almacenes" value={data.warehouse?.owned} icon={<FaWarehouse />} tone="sky" /><Metric label="Recepciones pendientes" value={data.warehouse?.pending_receptions} icon={<FaClock />} tone="amber" /><Metric label="Envíos entrantes" value={data.warehouse?.incoming_shipments} icon={<FaBus />} tone="violet" /><Metric label="Tareas pendientes" value={data.partner?.pending_tasks} icon={<FaExclamationTriangle />} tone="rose" /></CardGrid></Section></div>;
 }
 
-function SmallStat({ label, value, icon }) {
-  return (
-    <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
-      <div className="w-9 h-9 flex items-center justify-center rounded-full bg-white shadow text-sky-600">
-        {icon}
-      </div>
-
-      <div>
-        <p className="text-xs text-slate-500">{label}</p>
-        <p className="text-lg font-semibold text-slate-900">{value ?? 0}</p>
-      </div>
-    </div>
-  );
+function RevenueComparison({ economy }) {
+  const current = Number(economy.revenue_last_30_days || 0);
+  const previous = Number(economy.revenue_previous_30_days || 0);
+  const change = previous > 0 ? ((current - previous) / previous) * 100 : null;
+  return <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">Periodo anterior: <strong>Bs {moneyFormat.format(previous)}</strong>. {change === null ? 'Aún no hay una base anterior para comparar.' : <span className={change >= 0 ? 'text-emerald-700' : 'text-red-700'}>{change >= 0 ? '+' : ''}{change.toFixed(1)}% frente a los 30 días anteriores.</span>}</div>;
 }
 
-function ChartCard({ title, children }) {
-  return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-      <h3 className="text-sm font-semibold text-slate-700 mb-3">
-        {title}
-      </h3>
-
-      {children}
-    </div>
-  );
-}
-
-function HighlightCard({ title, value, detail, icon }) {
-  return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center gap-3">
-      <div className="w-11 h-11 rounded-full bg-white shadow flex items-center justify-center text-yellow-500 text-xl">
-        {icon}
-      </div>
-
-      <div>
-        <p className="text-xs text-slate-500">{title}</p>
-        <p className="text-lg font-bold text-slate-900">{value}</p>
-        <p className="text-xs text-slate-500">{detail}</p>
-      </div>
-    </div>
-  );
-}
-
-function MiniTable({ title, rows = [] }) {
-  return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-      <h3 className="text-sm font-semibold text-slate-700 mb-3">
-        {title}
-      </h3>
-
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
-          <tbody>
-            {rows.length ? (
-              rows.map((row, i) => (
-                <tr key={i} className="border-t border-slate-200">
-                  <td className="py-2 font-semibold text-slate-800">
-                    {row.name}
-                  </td>
-                  <td className="py-2 text-slate-600">{row.c1}</td>
-                  <td className="py-2 text-slate-600">{row.c2}</td>
-                  <td className="py-2 text-slate-600">{row.c3}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td className="py-4 text-center text-slate-500">
-                  Sin datos disponibles
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function Pill({ label }) {
-  return (
-    <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-medium">
-      {label}
-    </span>
-  );
-}
+function Section({ title, subtitle, children, alert = false }) { return <section className={`rounded-xl border bg-white p-5 shadow-sm ${alert ? 'border-amber-200' : 'border-slate-200'}`}><div className="mb-4"><h2 className="text-xl font-semibold text-slate-800">{title}</h2>{subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}</div>{children}</section>; }
+function CardGrid({ children, compact = false }) { return <div className={`grid gap-4 sm:grid-cols-2 ${compact ? '' : 'lg:grid-cols-4'}`}>{children}</div>; }
+const tones = { sky: 'text-sky-600', violet: 'text-violet-600', emerald: 'text-emerald-600', amber: 'text-amber-600', lime: 'text-lime-600', rose: 'text-rose-600', indigo: 'text-indigo-600', yellow: 'text-yellow-600', orange: 'text-orange-600' };
+function Metric({ label, value, icon, tone }) { return <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 p-3"><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ${tones[tone] || tones.sky}`}>{icon}</div><div className="min-w-0"><p className="text-xs text-slate-500">{label}</p><p className="truncate text-xl font-bold text-slate-900">{typeof value === 'number' ? numberFormat.format(value) : value ?? 0}</p></div></div>; }
+function SmallMetric({ label, value, icon }) { return <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3"><span className="text-sky-600">{icon}</span><div><p className="text-xs text-slate-500">{label}</p><p className="font-semibold text-slate-900">{numberFormat.format(value || 0)}</p></div></div>; }
+function QualityAlert({ label, value }) { const hasIssue = Number(value) > 0; return <div className={`rounded-lg border p-4 ${hasIssue ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}><div className="flex items-center gap-2 font-semibold text-slate-800">{hasIssue ? <FaExclamationTriangle className="text-amber-600" /> : <FaCheckCircle className="text-emerald-600" />}{label}</div><p className="mt-2 text-2xl font-bold text-slate-900">{numberFormat.format(value || 0)}</p></div>; }
+function Chart({ title, children }) { return <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="mb-3 font-semibold text-slate-700">{title}</h3>{children}</div>; }
+function InlineError({ message }) { return <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{message} Se mantienen los últimos datos disponibles.</div>; }
+function DashboardState({ text, error, onRetry }) { return <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-8 text-center"><div className={error ? 'text-red-600' : 'text-slate-500'}>{error || text}</div>{onRetry && <button type="button" onClick={onRetry} className="rounded-lg bg-sky-700 px-4 py-2 font-semibold text-white"><FaRedo className="mr-2 inline" />Reintentar</button>}</div>; }
+function shortDate(value) { return new Date(`${value}T00:00:00`).toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit' }); }
+function longDate(value) { return new Date(`${value}T00:00:00`).toLocaleDateString('es-BO', { day: 'numeric', month: 'long' }); }

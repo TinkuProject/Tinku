@@ -18,11 +18,27 @@ export type WarehouseHomeSummary = {
 };
 
 export type AdminHomeSummary = {
-  businesses: number;
-  events: number;
-  warehouses: number;
-  claims: number;
-  total: number;
+  generated_at: string;
+  general: {
+    users: number; partners: number; active_businesses: number;
+    active_events: number; active_transport_lines: number;
+    active_places: number; categories: number; active_charging_points: number;
+  };
+  pending: {
+    businesses: number; events: number; warehouses: number; claims: number;
+    payments: number; updates: number; total: number; oldest_payment_days: number;
+  };
+  economy: {
+    revenue_bob: number; revenue_last_30_days: number; revenue_previous_30_days: number;
+    tinkus_sold: number; weighted_bob_per_tinku: number;
+    approved_payments: number; pending_payments: number; rejected_payments: number;
+    active_packages: number; active_plans: number;
+  };
+  quality: {
+    places_without_images: number; businesses_without_contact: number;
+    expired_active_events: number;
+  };
+  trend: Array<{ date: string; users: number; businesses: number; events: number; revenue_bob: number }>;
 };
 
 export class HomeDashboardDAO {
@@ -134,26 +150,107 @@ export class HomeDashboardDAO {
     userId: string,
     role: UserRole
   ): Promise<AdminHomeSummary> {
-    const result = await query<Omit<AdminHomeSummary, "total">>(
+    const [summaryResult, trendResult] = await Promise.all([
+      query<any>(
       `SELECT
-         (SELECT COUNT(*) FROM businesses WHERE status = 'pending' OR validated = false)::int AS businesses,
-         (SELECT COUNT(*) FROM events WHERE status = 'pending')::int AS events,
-         (SELECT COUNT(*) FROM warehouses WHERE status = 'pending' OR validated = false)::int AS warehouses,
-         (SELECT COUNT(*) FROM business_claim_requests WHERE status = 'pending')::int AS claims`,
+         (SELECT COUNT(*) FROM users)::int AS users,
+         (SELECT COUNT(*) FROM users WHERE role = 'partner')::int AS partners,
+         (SELECT COUNT(*) FROM businesses WHERE status = 'active' AND validated = true)::int AS active_businesses,
+         (SELECT COUNT(*) FROM events WHERE status = 'active')::int AS active_events,
+         (SELECT COUNT(*) FROM transport_lines WHERE status = 'active')::int AS active_transport_lines,
+         (SELECT COUNT(*) FROM tourist_places WHERE status = 'active')::int AS active_places,
+         (SELECT COUNT(*) FROM categories WHERE status <> 'archived')::int AS categories,
+         (SELECT COUNT(*) FROM charging_points WHERE status = 'active')::int AS active_charging_points,
+         (SELECT COUNT(*) FROM businesses WHERE status = 'pending' OR validated = false)::int AS pending_businesses,
+         (SELECT COUNT(*) FROM events WHERE status = 'pending')::int AS pending_events,
+         (SELECT COUNT(*) FROM warehouses WHERE status = 'pending' OR validated = false)::int AS pending_warehouses,
+         (SELECT COUNT(*) FROM business_claim_requests WHERE status = 'pending')::int AS pending_claims,
+         (SELECT COUNT(*) FROM payment_requests WHERE status = 'pending')::int AS pending_payments,
+         (SELECT COUNT(*) FROM entity_updates WHERE status = 'pending')::int AS pending_updates,
+         COALESCE((SELECT FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - MIN(created_at))) / 86400)::int
+                   FROM payment_requests WHERE status = 'pending'), 0) AS oldest_payment_days,
+         COALESCE((SELECT SUM(p.amount)::numeric FROM payment_requests pr
+                   JOIN payments p ON p.id = pr.payment_id
+                   WHERE pr.status = 'approved' AND p.currency = 'BOB'), 0) AS revenue_bob,
+         COALESCE((SELECT SUM(p.amount)::numeric FROM payment_requests pr
+                   JOIN payments p ON p.id = pr.payment_id
+                   WHERE pr.status = 'approved' AND p.currency = 'BOB'
+                     AND pr.created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days'), 0) AS revenue_last_30_days,
+         COALESCE((SELECT SUM(p.amount)::numeric FROM payment_requests pr
+                   JOIN payments p ON p.id = pr.payment_id
+                   WHERE pr.status = 'approved' AND p.currency = 'BOB'
+                     AND pr.created_at >= CURRENT_TIMESTAMP - INTERVAL '60 days'
+                     AND pr.created_at < CURRENT_TIMESTAMP - INTERVAL '30 days'), 0) AS revenue_previous_30_days,
+         COALESCE((SELECT SUM(amount)::bigint FROM financial_transactions
+                   WHERE type = 'purchase' AND status = 'approved' AND payment_id IS NOT NULL), 0) AS tinkus_sold,
+         (SELECT COUNT(*) FROM payment_requests WHERE status = 'approved')::int AS approved_payments,
+         (SELECT COUNT(*) FROM payment_requests WHERE status = 'rejected')::int AS rejected_payments,
+         (SELECT COUNT(*) FROM coin_packages WHERE status = 'active')::int AS active_packages,
+         (SELECT COUNT(*) FROM subscription_plans WHERE status = 'active')::int AS active_plans,
+         (SELECT COUNT(*) FROM tourist_places tp WHERE tp.status = 'active' AND NOT EXISTS (
+            SELECT 1 FROM media m WHERE m.entity_type = 'tourist_place' AND m.entity_id = tp.id::text
+         ))::int AS places_without_images,
+         (SELECT COUNT(*) FROM businesses WHERE status = 'active'
+            AND NULLIF(TRIM(COALESCE(phone, '')), '') IS NULL
+            AND NULLIF(TRIM(COALESCE(email, '')), '') IS NULL
+            AND NULLIF(TRIM(COALESCE(website, '')), '') IS NULL)::int AS businesses_without_contact,
+         (SELECT COUNT(*) FROM events WHERE status = 'active' AND end_date < CURRENT_TIMESTAMP)::int AS expired_active_events`,
       [],
       { userId, role }
-    );
-    const row = result.rows[0];
-    const summary = {
-      businesses: row?.businesses ?? 0,
-      events: row?.events ?? 0,
-      warehouses: row?.warehouses ?? 0,
-      claims: row?.claims ?? 0,
+      ),
+      query<any>(
+        `SELECT day::date::text AS date,
+           (SELECT COUNT(*) FROM users WHERE created_at::date = day::date)::int AS users,
+           (SELECT COUNT(*) FROM businesses WHERE created_at::date = day::date)::int AS businesses,
+           (SELECT COUNT(*) FROM events WHERE created_at::date = day::date)::int AS events,
+           COALESCE((SELECT SUM(p.amount)::numeric FROM payment_requests pr
+                     JOIN payments p ON p.id = pr.payment_id
+                     WHERE pr.status = 'approved' AND p.currency = 'BOB'
+                       AND pr.created_at::date = day::date), 0) AS revenue_bob
+         FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, INTERVAL '1 day') day
+         ORDER BY day`,
+        [],
+        { userId, role }
+      ),
+    ]);
+
+    const row = summaryResult.rows[0] ?? {};
+    const pending = {
+      businesses: Number(row.pending_businesses ?? 0), events: Number(row.pending_events ?? 0),
+      warehouses: Number(row.pending_warehouses ?? 0), claims: Number(row.pending_claims ?? 0),
+      payments: Number(row.pending_payments ?? 0), updates: Number(row.pending_updates ?? 0),
+      oldest_payment_days: Number(row.oldest_payment_days ?? 0), total: 0,
     };
+    pending.total = pending.businesses + pending.events + pending.warehouses + pending.claims + pending.payments + pending.updates;
+    const revenue = Number(row.revenue_bob ?? 0);
+    const tinkus = Number(row.tinkus_sold ?? 0);
 
     return {
-      ...summary,
-      total: Object.values(summary).reduce((sum, count) => sum + count, 0),
+      generated_at: new Date().toISOString(),
+      general: {
+        users: Number(row.users ?? 0), partners: Number(row.partners ?? 0),
+        active_businesses: Number(row.active_businesses ?? 0), active_events: Number(row.active_events ?? 0),
+        active_transport_lines: Number(row.active_transport_lines ?? 0), active_places: Number(row.active_places ?? 0),
+        categories: Number(row.categories ?? 0), active_charging_points: Number(row.active_charging_points ?? 0),
+      },
+      pending,
+      economy: {
+        revenue_bob: revenue, revenue_last_30_days: Number(row.revenue_last_30_days ?? 0),
+        revenue_previous_30_days: Number(row.revenue_previous_30_days ?? 0), tinkus_sold: tinkus,
+        weighted_bob_per_tinku: tinkus > 0 ? revenue / tinkus : 0,
+        approved_payments: Number(row.approved_payments ?? 0), pending_payments: pending.payments,
+        rejected_payments: Number(row.rejected_payments ?? 0), active_packages: Number(row.active_packages ?? 0),
+        active_plans: Number(row.active_plans ?? 0),
+      },
+      quality: {
+        places_without_images: Number(row.places_without_images ?? 0),
+        businesses_without_contact: Number(row.businesses_without_contact ?? 0),
+        expired_active_events: Number(row.expired_active_events ?? 0),
+      },
+      trend: trendResult.rows.map((item) => ({
+        date: item.date, users: Number(item.users ?? 0), businesses: Number(item.businesses ?? 0),
+        events: Number(item.events ?? 0), revenue_bob: Number(item.revenue_bob ?? 0),
+      })),
     };
   }
 }

@@ -8,6 +8,7 @@ export class HomeDashboardController {
     try {
       if (!req.user?.id || !req.user.role) throw new Error("Unauthorized");
       const service = new HomeDashboardService(new HomeDashboardDAO());
+      res.setHeader("Cache-Control", "no-store");
       res.json(await service.get(req.user.id, req.user.role));
     } catch (error) {
       handleError(res, error);
