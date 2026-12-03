@@ -165,15 +165,43 @@ if (!process.env.TEST_DATABASE_URL) {
 
   test('notification push failures remain queued and can be retried', async () => {
     const recipient = await user('user',0);
+    // Other integration suites share this queue. Seed an older full batch so
+    // the target's place in the queue never depends on parallel suite timing.
+    await query(`INSERT INTO notifications(user_id,message)
+      SELECT $1, 'Queue backlog ' || item FROM generate_series(1,25) AS item`, [recipient.id]);
+    await query(`UPDATE notification_push_queue SET available_at=now()-interval '1 day'
+      WHERE notification_id IN (SELECT id FROM notifications WHERE user_id=$1)`, [recipient.id]);
     const target = (await query("INSERT INTO notifications(user_id,message) VALUES ($1,'Queue test') RETURNING id",[recipient.id])).rows[0].id;
+    await query("UPDATE notification_push_queue SET available_at=now()-interval '1 hour' WHERE notification_id=$1",[target]);
     const notifications = new NotificationsService(new NotificationsDAO(new PgDbClient({role:'master'})));
-    notifications.sendPush = async notification=> { if(notification.id===target) throw new Error('simulated provider outage'); };
+    let failTarget = true;
+    let targetAttempts = 0;
+    notifications.sendPush = async notification=> {
+      if(notification.id!==target) return;
+      targetAttempts++;
+      if(failTarget) throw new Error('simulated provider outage');
+    };
     await notifications.flushPushQueue();
-    const queued = (await query('SELECT attempts FROM notification_push_queue WHERE notification_id=$1',[target])).rows[0];
-    assert.equal(queued.attempts,1);
-    await query('UPDATE notification_push_queue SET available_at=now() WHERE notification_id=$1',[target]);
-    notifications.sendPush = async()=>{};
+    assert.equal(targetAttempts,0);
+    assert.equal((await query('SELECT attempts FROM notification_push_queue WHERE notification_id=$1',[target])).rows[0].attempts,0);
+
+    // The target is processed by the next batch, then retained with backoff.
     await notifications.flushPushQueue();
+    assert.equal(targetAttempts,1);
+    const queued = (await query(`SELECT attempts,lease_until,available_at>now() AS delayed
+      FROM notification_push_queue WHERE notification_id=$1`,[target])).rows[0];
+    assert.deepEqual(queued,{attempts:1,lease_until:null,delayed:true});
+
+    // Keep the retry explicitly in the future without a sleep or clock race.
+    await query("UPDATE notification_push_queue SET available_at=now()+interval '1 hour' WHERE notification_id=$1",[target]);
+    await notifications.flushPushQueue();
+    assert.equal(targetAttempts,1);
+    assert.equal((await query('SELECT attempts FROM notification_push_queue WHERE notification_id=$1',[target])).rows[0].attempts,1);
+
+    await query("UPDATE notification_push_queue SET available_at=now()-interval '1 hour' WHERE notification_id=$1",[target]);
+    failTarget = false;
+    await notifications.flushPushQueue();
+    assert.equal(targetAttempts,2);
     assert.equal((await query('SELECT notification_id FROM notification_push_queue WHERE notification_id=$1',[target])).rowCount,0);
   });
 }
