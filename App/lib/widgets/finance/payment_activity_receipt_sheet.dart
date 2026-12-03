@@ -186,14 +186,12 @@ class PaymentActivityReceiptSheet extends StatelessWidget {
 
   static Color _statusColor(PaymentActivityItem item) {
     if (item.isPending) return Colors.orange;
-    if (item.isRejected) return AppColors.error;
-    return AppColors.emerald;
+    return item.isApproved ? AppColors.emerald : item.iconColor;
   }
 
   static IconData _statusIcon(PaymentActivityItem item) {
     if (item.isPending) return Icons.hourglass_top_rounded;
-    if (item.isRejected) return Icons.close_rounded;
-    return Icons.check_rounded;
+    return item.isApproved ? Icons.check_rounded : item.icon;
   }
 
   static String _kindLabel(PaymentActivityKind kind) {

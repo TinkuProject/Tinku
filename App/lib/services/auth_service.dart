@@ -394,6 +394,26 @@ class AuthService {
     return getValidAccessToken(forceRefresh: true);
   }
 
+  // The callback must rebuild the request and its headers on each attempt.
+  // Retry only explicit authentication failures, never ambiguous network errors.
+  Future<http.Response> authenticatedRequest(
+    Future<http.Response> Function() send,
+  ) async {
+    final revision = _sessionRevision;
+    final token = await getValidAccessToken();
+    if (revision != _sessionRevision) throw ApiException(401, 'Session changed');
+    final response = await send();
+    if (response.statusCode != 401) return response;
+    if (revision != _sessionRevision) return response;
+    final refreshed = await _recoverFromUnauthorized(token ?? '');
+    if (refreshed == null || revision != _sessionRevision) return response;
+    final retry = await send();
+    if (retry.statusCode == 401 && SessionManager.accessToken == refreshed) {
+      await clearLocalSession();
+    }
+    return retry;
+  }
+
   // =========================
   // CURRENT USER
   // =========================

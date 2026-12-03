@@ -8,20 +8,7 @@ const jsonHeaders = {
   'Content-Type': 'application/json',
 };
 
-function getToken() {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('token');
-}
 
-function authHeaders() {
-  const token = getToken();
-
-  return token
-    ? {
-      Authorization: `Bearer ${token}`,
-    }
-    : {};
-}
 
 async function request(path, { method = 'GET', body, headers, signal } = {}) {
   const res = await apiFetch(`${API_URL}${path}`, {
@@ -30,7 +17,7 @@ async function request(path, { method = 'GET', body, headers, signal } = {}) {
     cache: 'no-store',
     headers: {
       ...(body ? jsonHeaders : {}),
-      ...authHeaders(),
+
       ...(headers || {}),
     },
     body: body ? JSON.stringify(body) : undefined,

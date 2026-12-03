@@ -4,7 +4,7 @@ Esta guía explica cómo levantar, entender y modificar la API de Tinku sin depe
 
 ## 1. Requisitos
 
-- Node.js 20 o superior recomendado.
+- Node.js 22, alineado con el monorepo y CI.
 - npm.
 - PostgreSQL local u hosteado con las extensiones usadas por los scripts de `database/`.
 - Credenciales de Firebase Admin si se probará Storage.
@@ -143,15 +143,16 @@ Route -> Middleware -> Controller -> Service -> DAO -> PostgreSQL
 `authMiddleware`:
 
 - lee `Authorization: Bearer <token>`;
-- valida JWT propio emitido por `/auth/login`, `/auth/register` o `/auth/google`;
-- busca el `role` del usuario en `users`;
-- setea `req.user = { id, role }`.
+- valida el JWT de acceso emitido por la API;
+- carga el usuario y valida su estado;
+- calcula permisos efectivos desde el rol y los labels asignados;
+- expone el usuario autenticado y sus permisos para la autorización de la ruta.
 
 `roleMiddleware([...])`:
 
-- exige que `req.user.role` esté dentro de los roles permitidos.
+- actúa como adaptador de compatibilidad de las rutas existentes hacia las políticas RBAC centrales.
 
-Importante: aunque existen tablas de permisos y labels, el middleware HTTP actual no calcula permisos efectivos. Si se requiere autorización granular, hay que implementarla de forma explícita o actualizar las expectativas del producto.
+Las rutas pueden usar `permissionMiddleware` para exigir permisos efectivos. Las comprobaciones de ownership y reglas del servicio/RPC se mantienen en las operaciones correspondientes. Ver `docs/02-roles-permissions.md` y `src/middlewares/`.
 
 ## 8. Cómo Agregar Una Entidad
 
@@ -177,6 +178,9 @@ Checklist:
 - Actualizar `docs/04-database.md` y `docs/05-enums.md` si cambia DB.
 - Crear una migración en `database/migrations/` cuando el cambio de DB deba aplicarse sobre bases existentes.
 - Actualizar `docs/api` o Postman si cambia la API pública.
+- Para creaciones con adjuntos, reutilizar `createEntityWithMedia` y el protocolo JSON/multipart existente.
+- Revisar los consumidores de App y Web cuando cambien campos. Las condiciones financieras, la entrada de negocios y la política de adjuntos se mantienen en `contracts/` y se regeneran desde la raíz con `npm run contracts:generate`. Ver [contratos compartidos](../contracts/README.md).
+- Actualizar documentación de comportamiento y límites en la misma entrega. Ver [mantenimiento de formularios](docs/01-architecture.md#formularios-y-mantenimiento-en-el-monorepo).
 
 ## 9. Flujos Que Requieren Cuidado
 

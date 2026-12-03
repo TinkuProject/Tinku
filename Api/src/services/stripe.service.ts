@@ -5,25 +5,23 @@ import { DbClient } from "../types/db-client";
 import { PaymentsDAO } from "../dao/payments.dao";
 import { Payment } from "../dto/payment.dto";
 import { PaymentRequestDAO } from "../dao/payment-requests.dao";
-import { CoinPackagesDAO } from "../dao/coin-packages.dao";
-import { SubscriptionPlansDAO } from "../dao/subscription-plans.dao";
-import { NotificationsDAO } from "../dao/notifications.dao";
 import { NotificationsService } from "./notifications.service";
 import { CreateStripePaymentIntentInput } from "../validation/stripe.validation";
-import { PaymentType } from "../constants/enums.constants";
 import {
   getStripeClient,
-  stripeDefaultCurrency,
   stripeSystemReviewerId,
 } from "../config/stripe.config";
 import { assertDirectOwner } from "../helper/role.helper";
 import { AppError } from "../utils/AppError";
+import { assertExpectedTerms, CommercialTerms, PricingService, toMinorUnits } from "./finance/pricing.service";
+import { PaymentLifecycleService } from "./finance/payment-lifecycle.service";
 
 type StripeTarget = {
   targetId?: number;
   amount: number;
   currency: "BOB";
   label: string;
+  commercial_snapshot: CommercialTerms;
 };
 
 const STALE_PAYMENT_INTENT_MINUTES = 30;
@@ -35,8 +33,6 @@ export class StripeService {
     private readonly db: DbClient,
     private readonly paymentsDao: PaymentsDAO,
     private readonly paymentRequestsDao: PaymentRequestDAO,
-    private readonly coinPackagesDao: CoinPackagesDAO,
-    private readonly subscriptionPlansDao: SubscriptionPlansDAO,
     private readonly notificationsService: NotificationsService
   ) {
     this.stripe = getStripeClient();
@@ -46,7 +42,7 @@ export class StripeService {
     userId: string,
     input: CreateStripePaymentIntentInput
   ) {
-    const target = await this.resolveTarget(input);
+    await this.assertSystemReviewer();
     await this.cancelStalePendingGatewayPayments(userId, input.type);
     const existingPayment = input.clientRequestId
       ? await this.paymentsDao.findByStripeClientRequestId(
@@ -55,30 +51,40 @@ export class StripeService {
         )
       : null;
 
-    if (existingPayment && existingPayment.status !== "pending") {
-      throw new Error("Payment already processed");
-    }
-
     if (existingPayment && !existingPayment.external_reference) {
-      throw new Error("Payment is still initializing");
+      if (["cancelled", "expired", "failed", "rejected"].includes(existingPayment.status)) {
+        // Initialization never exposed a client secret. Report its confirmed
+        // closure so clients can retire this request identity safely.
+        return {
+          payment: existingPayment, paymentRequest: null,
+          paymentIntentId: null, providerStatus: null, clientSecret: null,
+          amount: existingPayment.amount, currency: existingPayment.currency,
+        };
+      }
+      throw new AppError("Payment is still initializing. Retry the same purchase.", 409);
     }
 
     if (existingPayment?.external_reference) {
       if (existingPayment.type !== input.type ||
-          (existingPayment.gateway_target_id ?? null) !== (target.targetId ?? null)) {
+          (existingPayment.gateway_target_id ?? null) !== (input.targetId ?? null)) {
         throw new AppError("Idempotency key reused with different data", 409);
+      }
+      if (!existingPayment.commercial_snapshot && existingPayment.status === "pending") {
+        existingPayment.commercial_snapshot = await new PricingService().bind(existingPayment.id, input.type, input.targetId);
       }
       const existingIntent = await this.stripe.paymentIntents.retrieve(
         existingPayment.external_reference
       );
+      if (existingPayment.commercial_snapshot) assertExpectedTerms(existingPayment.commercial_snapshot, input.expected_terms);
 
       return this.paymentIntentResponse(
         existingPayment,
-        existingIntent,
-        target
+        existingIntent
       );
     }
 
+    const target = await this.resolveTarget(input);
+    assertExpectedTerms(target.commercial_snapshot, input.expected_terms);
     const payment = await this.paymentsDao.create({
       user_id: userId,
       method: "gateway",
@@ -87,9 +93,11 @@ export class StripeService {
       currency_minor_unit: 2,
       currency: target.currency,
       type: input.type,
+      description: target.label,
       external_reference: null,
       stripe_client_request_id: input.clientRequestId ?? null,
       gateway_target_id: target.targetId ?? null,
+      commercial_snapshot: target.commercial_snapshot,
     });
 
     let intent: Stripe.PaymentIntent | null = null;
@@ -136,10 +144,15 @@ export class StripeService {
         read: false,
       });
 
-      return this.paymentIntentResponse(updatedPayment, intent, target);
+      return this.paymentIntentResponse(updatedPayment, intent);
     } catch (err) {
       if (intent) {
-        await this.stripe.paymentIntents.cancel(intent.id).catch(() => null);
+        const cancelled = await this.cancelStripePaymentIntent(intent.id).catch(() => null);
+        if (cancelled !== true) {
+          await this.paymentsDao.update({ id: payment.id, external_reference: intent.id }).catch(() => null);
+          if (cancelled === false) await this.approvePaymentIntent(await this.stripe.paymentIntents.retrieve(intent.id));
+          throw err;
+        }
       }
 
       await this.paymentsDao
@@ -156,16 +169,16 @@ export class StripeService {
 
   private paymentIntentResponse(
     payment: Payment,
-    intent: Stripe.PaymentIntent,
-    target: StripeTarget
+    intent: Stripe.PaymentIntent
   ) {
     return {
       payment,
       paymentRequest: null,
       paymentIntentId: intent.id,
+      providerStatus: String(intent.status),
       clientSecret: intent.client_secret,
-      amount: target.amount,
-      currency: target.currency,
+      amount: payment.amount,
+      currency: payment.currency,
     };
   }
 
@@ -230,16 +243,16 @@ export class StripeService {
     if (payment.status !== "pending") {
       return { payment, cancelled: false };
     }
+    this.ensureSystemReviewer();
 
     if (!await this.cancelStripePaymentIntent(paymentIntentId)) {
       await this.approvePaymentIntent(await this.stripe.paymentIntents.retrieve(paymentIntentId));
       return { payment: await this.paymentsDao.findById({ id: payment.id }), cancelled: false };
     }
 
-    const updatedPayment = await this.paymentsDao.update({
-      id: payment.id,
-      status: "cancelled",
-    });
+    await new PaymentLifecycleService(this.paymentsDao).close(payment.id, stripeSystemReviewerId,
+      "cancelled", "Pago cancelado por el usuario", paymentIntentId);
+    const updatedPayment = await this.paymentsDao.findById({ id: payment.id });
 
     const request = await this.paymentRequestsDao.findByPaymentId(payment.id);
     if (payment.type === "marketplace_order") {
@@ -249,16 +262,6 @@ export class StripeService {
         "Pago cancelado por el usuario"
       );
       return { payment: updatedPayment, cancelled: true };
-    }
-
-    if (request && request.status === "pending") {
-      this.ensureSystemReviewer();
-      await this.paymentRequestsDao.updateStatusManual(
-        request.id,
-        "rejected",
-        stripeSystemReviewerId,
-        "Pago cancelado por el usuario"
-      );
     }
 
     return { payment: updatedPayment, cancelled: true };
@@ -325,21 +328,12 @@ export class StripeService {
 
     this.ensureSystemReviewer();
 
-    await this.paymentsDao.update({
-      id: payment.id,
-      status,
-    });
+    const changed = await new PaymentLifecycleService(this.paymentsDao).close(payment.id,
+      stripeSystemReviewerId, status,
+      status === "cancelled" ? "Pago cancelado en Stripe" : "Pago fallido en Stripe", intent.id);
+    if (!changed) return;
 
     if (request && request.status === "pending") {
-      await this.paymentRequestsDao.updateStatusManual(
-        request.id,
-        "rejected",
-        stripeSystemReviewerId,
-        status === "cancelled"
-          ? "Pago cancelado en Stripe"
-          : "Pago fallido en Stripe"
-      );
-
       await this.notificationsService.createSafely({
         user_id: request.userId,
         sender_id: stripeSystemReviewerId,
@@ -354,90 +348,17 @@ export class StripeService {
   }
 
   private async resolveTarget(input: CreateStripePaymentIntentInput): Promise<StripeTarget> {
-    switch (input.type) {
-      case "coin_purchase":
-        return this.resolveCoinPackage(input.targetId);
-      case "partner_upgrade":
-        return this.resolvePartnerUpgrade();
-      case "subscription":
-        return this.resolveSubscription(input.targetId);
-      case "marketplace_order":
-        throw new Error("Marketplace orders can only be paid with Tinkus");
-      default:
-        throw new Error("Unsupported payment type");
+    if (input.type === "marketplace_order") {
+      throw new Error("Marketplace orders can only be paid with Tinkus");
     }
-  }
-
-  private async resolveCoinPackage(targetId?: number): Promise<StripeTarget> {
-    if (!targetId) throw new Error("targetId is required");
-
-    const coinPackage = await this.coinPackagesDao.findActiveById(targetId);
-    if (!coinPackage) throw new Error("Coin package not found");
-
+    const terms = await new PricingService().quote(input.type, input.targetId);
     return {
-      targetId: coinPackage.id,
-      amount: Number(coinPackage.cash_amount),
-      currency: this.resolveCurrency(stripeDefaultCurrency),
-      label: `Compra de ${coinPackage.tinkus_amount} Tinkus`,
-    };
-  }
-
-  private async resolvePartnerUpgrade(): Promise<StripeTarget> {
-    const coinPackage = await this.coinPackagesDao.findPartnerUpgradePackage();
-    if (!coinPackage) throw new Error("Partner upgrade package not found");
-
-    return {
-      amount: Number(coinPackage.cash_amount),
-      currency: this.resolveCurrency(stripeDefaultCurrency),
-      label: "Upgrade a socio",
-    };
-  }
-
-  private async resolveSubscription(targetId?: number): Promise<StripeTarget> {
-    if (!targetId) throw new Error("targetId is required");
-
-    const plan = await this.subscriptionPlansDao.findById({ id: targetId });
-    if (!plan || plan.status !== "active") {
-      throw new Error("Subscription plan not found");
-    }
-
-    return {
-      targetId: plan.id,
-      amount: Number(plan.price),
-      currency: this.resolveCurrency(plan.currency || stripeDefaultCurrency),
-      label: `Suscripción ${plan.name}`,
-    };
-  }
-
-  private async resolveMarketplaceOrder(
-    targetId: number | undefined,
-    userId: string
-  ): Promise<StripeTarget> {
-    if (!targetId) throw new Error("targetId is required");
-
-    const result = await query(
-      `SELECT id, buyer_id, status, payment_method, total_amount
-       FROM marketplace_orders
-       WHERE id = $1
-       LIMIT 1`,
-      [targetId]
-    );
-    const order = result.rows[0];
-
-    if (!order) throw new Error("Marketplace order not found");
-    assertDirectOwner(order.buyer_id, userId, "Marketplace order not found");
-    if (order.payment_method !== "stripe") {
-      throw new Error("This order is not configured for card payment");
-    }
-    if (order.status !== "pending") {
-      throw new Error("Marketplace order already processed");
-    }
-
-    return {
-      targetId: order.id,
-      amount: Number(order.total_amount),
-      currency: this.resolveCurrency(stripeDefaultCurrency),
-      label: `Pedido marketplace #${order.id}`,
+      ...(terms.target_id !== null ? { targetId: terms.target_id } : {}),
+      amount: terms.amount_minor / 100,
+      currency: terms.currency,
+      label: input.type === "coin_purchase" ? `Compra de ${terms.tinkus} Tinkus`
+        : input.type === "subscription" ? `Suscripción ${terms.label}` : "Upgrade a socio",
+      commercial_snapshot: terms,
     };
   }
 
@@ -661,7 +582,7 @@ export class StripeService {
   }
 
   private toStripeAmount(amount: number): number {
-    return Math.round(amount * 100);
+    return toMinorUnits(amount);
   }
 
   private targetIdFromIntent(intent: Stripe.PaymentIntent): number | undefined {
@@ -678,12 +599,11 @@ export class StripeService {
     }
   }
 
-  private resolveCurrency(currency: string): "BOB" {
-    if (currency.toUpperCase() !== "BOB") {
-      throw new Error("Only BOB currency is currently supported");
-    }
-
-    return "BOB";
+  private async assertSystemReviewer() {
+    this.ensureSystemReviewer();
+    const reviewer = await query("SELECT id FROM users WHERE id = $1 AND role IN ('admin', 'master') AND status = 'active'",
+      [stripeSystemReviewerId]);
+    if (!reviewer.rowCount) throw new AppError("Stripe system reviewer is not configured correctly", 503);
   }
 
   private async cancelStalePendingGatewayPayments(
@@ -705,10 +625,9 @@ export class StripeService {
           }
         }
 
-        await this.paymentsDao.update({
-          id: payment.id,
-          status: "expired",
-        });
+        this.ensureSystemReviewer();
+        await new PaymentLifecycleService(this.paymentsDao).close(payment.id,
+          stripeSystemReviewerId, "expired", "Pago expirado", payment.external_reference ?? null);
 
         if (payment.type === "marketplace_order") {
           const request = await this.paymentRequestsDao.findByPaymentId(payment.id);

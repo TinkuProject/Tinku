@@ -13,11 +13,8 @@ abstract class BaseService<T> {
   final AuthService authService;
   final http.Client client;
 
-  BaseService(
-    this.endpoint,
-    this.authService, {
-    http.Client? client,
-  }) : client = client ?? ApiHttpClient();
+  BaseService(this.endpoint, this.authService, {http.Client? client})
+    : client = client ?? ApiHttpClient();
 
   T fromJson(Map<String, dynamic> json);
   Map<String, dynamic> toJson(T model);
@@ -40,10 +37,8 @@ abstract class BaseService<T> {
     throw ApiException(response.statusCode, response.body);
   }
 
-  Future<http.Response> request(
-    Future<http.Response> Function() call,
-  ) async {
-    final response = await call();
+  Future<http.Response> request(Future<http.Response> Function() call) async {
+    final response = await authService.authenticatedRequest(call);
     _handleError(response);
     return response;
   }
@@ -52,8 +47,9 @@ abstract class BaseService<T> {
   // GET ALL
   // =========================
   Future<List<T>> getAll({Map<String, String>? queryParams}) async {
-    final uri =
-        Uri.parse('$baseUrl/$endpoint').replace(queryParameters: queryParams);
+    final uri = Uri.parse(
+      '$baseUrl/$endpoint',
+    ).replace(queryParameters: queryParams);
 
     final response = await request(
       () async => client.get(uri, headers: await headers()),
@@ -74,9 +70,11 @@ abstract class BaseService<T> {
   // GET BY ID
   // =========================
   Future<T?> getById(dynamic id) async {
-    final response = await client.get(
-      Uri.parse('$baseUrl/$endpoint/$id'),
-      headers: await headers(),
+    final response = await authService.authenticatedRequest(
+      () async => client.get(
+        Uri.parse('$baseUrl/$endpoint/$id'),
+        headers: await headers(),
+      ),
     );
 
     if (response.statusCode == 404) return null;
@@ -106,9 +104,12 @@ abstract class BaseService<T> {
     required List<XFile> files,
     required CreationRequest creation,
     Map<String, dynamic> details = const {},
-  }) =>
-      createDataWithFiles(toJson(model),
-          files: files, creation: creation, details: details);
+  }) => createDataWithFiles(
+    toJson(model),
+    files: files,
+    creation: creation,
+    details: details,
+  );
 
   Future<T> createDataWithFiles(
     Map<String, dynamic> data, {
@@ -122,28 +123,35 @@ abstract class BaseService<T> {
       ..remove('updated_at');
     if (details.isNotEmpty) payload['creation_details'] = details;
     final key = await creation.keyFor(payload, files);
-    final prepared = await UploadPreparation.prepare(files);
     final uri = Uri.parse('$baseUrl/$endpoint');
-    final requestHeaders = await headers();
-    http.Response response;
-    if (prepared.isEmpty) {
-      response = await client.post(uri,
+    final response = await request(() async {
+      final requestHeaders = await headers();
+      if (files.isEmpty) {
+        return client.post(
+          uri,
           headers: {
             ...requestHeaders,
             'Idempotency-Key': key,
             ApiHttpClient.timeoutSecondsHeader: '90',
           },
-          body: jsonEncode(payload));
-    } else {
-      final upload = http.MultipartRequest('POST', uri)
-        ..headers.addAll(requestHeaders..remove('Content-Type'))
-        ..headers['Idempotency-Key'] = key
-        ..headers[ApiHttpClient.timeoutSecondsHeader] = '90'
-        ..fields['data'] = jsonEncode(payload)
-        ..files.addAll(prepared);
-      response = await http.Response.fromStream(await client.send(upload));
-    }
-    _handleError(response);
+          body: jsonEncode(payload),
+        );
+      } else {
+        final upload = http.MultipartRequest('POST', uri)
+          ..headers.addAll(requestHeaders..remove('Content-Type'))
+          ..headers['Idempotency-Key'] = key
+          ..headers[ApiHttpClient.timeoutSecondsHeader] = '90'
+          ..fields['data'] = jsonEncode(payload)
+          // MultipartFile streams cannot be reused after a 401 response.
+          ..files.addAll(
+            await UploadPreparation.prepare(
+              files,
+              context: endpoint == 'payments' ? 'payment' : null,
+            ),
+          );
+        return http.Response.fromStream(await client.send(upload));
+      }
+    });
     return _parseSingle(jsonDecode(response.body));
   }
 
@@ -179,12 +187,11 @@ abstract class BaseService<T> {
   // DELETE ALL
   // =========================
   Future<void> deleteAll({Map<String, String>? queryParams}) async {
-    final uri =
-        Uri.parse('$baseUrl/$endpoint').replace(queryParameters: queryParams);
+    final uri = Uri.parse(
+      '$baseUrl/$endpoint',
+    ).replace(queryParameters: queryParams);
 
-    await request(
-      () async => client.delete(uri, headers: await headers()),
-    );
+    await request(() async => client.delete(uri, headers: await headers()));
   }
 
   // =========================

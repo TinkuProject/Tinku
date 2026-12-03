@@ -9,10 +9,8 @@ import '../../models/subscription_plan_model.dart';
 import '../../models/user_model.dart';
 import '../../providers/user_provider.dart';
 import '../../services/media_service.dart';
-import '../../services/payment_request_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/stripe_payment_service.dart';
-import '../../services/storage_service.dart';
 import '../../services/subscription_plan_service.dart';
 import '../../ui/themes/colors.dart';
 import '../../widgets/common/loaders/app_loader.dart';
@@ -41,8 +39,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     _controller = SubscriptionsController(
       planService: SubscriptionPlanService(auth),
       paymentService: PaymentService(auth),
-      paymentRequestService: PaymentRequestService(auth),
-      storageService: StorageService(auth),
       mediaService: MediaService(auth),
       stripePaymentService: StripePaymentService(auth),
     );
@@ -89,10 +85,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar("Pago procesado. Tu suscripción se activará en breve."),
+        tinkuSnackBar("Pago enviado. Consulta su confirmación en el historial."),
       );
 
-      Navigator.pop(context, "Pago procesado correctamente");
+      Navigator.pop(context, "Pago enviado");
     } catch (e) {
       if (!mounted) return;
 

@@ -1,19 +1,13 @@
 import { Request, Response } from "express";
 import Stripe from "stripe";
-import { PaymentsDAO } from "../dao/payments.dao";
-import { PaymentRequestDAO } from "../dao/payment-requests.dao";
-import { CoinPackagesDAO } from "../dao/coin-packages.dao";
-import { SubscriptionPlansDAO } from "../dao/subscription-plans.dao";
-import { NotificationsDAO } from "../dao/notifications.dao";
-import { NotificationsService } from "../services/notifications.service";
 import { StripeService } from "../services/stripe.service";
+import { createStripeService } from "../services/finance/create-stripe-service";
 import {
   createStripePaymentIntentSchema,
   stripePaymentIntentIdSchema,
 } from "../validation/stripe.validation";
 import { handleError } from "../utils/handleError";
 import { assertUser } from "../helper/role.helper";
-import { supabaseAdmin } from "../config/supabase-client.config";
 import {
   getStripeClient,
   stripeWebhookSecret,
@@ -21,21 +15,7 @@ import {
 
 export class StripeController {
   private getService(): StripeService {
-    const paymentsDao = new PaymentsDAO(supabaseAdmin);
-    const paymentRequestsDao = new PaymentRequestDAO(supabaseAdmin);
-    const coinPackagesDao = new CoinPackagesDAO(supabaseAdmin);
-    const subscriptionPlansDao = new SubscriptionPlansDAO(supabaseAdmin);
-    const notificationsDao = new NotificationsDAO(supabaseAdmin);
-    const notificationsService = new NotificationsService(notificationsDao);
-
-    return new StripeService(
-      supabaseAdmin,
-      paymentsDao,
-      paymentRequestsDao,
-      coinPackagesDao,
-      subscriptionPlansDao,
-      notificationsService
-    );
+    return createStripeService();
   }
 
   createPaymentIntent = async (
@@ -50,6 +30,7 @@ export class StripeController {
       const service = this.getService();
       const result = await service.createPaymentIntent(user.id, input);
 
+      res.setHeader("Cache-Control", "private, no-store");
       res.status(201).json(result);
     } catch (err) {
       if (this.handleStripeApiError(err, res)) return;

@@ -4,6 +4,7 @@ import { CreateUserSubscriptionInput, UpdateUserSubscriptionInput,
   UserSubscriptionIdInput, UserSubscriptionByUserInput,
 } from "../validation/user-subscriptions.validation";
 import { UserSubscription } from "../dto/user-subscription.dto";
+import { EntitlementsService } from "./finance/entitlements.service";
 
 export class UserSubscriptionsService {
   constructor(
@@ -16,14 +17,13 @@ export class UserSubscriptionsService {
   ): Promise<UserSubscription> {
     const plan = await this.plansDao.findById({ id: input.plan_id });
 
-    if (!plan) {
+    if (!plan || plan.status !== "active") {
       throw new Error("Subscription plan not found");
     }
 
     const startDate = input.start_date ?? new Date();
 
-    const endDate = new Date(startDate);
-    endDate.setMonth(endDate.getMonth() + plan.duration_months);
+    const endDate = await new EntitlementsService().subscriptionEnd(startDate, plan.duration_months);
 
     return this.dao.create({
       ...input,
@@ -60,22 +60,7 @@ export class UserSubscriptionsService {
 
     const subs = await this.dao.findByUser(input);
 
-    const now = new Date();
-
-    const active = subs.filter((s) =>
-      s.status === "active" &&
-      (!s.end_date || s.end_date > now)
-    );
-
-    if (active.length === 0) return null;
-
-    active.sort((a, b) =>
-      b.start_date.getTime() - a.start_date.getTime()
-    );
-
-    const current = active[0];
-
-    return current ?? null;
+    return new EntitlementsService().currentSubscription(subs);
   }
 
   async update(

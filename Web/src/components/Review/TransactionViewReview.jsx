@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { commercialTermsFromJson, financeStatusLabel as getStatusLabel } from '@/generated/finance-contract';
 import {
     FaTimes,
     FaMoneyBillWave,
@@ -17,24 +18,6 @@ const UI = {
     border: '#E2E8F0',
     soft: '#F8FAFC',
 };
-
-function getStatusLabel(status) {
-    const s = String(status || '').toLowerCase();
-
-    switch (s) {
-        case 'pending':
-            return 'Pendiente';
-
-        case 'approved':
-            return 'Aprobada';
-
-        case 'rejected':
-            return 'Rechazada';
-
-        default:
-            return 'Desconocido';
-    }
-}
 
 function getTypeLabel(type) {
     return {
@@ -68,13 +51,14 @@ export default function TransactionViewReview({
     if (!isOpen || !tx) return null;
 
     const requestStatus = String(tx.status || '').toLowerCase();
-    const paymentStatus = String(tx.payment?.status || 'pending').toLowerCase();
+    const paymentStatus = String(tx.payment?.status || 'unknown').toLowerCase();
 
     const isPending =
         requestStatus === 'pending' &&
         paymentStatus === 'pending';
     const isSaving = savingId === tx.id;
 
+    const terms = commercialTermsFromJson(tx.payment?.commercial_snapshot);
     const currency =
         tx.payment?.currency ||
         tx.currency ||
@@ -89,7 +73,7 @@ export default function TransactionViewReview({
         ? 'text-green-600'
         : paymentStatus === 'rejected' || paymentStatus === 'failed'
             ? 'text-red-600'
-            : 'text-amber-600';
+            : paymentStatus === 'pending' ? 'text-amber-600' : 'text-gray-600';
     const userIsActive = ['active', '1', 'true'].includes(
         String(user?.status ?? '').toLowerCase()
     );
@@ -216,6 +200,15 @@ export default function TransactionViewReview({
                                     </span>
                                 </div>
 
+                                {terms && (
+                                    <div className="flex flex-col sm:col-span-2">
+                                        <span className="text-gray-500">Condiciones de la compra</span>
+                                        <span className="text-slate-800">
+                                            {terms.label} · {terms.tinkus} Tinkus
+                                            {terms.duration_months ? ` · ${terms.duration_months} mes(es)` : ''}
+                                        </span>
+                                    </div>
+                                )}
                                 {/* Tipo de destino */}
                                 <div className="flex flex-col">
                                     <span className="text-gray-500">Tipo de destino</span>

@@ -63,36 +63,38 @@ Claves esperadas en `system_config`:
 
 ### Flujo manual
 
-1. Usuario autenticado crea un `payment`.
-2. Usuario crea `payment_request`:
+1. Usuario autenticado consulta `GET /payments/quote` para verificar las condiciones vigentes del producto.
+2. El cliente envía `POST /payments` con comprobante y `payment_request` en el mismo multipart. El objeto `data` contiene monto, tipo, método, `expected_terms` y la solicitud:
    - `partner_upgrade`: sin `target_id`.
    - `coin_purchase`: `target_id` = `coin_packages.id`.
    - `subscription`: `target_id` = `subscription_plans.id`.
-3. Admin/master aprueba o rechaza.
+3. API captura las condiciones en `commercial_snapshot` y crea pago, comprobante y solicitud en una transacción. Admin/master aprueba o rechaza.
 4. Si aprueba, el RPC:
    - valida estado pendiente;
    - valida coherencia con `payment.type`;
    - actualiza `payments.status`;
    - actualiza `payment_requests.status`;
    - crea wallet si hace falta;
-   - aplica Tinkus o suscripción según el tipo.
+   - aplica los Tinkus, meses y promoción de rol capturados al crear/vincular el pago, aunque el catálogo cambie después.
+
+El flujo separado de crear pago, adjuntar comprobante y crear solicitud sigue disponible por compatibilidad. En ese caso las condiciones se vinculan al crear la solicitud. El servidor valida el monto antes de permitir su aprobación. Ver [contratos y operaciones financieras](10-finance-foundation.md) para pagos anteriores sin condiciones capturadas.
 
 ### Flujo Stripe
 
 1. Usuario autenticado llama `POST /stripe/payment-intents`.
-2. La API calcula el monto desde `coin_packages`, `subscription_plans` o el paquete `partner_upgrade`.
+2. `PricingService` obtiene precio y beneficios desde la misma función `finance_quote` usada para pagos manuales y comprueba `expected_terms` si el cliente lo envía.
 3. La API crea `payment` con `method = gateway` y devuelve `clientSecret`.
 4. Stripe confirma el cobro y envía `payment_intent.succeeded` a `/stripe/webhook`.
-5. El webhook firmado crea la `payment_request` si no existe y ejecuta `approve_stripe_payment_request`, que valida `payments.external_reference` contra el `payment_intent.id` antes de acreditar Tinkus, activar suscripción o cambiar rol.
+5. El webhook firmado verifica importe, moneda, usuario y destino. Crea la solicitud si no existe y ejecuta `approve_stripe_payment_request`. Su función interna de aprobación y aplicación de beneficios es común con los pagos manuales.
 
 Detalles operativos:
 
-- Si el usuario cancela PaymentSheet, la App llama `POST /stripe/payment-intents/:paymentIntentId/cancel` y la API marca el `payment` como `cancelled`.
+- Si el usuario cancela PaymentSheet, la App llama `POST /stripe/payment-intents/:paymentIntentId/cancel`. API consulta/cancela con el proveedor antes de cerrar el pago y su solicitud. Si el proveedor ya confirmó el cobro, procesa su aprobación y devuelve el estado real.
 - Al iniciar un nuevo pago Stripe, la API expira intentos gateway pendientes del mismo usuario y tipo con más de 30 minutos.
 - Los webhooks se registran en `stripe_webhook_events` para que reintentos de Stripe no generen aprobaciones o notificaciones duplicadas.
 - Los pagos gateway guardan `amount_minor` y `currency_minor_unit` para conservar el monto exacto enviado a Stripe; `amount` se mantiene por compatibilidad con App/Web y reportes existentes.
 
-Para bases existentes, correr `database/10-stripe-payments.sql`.
+Las bases existentes se actualizan con `npm run db:migrate`. Los esquemas base y las migraciones incrementales forman parte del despliegue actual.
 
 ## Flujo De Gasto
 

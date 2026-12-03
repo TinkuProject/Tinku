@@ -13,21 +13,7 @@ const jsonHeaders = {
 // AUTH
 // =====================================================
 
-function getToken() {
-    if (typeof window === 'undefined') return null;
 
-    return localStorage.getItem('token');
-}
-
-function authHeaders() {
-    const token = getToken();
-
-    return token
-        ? {
-            Authorization: `Bearer ${token}`,
-        }
-        : {};
-}
 
 // =====================================================
 // HTTP
@@ -48,7 +34,7 @@ async function request(
         cache: 'no-store',
         headers: {
             ...(body ? jsonHeaders : {}),
-            ...authHeaders(),
+
             ...(headers || {}),
         },
         body:

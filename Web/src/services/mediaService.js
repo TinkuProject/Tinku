@@ -3,13 +3,6 @@ import { apiFetch } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
-function authHeader() {
-  if (typeof window === 'undefined') return {};
-
-  const token = localStorage.getItem('token');
-
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
 async function http(path, { method = 'GET', body, signal, headers } = {}) {
   const isFormData = body instanceof FormData;
@@ -19,10 +12,10 @@ async function http(path, { method = 'GET', body, signal, headers } = {}) {
     signal,
     cache: 'no-store',
     headers: isFormData
-      ? { ...authHeader(), ...(headers || {}) }
+      ? { ...(headers || {}) }
       : {
         'Content-Type': 'application/json',
-        ...authHeader(),
+
         ...(headers || {}),
       },
     body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,

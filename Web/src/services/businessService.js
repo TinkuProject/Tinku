@@ -13,21 +13,7 @@ const jsonHeaders = {
 // TOKEN
 // ========================================
 
-function getToken() {
-  if (typeof window === "undefined") return null;
 
-  return localStorage.getItem("token");
-}
-
-function authHeaders() {
-  const token = getToken();
-
-  return token
-    ? {
-      Authorization: `Bearer ${token}`,
-    }
-    : {};
-}
 
 // ========================================
 // REQUEST GENERAL

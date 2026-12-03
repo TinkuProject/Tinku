@@ -5,6 +5,7 @@ import {
   FaImage,
   FaTimes,
 } from 'react-icons/fa';
+import { UPLOAD_POLICY, WEB_IMAGE_ACCEPT } from '@/generated/media-policy';
 
 export default function ImageUploader({
   value,
@@ -46,7 +47,7 @@ export default function ImageUploader({
 
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept={WEB_IMAGE_ACCEPT}
               className="hidden"
               onChange={onFileChange}
               disabled={
@@ -76,7 +77,7 @@ export default function ImageUploader({
           <FaImage className="text-sky-600" />
 
           Formatos permitidos:
-          JPG, PNG, WEBP — original hasta 20 MB; se comprime a un máximo de 5 MB antes de subir.
+          JPG, PNG, WEBP — original hasta {UPLOAD_POLICY.image.maxOriginalBytes / (1024 * 1024)} MB; se comprime a un máximo de {UPLOAD_POLICY.image.maxUploadBytes / (1024 * 1024)} MB antes de subir.
         </p>
       </div>
 

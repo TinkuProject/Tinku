@@ -11,6 +11,7 @@ import { getUserClientFromRequest, supabaseAdmin } from "../config/supabase-clie
 import { OwnershipService } from "../services/ownership.service";
 import { isPrivileged } from "../helper/role.helper";
 import { PublicEntityVisibilityService } from "../services/public-entity-visibility.service";
+import { StorageService } from "../services/storage.service";
 
 export class MediaController {
 
@@ -57,7 +58,7 @@ export class MediaController {
       );
 
       const media = await service.create(validated);
-      res.status(201).json(media);
+      res.status(201).json(await StorageService.presentMedia(media));
     } catch (err) {
       return handleError(res, err, req);
     }
@@ -67,8 +68,8 @@ export class MediaController {
     try {
       const service = this.getPublicService();
       const rows = await service.getAll();
-
-      res.json(rows);
+      res.set("Cache-Control", "private, no-store");
+      res.json(await Promise.all(rows.map(row => StorageService.presentMedia(row))));
     } catch (err) {
       return handleError(res, err, req);
     }
@@ -92,7 +93,8 @@ export class MediaController {
         throw new Error("Media not found");
       }
 
-      res.json(row);
+      if (row.entity_type === "payment") res.set("Cache-Control", "private, no-store");
+      res.json(await StorageService.presentMedia(row));
     } catch (err) {
       return handleError(res, err, req);
     }
@@ -115,8 +117,9 @@ export class MediaController {
         entityIds,
         validated.entity_type
       );
-
-      res.json(result);
+      if (validated.entity_type === "payment") res.set("Cache-Control", "private, no-store");
+      res.json(Object.fromEntries(await Promise.all(Object.entries(result).map(async ([id, rows]) =>
+        [id, await Promise.all(rows.map(row => StorageService.presentMedia(row)))]))));
     } catch (err) {
       return handleError(res, err, req);
     }
@@ -140,7 +143,7 @@ export class MediaController {
       );
 
       const updated = await service.update(id, data);
-      res.json(updated);
+      res.json(await StorageService.presentMedia(updated));
     } catch (err) {
       return handleError(res, err, req);
     }
@@ -186,8 +189,8 @@ export class MediaController {
         validated.entity_id,
         validated.entity_type
       );
-
-      res.json(mediaList);
+      if (validated.entity_type === "payment") res.set("Cache-Control", "private, no-store");
+      res.json(await Promise.all(mediaList.map(row => StorageService.presentMedia(row))));
     } catch (err) {
       return handleError(res, err, req);
     }
@@ -217,8 +220,8 @@ export class MediaController {
         validated.entity_id,
         validated.entity_type
       );
-
-      res.json(media);
+      if (validated.entity_type === "payment") res.set("Cache-Control", "private, no-store");
+      res.json(media ? await StorageService.presentMedia(media) : null);
     } catch (err) {
       return handleError(res, err, req);
     }

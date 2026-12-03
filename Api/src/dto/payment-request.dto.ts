@@ -1,4 +1,5 @@
 import { ApprovalStatus, PaymentType } from "../constants/enums.constants";
+import type { CommercialTerms } from "../generated/finance-contract";
 
 export interface PaymentRequest {
   id: number;
@@ -20,6 +21,9 @@ export interface PaymentRequest {
     method: string;
     status: string;
     amount: number;
+    amount_minor?: number | null;
+    currency_minor_unit?: number | null;
+    commercial_snapshot?: CommercialTerms | null;
     currency: string;
     external_reference?: string | null;
     description?: string | null;

@@ -23,14 +23,14 @@ class SubmitResult {
 
 class BusinessFormController extends ChangeNotifier {
   BusinessFormController(
-      this._businessSvc,
-      this._categorySvc,
-      this._entityUpdateController,
-      this.media,
-      this.hours,
-      this.transport,
-      this.socials,
-      ) {
+    this._businessSvc,
+    this._categorySvc,
+    this._entityUpdateController,
+    this.media,
+    this.hours,
+    this.transport,
+    this.socials,
+  ) {
     media.addListener(notifyListeners);
     hours.addListener(notifyListeners);
     transport.addListener(notifyListeners);
@@ -81,9 +81,7 @@ class BusinessFormController extends ChangeNotifier {
     transport.reset();
     socials.reset();
 
-    hours.setDraftContext(
-      entityType: OpeningEntity.business,
-    );
+    hours.setDraftContext(entityType: OpeningEntity.business);
   }
 
   void setCategory(int? id) {
@@ -102,10 +100,7 @@ class BusinessFormController extends ChangeNotifier {
       await loadInitialData(type: b.businessType);
     }
 
-    transport.setContext(
-      entityType: VisitEntity.business,
-      entityId: b.id,
-    );
+    transport.setContext(entityType: VisitEntity.business, entityId: b.id);
 
     nameCtrl.text = b.name;
     nitCtrl.text = b.nit ?? '';
@@ -122,10 +117,7 @@ class BusinessFormController extends ChangeNotifier {
           entityType: MediaEntityType.business,
         ),
       ),
-      hours.load(
-        entityType: OpeningEntity.business,
-        entityId: b.id,
-      ),
+      hours.load(entityType: OpeningEntity.business, entityId: b.id),
       socials.load(entityId: b.id),
     ]);
   }
@@ -143,7 +135,10 @@ class BusinessFormController extends ChangeNotifier {
     String? userId,
   }) async {
     if (loading || _submitted) {
-      return const SubmitResult(false, 'El formulario ya se está guardando o fue enviado.');
+      return const SubmitResult(
+        false,
+        'El formulario ya se está guardando o fue enviado.',
+      );
     }
     if (!(formKey.currentState?.validate() ?? false) ||
         selectedCategoryId == null) {
@@ -151,7 +146,10 @@ class BusinessFormController extends ChangeNotifier {
     }
 
     if (hours.operatingHours.isEmpty) {
-      return const SubmitResult(false, "Agregue al menos un horario de apertura");
+      return const SubmitResult(
+        false,
+        "Agregue al menos un horario de apertura",
+      );
     }
 
     loading = true;
@@ -168,6 +166,12 @@ class BusinessFormController extends ChangeNotifier {
         lng: lng,
         isAdmin: isAdmin,
       );
+      final issues = validateBusinessInput({
+        ...baseData,
+        'business_type': businessTypeToString(type),
+        'location': {'latitude': lat, 'longitude': lng},
+      });
+      if (issues.isNotEmpty) return SubmitResult(false, issues.values.first);
 
       // =========================
       // CREATE
@@ -195,10 +199,7 @@ class BusinessFormController extends ChangeNotifier {
           b,
           files: List.of(media.newMedia),
           creation: _creation,
-          details: {
-            'hours': _buildHoursData(),
-            'socials': _buildSocialsData(),
-          },
+          details: {'hours': _buildHoursData(), 'socials': _buildSocialsData()},
         );
         _submitted = true;
 
@@ -216,10 +217,7 @@ class BusinessFormController extends ChangeNotifier {
         await _businessSvc.update(id, {
           ...baseData,
           'business_type': typeStr,
-          'location': {
-            'latitude': lat,
-            'longitude': lng,
-          },
+          'location': {'latitude': lat, 'longitude': lng},
           'updated_at': DateTime.now().toIso8601String(),
         });
 
@@ -254,10 +252,7 @@ class BusinessFormController extends ChangeNotifier {
         data: {
           ...baseData,
           'business_type': typeStr,
-          'media': {
-            'add': uploadedUrls,
-            'remove': removedMediaIds,
-          },
+          'media': {'add': uploadedUrls, 'remove': removedMediaIds},
           'socials': _buildSocialsData(),
           'hours': _buildHoursData(),
         },
@@ -314,7 +309,9 @@ class BusinessFormController extends ChangeNotifier {
       'website': websiteCtrl.text.trim(),
       'description': descCtrl.text.trim(),
       'category_id': selectedCategoryId,
-      'validated': isAdmin ? (_original?.validated ?? true) : _original?.validated,
+      'validated': isAdmin
+          ? (_original?.validated ?? true)
+          : _original?.validated,
       'updated_at': DateTime.now().toIso8601String(),
     };
   }
@@ -323,10 +320,10 @@ class BusinessFormController extends ChangeNotifier {
     return socials.socialNetworks
         .map(
           (s) => {
-        'platform': s.platform.trim().toLowerCase(),
-        'url': socials.buildProfileUrl(s.platform, s.url),
-      },
-    )
+            'platform': s.platform.trim().toLowerCase(),
+            'url': socials.buildProfileUrl(s.platform, s.url),
+          },
+        )
         .toList();
   }
 
@@ -334,11 +331,11 @@ class BusinessFormController extends ChangeNotifier {
     return hours.operatingHours
         .map(
           (h) => {
-        'week_day': h.weekDay.name,
-        'start_time': TimeUtils.normalize(h.startTime),
-        'end_time': TimeUtils.normalize(h.endTime),
-      },
-    )
+            'week_day': h.weekDay.name,
+            'start_time': TimeUtils.normalize(h.startTime),
+            'end_time': TimeUtils.normalize(h.endTime),
+          },
+        )
         .toList();
   }
 }

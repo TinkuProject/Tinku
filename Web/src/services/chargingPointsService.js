@@ -5,19 +5,6 @@ const API_URL =
     process.env.NEXT_PUBLIC_API_URL ||
     'http://localhost:3000';
 
-function authHeader() {
-    if (typeof window === 'undefined')
-        return {};
-
-    const token =
-        localStorage.getItem('token');
-
-    return token
-        ? {
-            Authorization: `Bearer ${token}`,
-        }
-        : {};
-}
 
 async function ensureOk(res) {
     let data = {};
@@ -60,7 +47,7 @@ async function request(
             headers: {
                 'Content-Type':
                     'application/json',
-                ...authHeader(),
+
             },
             body: body
                 ? JSON.stringify(body)

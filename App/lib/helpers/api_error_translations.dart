@@ -1,5 +1,13 @@
 String? translateDomainError(String message) {
   const messages = <String, String>{
+    'payment conditions changed. refresh the offer and reconcile any transfer before retrying.':
+        'La oferta cambió. Revisa las condiciones actuales. Si ya transferiste, consulta tu historial y contacta a soporte antes de repetir el pago.',
+    'payment conditions do not match the commercial offer':
+        'El monto no coincide con la oferta actual. Si ya transferiste, contacta a soporte antes de repetir el pago.',
+    'commercial offer not found or inactive':
+        'Esta oferta ya no está disponible. Revisa tu historial si ya realizaste un pago.',
+    'payment is still initializing. retry the same purchase.':
+        'El pago todavía se está iniciando. Espera y reintenta esta misma compra.',
     'business already exists at this address':
         'Ya existe un negocio con ese nombre y dirección. Revisa tus negocios antes de continuar.',
     'event already exists at this address and time':
@@ -16,8 +24,7 @@ String? translateDomainError(String message) {
         'No se pudo leer el archivo. Selecciona una imagen o un PDF válido.',
     'image dimensions too large':
         'La imagen es demasiado grande. Reduce sus dimensiones e intenta nuevamente.',
-    'too many files':
-        'Puedes adjuntar hasta 6 archivos por envío.',
+    'too many files': 'Puedes adjuntar hasta 6 archivos por envío.',
     'email changes require verification':
         'Verifica el nuevo correo antes de guardar el cambio.',
     'stripe payment target mismatch':

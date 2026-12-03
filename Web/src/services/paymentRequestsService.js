@@ -1,28 +1,8 @@
 // File: src/services/paymentRequestsService.js
 import { apiFetch } from '@/services/apiClient';
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
-function getToken() {
-  if (typeof window === 'undefined') return null;
 
-  return (
-    localStorage.getItem('token') ||
-    localStorage.getItem('accessToken') ||
-    localStorage.getItem('access_token')
-  );
-}
-
-function authHeaders() {
-  const token = getToken();
-
-  return token
-    ? {
-      Authorization: `Bearer ${token}`,
-    }
-    : {};
-}
 
 function qs(params = {}) {
   const filteredParams = Object.fromEntries(
@@ -96,24 +76,10 @@ async function request(
     signal,
   } = {}
 ) {
-  const token = getToken();
-
-  if (!token) {
-    const error = new Error(
-      'No se encontró una sesión activa.'
-    );
-
-    error.name = 'PaymentRequestsError';
-    error.status = 401;
-    error.code = 'TOKEN_NOT_FOUND';
-
-    throw error;
-  }
-
   let res;
 
   try {
-    res = await apiFetch(`${API_URL}${path}`, {
+    res = await apiFetch(path, {
       method,
       signal,
       cache: 'no-store',
@@ -122,7 +88,7 @@ async function request(
         ...(body
           ? { 'Content-Type': 'application/json' }
           : {}),
-        ...authHeaders(),
+
         ...(headers || {}),
       },
       body:

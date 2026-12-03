@@ -17,6 +17,57 @@ Implementación actual:
 * Autorización HTTP principalmente por roles mediante `authMiddleware` y `roleMiddleware`.
 * Middleware, services y funciones `SECURITY DEFINER` para proteger operaciones críticas.
 
+## Formularios y mantenimiento en el monorepo
+
+App usa Flutter/Dart y Web usa Next.js/React. Cada cliente conserva sus componentes visuales, estado y acceso a capacidades de la plataforma. La lógica de autorización, cobros, unicidad y persistencia se ejecuta en API/PostgreSQL. Esta distribución respeta las carpetas actuales de cada componente.
+
+### Fuentes y consumidores actuales
+
+| Responsabilidad | Fuente actual | Consumo en clientes |
+|---|---|---|
+| Campos aceptados de un negocio | `contracts/business/openapi.json` | API utiliza el esquema generado; App utiliza el DTO de entrada y validadores generados; Web valida y serializa mediante el código generado. |
+| Reglas de negocio, cargos y duplicados | Servicios de API y funciones/migraciones PostgreSQL | Ambos clientes envían la operación y presentan el resultado. |
+| Creación con archivos y datos relacionados | `Api/src/services/entity-creation.service.ts` | `BaseService.createDataWithFiles` en App y `useEntityCreation` en Web preparan el mismo protocolo. |
+| Tipos y límites de adjuntos | `contracts/media/policy.json` | API, `UploadPreparation` de App y `prepareUploadFiles` de Web consumen constantes generadas, con límites por contexto. |
+| Enums financieros y condiciones comerciales | `contracts/finance/openapi.json` | `generate.cjs` produce los archivos de API, App y Web; CI comprueba su sincronización. |
+| Precios, beneficios y cierre de pagos | `Api/src/services/finance/` y funciones `finance_*` de PostgreSQL | App utiliza el checkout común; Web consulta y administra pagos según los permisos. |
+| Etiquetas y restricciones de campos de negocios | `contracts/business/openapi.json` | Los controles existentes leen las reglas y las variantes de etiqueta de App/Web generadas. |
+| Orden y controles de formulario | Vistas/widgets de App y componentes de Web | Se mantienen por plataforma. No existe un generador de layouts. |
+
+Las rutas de esta tabla parten de la raíz del repositorio. Los contratos cubren condiciones financieras, entrada de negocios y adjuntos. Las solicitudes financieras completas, los modelos de respuesta de negocios y todos los historiales/clientes REST todavía no están cubiertos por generación. Ver [fuentes, generación y alcance](../../contracts/README.md).
+
+### Creación de negocios y comprobantes
+
+1. El cliente recoge los campos y prepara los archivos con las herramientas de su plataforma.
+2. Envía JSON cuando no hay adjuntos o multipart con el objeto JSON en `data` y los archivos en `files`. La clave UUID `Idempotency-Key` identifica el intento dentro del alcance de usuario/operación.
+3. API valida datos, permisos y todos los archivos antes de persistir la entidad. Los datos relacionados admitidos se incluyen en `creation_details`.
+4. La creación, el cargo y los registros relacionados se confirman en una transacción PostgreSQL. Ante fallo se revierte la base y se intenta eliminar los objetos subidos. El almacenamiento externo utiliza compensación; su borrado puede fallar y requiere atención operativa.
+5. En un pago manual, `payment_request` permite crear pago, comprobante y solicitud juntos. El comprobante es obligatorio para ese envío combinado y sus enlaces de lectura requieren autorización.
+
+Referencias de interfaz actuales:
+
+- App: `controllers/business/business_form_controller.dart`, `controllers/finance/purchase_checkout_controller.dart`, `services/base_service.dart` y `services/upload_preparation.dart`, dentro de `App/lib/`.
+- Web: `components/Business/FormBussines.jsx`, `components/Business/BusinessManager.jsx`, `hooks/useEntityCreation.js` y `services/uploadPreparation.js`, dentro de `Web/src/`.
+- Operaciones y compatibilidad de pagos: [guía financiera](10-finance-foundation.md).
+
+### Cómo agregar o modificar un campo
+
+Las restricciones y etiquetas de los campos de negocios conectados se modifican en `contracts/business/openapi.json` y se regeneran desde la raíz con `npm run contracts:generate`. Los límites de adjuntos se mantienen en `contracts/media/policy.json`. API conserva validaciones de autorización y campos administrativos fuera del contrato público.
+
+Agregar un campo nuevo requiere definirlo en el contrato, conectar su valor en el estado/modelo, ubicar su control en las interfaces correspondientes y actualizar persistencia/migración cuando aplique. Los componentes actuales consumen restricciones y etiquetas comunes; la ubicación de campos, el orden de secciones y el resto del diseño siguen definidos por cada plataforma.
+
+Los controles de texto, selección y valores simples pueden beneficiarse de esa definición. Mapas, cámara, selección de archivos y PaymentSheet requieren adaptadores de plataforma y una operación de API común. La API mantiene las validaciones y permisos aunque un campo se oculte o se valide en la interfaz.
+
+El contrato de negocios genera Zod para API y validación ligera para Web, evitando incorporar el runtime de Zod al formulario. Dart utiliza validadores generados desde las mismas restricciones. El esquema de actualización parcial de API se deriva del esquema de creación generado. Las normalizaciones declaradas, como el sitio web sin protocolo, se aplican en sus adaptadores.
+
+Para extender la generación a más entidades se conserva una fuente única por contrato. Las nuevas reglas que no admita el generador requieren ampliarlo explícitamente. JSON Schema describe datos y anotaciones; el orden de secciones y los controles personalizados necesitan metadatos de presentación adicionales. Referencias: [anotaciones de JSON Schema](https://json-schema.org/understanding-json-schema/reference/annotations), [conversión de Zod](https://zod.dev/json-schema).
+
+### Compatibilidad y documentación
+
+La App instalada puede seguir usando un contrato anterior después del despliegue de API. Los nuevos campos deben admitir clientes anteriores mediante opcionalidad, valores predeterminados o una transición de versión explícita. Cambiar un campo obligatorio exige revisar esa compatibilidad. Los formularios actuales se distribuyen con Web y el APK; agregar un archivo de metadatos no actualizaría por sí solo las aplicaciones instaladas.
+
+Cada cambio de contrato debe incluir sus consumidores, regeneración cuando corresponda y documentación de uso en la misma entrega. El README raíz sirve de índice; esta guía describe responsabilidades; `docs/api/routes.md` y `docs/api/flows.md` describen las operaciones. Las guías deben explicar comportamiento y límites vigentes. Los resultados puntuales de auditorías o pruebas pertenecen a su ejecución/CI y el historial de cambios se consulta en Git.
+
 Se prioriza:
 
 * Separación de responsabilidades

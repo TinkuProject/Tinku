@@ -12,22 +12,9 @@ Tinku integra negocios, eventos, turismo, transporte, contenido multimedia, rese
 - El backend usa un pool `pg` con contexto de usuario por transaccion y Firebase Admin para storage.
 - La autorización HTTP combina `authMiddleware`, permisos efectivos de rol/labels y `permissionMiddleware`. `roleMiddleware` permanece como adaptador de compatibilidad y resuelve políticas, no comparaciones directas de roles.
 
-## Cambios Documentados En Esta Revisión
-
-- Se actualizó este README raíz para que funcione como punto de entrada para nuevos developers.
-- Se corrigió `database/01-db.sql`:
-  - `business_claim_requests.documents` tenía un `;` dentro del `CREATE TABLE`.
-  - `media_entity_type` no incluía `charging_point`, aunque el backend sí lo acepta.
-- Se actualizó la guía de desarrollo en `README-dev.md`.
-- Se actualizó la documentación de base de datos en `docs/04-database.md`.
-- Se actualizó la lista de enums en `docs/05-enums.md` para que coincida con `database/01-db.sql` y `src/constants/enums.constants.ts`.
-- Se ajustaron las guías de economía, negocios, transacciones y RLS para reflejar los RPC y flujos actuales.
-- Se actualizó la guía Postman en `docs/api/README.md`.
-- Se agregó soporte de base para almacenes, marketplace, publicaciones con cargo, entregas recompensadas y métricas agregadas de vistas de negocios.
-
 ## Requisitos
 
-- Node.js 20 o superior recomendado.
+- Node.js 22, alineado con el monorepo y CI.
 - npm.
 - PostgreSQL con PostGIS y, si se usarán jobs, `pg_cron`.
 - Firebase Admin service account para Storage.
@@ -128,8 +115,7 @@ puede atender tráfico dependiente de la base.
 ## Seguridad De Producción
 
 - `helmet` agrega headers HTTP defensivos y Express no publica `X-Powered-By`.
-- CORS usa la allowlist `CORS_ALLOWED_ORIGINS`. En producción no se habilita
-  ningún origen web por defecto; clientes nativos y server-to-server, que no
+- CORS admite los orígenes de `CORS_ALLOWED_ORIGINS` y el origen canónico de Web configurado para el monorepo; clientes nativos y server-to-server, que no
   envían `Origin`, siguen admitidos.
 - `express-rate-limit` aplica un límite global por IP y uno más estricto sobre
   `/auth`. Los valores se configuran con `RATE_LIMIT_WINDOW_MS`,
@@ -232,7 +218,7 @@ La API monta rutas sin prefijo global:
 2. **Proveedor automático de cashout.** El flujo actual es de liquidación manual: el administrador realiza el pago externo, registra su referencia y recién entonces aprueba. Si se automatiza, deberá añadirse compensación ante fallos del proveedor.
 3. **Seeds y fixtures.** Los usuarios de prueba son optativos y estan bloqueados en produccion. `npm run test:database` valida fixtures aislados, cobros, devoluciones, concurrencia y permisos.
 
-## Cambios Recientes De Seguridad Y Flujos
+## Seguridad Y Operación
 
 - Auditoría centralizada con `write_audit_log(...)` para cashout, pagos, reservas, check-in de tickets QR, creaciones con cargo y claims de negocio.
 - Cashout implementado con `cashout_requests`, autorización por dueño/admin en la API y aprobación/rechazo vía RPC.
@@ -242,10 +228,8 @@ La API monta rutas sin prefijo global:
 - Claims y ediciones pendientes sólo son visibles para su solicitante/dueño o para admin/master.
 - Las cuentas locales sin correo verificado no pueden iniciar ni renovar sesión. Los códigos tienen vencimiento, cooldown, límite por correo/IP y máximo de intentos persistidos en PostgreSQL.
 - El pool PostgreSQL tiene límites y timeouts configurables con `DB_POOL_MAX`, `DB_IDLE_TIMEOUT_MS`, `DB_CONNECTION_TIMEOUT_MS` y `DB_STATEMENT_TIMEOUT_MS`.
-- Las migraciones `0026` a `0029` corrigen expiración horaria de eventos, notificaciones estructuradas, búsquedas con `pg_trgm`, triggers uniformes de `updated_at` y retención/incidencias de Marketplace.
-- `0030` agrega idempotencia de pedidos, validacion del ciclo de reservas, correo verificado, dias cobrados de impulsos y cola push persistente. Ver [despliegue de seguridad](docs/09-security-rollout.md) para documentos antiguos, cuentas heredadas y firma Android.
-- `0031` agrega una descripción opcional a pagos y mantiene alineados el esquema base y las bases existentes.
-- `0032` agrega claves de creación persistentes y protección contra negocios y eventos duplicados. Conserva los duplicados existentes para revisión.
+- Las búsquedas usan `pg_trgm`, las entidades tienen mantenimiento de `updated_at` y Marketplace utiliza retención e incidencias de entrega. Los pedidos y las creaciones con cargo utilizan claves idempotentes.
+- Ver [despliegue de seguridad](docs/09-security-rollout.md) para documentos antiguos, cuentas heredadas y firma Android, y [operaciones financieras](docs/10-finance-foundation.md) para precios, condiciones y comprobantes.
 - Antes de ejecutar `0026` en una base existente, un superusuario debe habilitar `pg_trgm` con `CREATE EXTENSION IF NOT EXISTS pg_trgm;`; la migración se detiene sin registrarse si falta la extensión.
 - Pruebas API: `npm test`. Las pruebas económicas reales se ejecutan con `TEST_DATABASE_URL` y `npm run test:integration`; esta URL debe apuntar a una base exclusiva ya migrada. La prueba de carga usa `/auth/login`, `/businesses` y `/notifications/unread-count`.
 
@@ -263,6 +247,8 @@ El proxy del VPS también debe admitir las solicitudes: ver `deploy/nginx-api-up
 
 ## Documentación
 
+- [Arquitectura y mantenimiento de formularios](docs/01-architecture.md#formularios-y-mantenimiento-en-el-monorepo): fuentes, consumidores y cambios de campos entre API, App y Web.
+- [Contratos y operaciones financieras](docs/10-finance-foundation.md): generación, cotizaciones, pagos manuales, Stripe y comprobantes privados.
 - `README-dev.md`: guía de desarrollo y onboarding.
 - `docs/01-architecture.md`: módulos y responsabilidades.
 - `docs/02-roles-permissions.md`: roles, permisos efectivos, RBAC y reglas de ownership.
@@ -276,10 +262,12 @@ El proxy del VPS también debe admitir las solicitudes: ver `deploy/nginx-api-up
 - `docs/api/routes.md`: catálogo central de endpoints, acceso y uso.
 - `docs/api/flows.md`: flujos de uso de punta a punta.
 
-## Verificación Realizada
+## Comprobaciones
 
 ```bash
 npm run build
+npm test
+npm run test:database
 ```
 
-Resultado: build exitoso.
+`build` comprueba TypeScript. Las pruebas de base requieren el entorno aislado indicado en [la guía de desarrollo](README-dev.md). Los resultados vigentes se consultan en la ejecución de CI o en la salida local; esta guía describe los comandos y su alcance.

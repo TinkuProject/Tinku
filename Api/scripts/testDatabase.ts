@@ -32,7 +32,7 @@ async function run() {
       // Simulate upgrading a database that predates the new optional columns.
       await db.query("ALTER TABLE payments DROP COLUMN IF EXISTS description");
       await db.query("ALTER TABLE business_claim_requests DROP COLUMN IF EXISTS review_comment");
-      for (const migration of ["0031_payment_description.sql", "0032_atomic_entity_creation.sql", "0034_business_claim_review_comment.sql"]) {
+      for (const migration of ["0031_payment_description.sql", "0032_atomic_entity_creation.sql", "0033_transport_route_order_integrity.sql", "0034_business_claim_review_comment.sql", "0035_finance_terms_and_lifecycle.sql"]) {
         await db.query(fs.readFileSync(path.join(__dirname, "../database/migrations", migration), "utf8"));
       }
       const paymentDescription = await db.query(
@@ -48,7 +48,7 @@ async function run() {
         throw new Error("Migration 0034 did not add business_claim_requests.review_comment");
       }
       await db.query("COMMIT");
-      console.log("Fresh schema and migrations 0030, 0031, 0032 and 0034 validated in an isolated database.");
+      console.log("Fresh schema and migrations 0030 through 0035 validated in an isolated database.");
     } finally { await db.end(); }
     const files = fs.readdirSync(path.join(__dirname, "../tests-integration"))
       .filter(file => file.endsWith(".test.js")).map(file => path.join(__dirname, "../tests-integration", file));

@@ -12,6 +12,9 @@ class PaymentModel {
   final PaymentType type;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final int? amountMinor;
+  final int? currencyMinorUnit;
+  final CommercialTerms? commercialSnapshot;
 
   PaymentModel({
     required this.id,
@@ -24,6 +27,9 @@ class PaymentModel {
     required this.type,
     required this.createdAt,
     this.updatedAt,
+    this.amountMinor,
+    this.currencyMinorUnit,
+    this.commercialSnapshot,
   });
 
   factory PaymentModel.fromJson(Map<String, dynamic> json) {
@@ -34,6 +40,12 @@ class PaymentModel {
       status: paymentStatusFromString(readString(json['status'])),
       amount: readDouble(json['amount']),
       currency: readString(json['currency'], fallback: 'BOB'),
+      amountMinor: (json['amount_minor'] as num?)?.toInt(),
+      currencyMinorUnit: (json['currency_minor_unit'] as num?)?.toInt(),
+      commercialSnapshot: json['commercial_snapshot'] is Map
+          ? CommercialTerms.fromJson(
+              Map<String, dynamic>.from(json['commercial_snapshot']))
+          : null,
       externalReference: json['external_reference']?.toString(),
       type: paymentTypeFromString(readString(json['type'])),
       createdAt: DateTime.parse(json['created_at']),
@@ -60,11 +72,13 @@ class CreatePaymentModel {
   final double amount;
   final PaymentMethod method;
   final PaymentType type;
+  final CommercialTerms? expectedTerms;
 
   CreatePaymentModel({
     required this.amount,
     required this.method,
     required this.type,
+    this.expectedTerms,
   });
 
   Map<String, dynamic> toJson() {
@@ -72,6 +86,12 @@ class CreatePaymentModel {
       'amount': amount,
       'method': paymentMethodToString(method),
       'type': paymentTypeToString(type),
+      if (expectedTerms != null) ...{
+        'amount_minor': expectedTerms!.amountMinor,
+        'currency_minor_unit': 2,
+        'currency': expectedTerms!.currency,
+        'expected_terms': expectedTerms!.toJson(),
+      },
     };
   }
 }

@@ -1,18 +1,14 @@
 import { apiFetch } from '@/services/apiClient';
 
-function getToken() {
-  return typeof window === 'undefined' ? null : localStorage.getItem('token');
-}
 
 async function request(path, { method = 'GET', body, signal } = {}) {
-  const token = getToken();
   const response = await apiFetch(path, {
     method,
     signal,
     cache: 'no-store',
     headers: {
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });

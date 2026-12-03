@@ -5,6 +5,7 @@ import 'base_service.dart';
 import 'auth_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'creation_request.dart';
+import '../core/enums.dart';
 
 class PaymentService extends BaseService<PaymentModel> {
   PaymentService(AuthService authService, {http.Client? client})
@@ -18,6 +19,17 @@ class PaymentService extends BaseService<PaymentModel> {
   @override
   Map<String, dynamic> toJson(PaymentModel model) {
     return model.toJson();
+  }
+
+  Future<CommercialTerms> quote(PaymentType type, {int? targetId}) async {
+    final uri = Uri.parse('$baseUrl/$endpoint/quote').replace(queryParameters: {
+      'type': type.name,
+      if (targetId != null) 'targetId': '$targetId',
+    });
+    final response =
+        await request(() async => client.get(uri, headers: await headers()));
+    return CommercialTerms.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>);
   }
 
   Future<PaymentModel> createPayment(CreatePaymentModel model) async {
@@ -75,12 +87,13 @@ class PaymentService extends BaseService<PaymentModel> {
   // =========================
   // SOFT DELETE
   // =========================
-  Future<void> softDelete(int id) async {
-    await request(
+  Future<PaymentModel> softDelete(int id) async {
+    final response = await request(
       () async => client.patch(
         Uri.parse('$baseUrl/$endpoint/$id'),
         headers: await headers(),
       ),
     );
+    return fromJson(jsonDecode(response.body));
   }
 }

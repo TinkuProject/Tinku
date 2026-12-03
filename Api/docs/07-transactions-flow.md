@@ -25,18 +25,22 @@ Uso:
 
 Flujo:
 
-1. Usuario autenticado crea `payment`.
-2. Usuario crea `payment_request`.
+1. Usuario autenticado consulta `GET /payments/quote` con tipo y destino cuando corresponde.
+2. Envía `POST /payments` con un comprobante y `payment_request` en el mismo multipart, conservando la clave de creación para reintentos. Las condiciones recibidas se envían como `expected_terms`.
 3. Admin/master aprueba o rechaza.
 4. Al aprobar, `approve_payment_request` actualiza payment/request y aplica el efecto:
-   - `partner_upgrade`: cambia rol a `partner` y otorga Tinkus de `upgrade_to_partner`;
-   - `coin_purchase`: otorga Tinkus del `coin_package`;
-   - `subscription`: crea `user_subscription` y otorga bonus si el plan lo define.
+   - `partner_upgrade`: promueve a socio cuando corresponde y otorga el bonus capturado;
+   - `coin_purchase`: otorga los Tinkus capturados del paquete;
+   - `subscription`: crea la suscripción con la duración y beneficios capturados.
+
+Las operaciones usan `commercial_snapshot`, que conserva las condiciones de la compra ante cambios de catálogo. El flujo separado de pago, comprobante y solicitud permanece por compatibilidad; los clientes actuales deben preferir la creación conjunta. `PATCH /payments/:id` cierra pagos manuales pendientes junto con su solicitud; los gateway requieren verificar primero el estado del proveedor. Los estados de pago y revisión tienen significados distintos. Ver [operaciones financieras](10-finance-foundation.md).
 
 Rutas relacionadas:
 
+- `GET /payments/quote`
 - `POST /payments`
 - `GET /payments/me`
+- `PATCH /payments/:id`
 - `POST /payment-requests`
 - `GET /payment-requests/me`
 - `PATCH /payment-requests/:id/approve`

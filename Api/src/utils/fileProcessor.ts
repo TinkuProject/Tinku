@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { MEDIA_RULES } from "../config/media.config";
+import { MEDIA_RULES, UPLOAD_POLICY } from "../config/media.config";
 import { MediaType } from "../constants/enums.constants";
 import { ProcessedFile } from "../types/media.type";
 import { AppError } from "./AppError";
@@ -45,8 +45,8 @@ export const processFile = async (
     const metadata = await sharp(file.buffer).metadata();
 
     if (
-      (metadata.width && metadata.width > 8000) ||
-      (metadata.height && metadata.height > 8000)
+      (metadata.width && metadata.width > UPLOAD_POLICY.image.maxInputDimension) ||
+      (metadata.height && metadata.height > UPLOAD_POLICY.image.maxInputDimension)
     ) {
       throw new AppError("Image dimensions too large", 400);
     }
@@ -54,12 +54,12 @@ export const processFile = async (
     const buffer = await sharp(file.buffer)
       .rotate()
       .resize({
-        width: 1600,
-        height: 1600,
+        width: UPLOAD_POLICY.image.outputDimension,
+        height: UPLOAD_POLICY.image.outputDimension,
         fit: "inside",
         withoutEnlargement: true,
       })
-      .webp({ quality: 80 })
+      .webp({ quality: UPLOAD_POLICY.image.serverWebpQuality })
       .toBuffer();
 
     return {

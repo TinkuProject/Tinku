@@ -6,14 +6,16 @@ import {
   PaymentIdInput,
 } from "../validation/payments.validation";
 import { PaymentStatus } from "../constants/enums.constants";
-import { assertDirectOwner } from "../helper/role.helper";
+import { PricingService } from "./finance/pricing.service";
+import { GatewayCancellation, PaymentLifecycleService } from "./finance/payment-lifecycle.service";
 
 export class PaymentsService {
   constructor(private readonly dao: PaymentsDAO) { }
 
   async create(
     input: PaymentCreateInput,
-    user_id: string
+    user_id: string,
+    targetId?: number
   ): Promise<Payment> {
     if (input.method === "gateway" || input.external_reference || input.stripe_client_request_id || input.gateway_target_id) {
       throw new Error("Gateway payments must be processed by Stripe");
@@ -23,7 +25,7 @@ export class PaymentsService {
     }
 
     return this.dao.create({
-      ...input,
+      ...await new PricingService().prepareManual(input, targetId),
       user_id,
     });
   }
@@ -84,25 +86,10 @@ export class PaymentsService {
   // =========================
   async softDelete(
     input: PaymentIdInput,
-    user_id: string
+    user_id: string,
+    cancelGateway?: GatewayCancellation
   ): Promise<Payment> {
-    const payment = await this.dao.findById(input);
-    if (!payment) throw new Error("Payment not found");
-
-    assertDirectOwner(payment.user_id, user_id, "Payment not found");
-
-    if (payment.status === "approved") {
-      throw new Error("Cannot delete approved payment");
-    }
-
-    if (payment.status === "cancelled") {
-      throw new Error("Payment already cancelled");
-    }
-
-    return this.dao.update({
-      id: payment.id,
-      status: "cancelled",
-    });
+    return new PaymentLifecycleService(this.dao).cancel(input.id, user_id, cancelGateway);
   }
 
   // =========================

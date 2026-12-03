@@ -1,40 +1,26 @@
+import '../finance/purchase_checkout_controller.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/enums.dart';
 import '../../models/coin_package_model.dart';
-import '../../models/payment_model.dart';
 import '../../models/user_model.dart';
 import '../../services/coin_package_service.dart';
 import '../../services/media_service.dart';
-import '../../services/payment_request_service.dart';
-import '../../services/payment_service.dart';
-import '../../services/stripe_payment_service.dart';
-import '../../services/storage_service.dart';
-import '../../services/creation_request.dart';
 
-class BuyCoinsController extends ChangeNotifier {
-  final _creation = CreationRequest();
+class BuyCoinsController extends PurchaseCheckoutController {
   final CoinPackageService coinPackageService;
-  final PaymentService paymentService;
-  final PaymentRequestService paymentRequestService;
-  final StorageService storageService;
   final MediaService mediaService;
-  final StripePaymentService stripePaymentService;
 
   BuyCoinsController({
     required this.coinPackageService,
-    required this.paymentService,
-    required this.paymentRequestService,
-    required this.storageService,
+    required super.paymentService,
     required this.mediaService,
-    required this.stripePaymentService,
+    required super.stripePaymentService,
   });
 
   bool loading = false;
-  bool saving = false;
 
   List<CoinPackageModel> packs = [];
   List<CoinPackageModel> visiblePacks = [];
@@ -68,7 +54,8 @@ class BuyCoinsController extends ChangeNotifier {
               entityType: MediaEntityType.coin_package,
             );
 
-            _qrCache[pack.id] = mediaList.isNotEmpty ? mediaList.first.url : null;
+            _qrCache[pack.id] =
+                mediaList.isNotEmpty ? mediaList.first.url : null;
           } catch (_) {
             _qrCache[pack.id] = null;
           }
@@ -85,6 +72,7 @@ class BuyCoinsController extends ChangeNotifier {
   }
 
   Future<void> selectPack(CoinPackageModel pack) async {
+    if (saving) return;
     if (selectedPack?.id == pack.id) return;
     selectedPack = pack;
     notifyListeners();
@@ -108,56 +96,19 @@ class BuyCoinsController extends ChangeNotifier {
   // BUY
   // =========================
 
-  Future<void> confirmAndBuy(UserModel user) async {
-    if (saving) return;
-    final pack = selectedPack;
+  Future<void> confirmAndBuy(UserModel user) => _purchase(false);
 
-    if (pack == null) {
-      throw Exception('No hay paquete seleccionado.');
-    }
+  Future<void> payWithStripe() => _purchase(true);
 
-    if (receiptFile == null) {
-      throw Exception('Debes subir tu comprobante antes de continuar.');
-    }
-
-    saving = true;
-    notifyListeners();
-
-    try {
-      await paymentService.createPaymentWithProof(
-        CreatePaymentModel(
-          amount: pack.cashAmount,
-          method: PaymentMethod.qr,
-          type: PaymentType.coin_purchase,
-        ),
-        proof: XFile(receiptFile!.path), creation: _creation, targetId: pack.id,
-      );
-    } finally {
-      saving = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> payWithStripe() async {
-    if (saving) return;
-    final pack = selectedPack;
-
-    if (pack == null) {
-      throw Exception('No hay paquete seleccionado.');
-    }
-
-    saving = true;
-    notifyListeners();
-
-    try {
-      await stripePaymentService.pay(
+  Future<void> _purchase(bool gateway) async {
+    final item = selectedPack;
+    if (item == null) throw Exception('Selecciona una oferta para continuar.');
+    await purchase(
         type: PaymentType.coin_purchase,
-        targetId: pack.id,
-        merchantDisplayName: 'Tinku',
-      );
-    } finally {
-      saving = false;
-      notifyListeners();
-    }
+        targetId: item.id,
+        displayedAmount: item.cashAmount,
+        displayedTinkus: item.tinkusAmount,
+        proof: receiptFile == null ? null : XFile(receiptFile!.path),
+        gateway: gateway);
   }
 }

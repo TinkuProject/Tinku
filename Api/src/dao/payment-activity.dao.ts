@@ -34,7 +34,7 @@ export class PaymentActivityDAO {
            pr.id,
            'payment_request'::text AS kind,
            pr.type::text AS raw_type,
-           pr.status::text AS status,
+           CASE WHEN p.status IN ('cancelled', 'failed', 'expired') THEN p.status::text ELSE pr.status::text END AS status,
            COALESCE(
              p.amount,
              CASE
@@ -50,8 +50,8 @@ export class PaymentActivityDAO {
            pr.payment_id,
            pr.target_id,
            CASE
-             WHEN pr.type = 'coin_purchase' THEN cp.name
-             WHEN pr.type = 'subscription' THEN sp.name
+             WHEN pr.type IN ('coin_purchase', 'subscription') THEN
+               COALESCE(p.commercial_snapshot->>'label', cp.name, sp.name)
              WHEN pr.type = 'marketplace_order' THEN '#' || pr.target_id::text
              ELSE NULL
            END AS target_label,

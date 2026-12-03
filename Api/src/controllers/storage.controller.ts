@@ -8,10 +8,7 @@ import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest } from "../config/supabase-client.config";
 import { withTransaction } from "../config/database.config";
 import { cleanupUploadedFiles, persistMediaFiles, prepareMediaFiles } from "../services/entity-creation.service";
-import { MAX_MEDIA_FILES, MAX_UPLOAD_TOTAL_SIZE } from "../config/media.config";
-
-const MAX_PAYMENT_PROOF_FILES = 1;
-const MAX_PROFILE_FILES = 1;
+import { MAX_UPLOAD_TOTAL_SIZE, UPLOAD_POLICY, maxMediaFilesFor } from "../config/media.config";
 
 export class StorageController {
   private static getServices(req: Request) {
@@ -46,12 +43,9 @@ export class StorageController {
         return res.status(413).json({ error: "Upload total size is too large" });
       }
 
-      const maxFiles =
-        entityType === "payment" || entityType === "user"
-          ? MAX_PAYMENT_PROOF_FILES
-          : MAX_MEDIA_FILES;
+      const maxFiles = maxMediaFilesFor(entityType);
 
-      if (entityType === "user" && files.length > MAX_PROFILE_FILES) {
+      if (entityType === "user" && files.length > UPLOAD_POLICY.contexts.user.maxFiles) {
         return res.status(400).json({ error: "Only one profile file is allowed" });
       }
 
@@ -64,14 +58,17 @@ export class StorageController {
       await ownershipService.validate(entityType, entityId, req.user);
 
       const processed = await prepareMediaFiles(files);
-      const filesMeta = await withTransaction(() => persistMediaFiles(
-        entityType, entityId, processed, uploadedPaths, persistMedia
-      ));
-      const urls = filesMeta.map(file => file.url);
+      const responseFiles = await withTransaction(async () => {
+        const filesMeta = await persistMediaFiles(entityType, entityId, processed, uploadedPaths, persistMedia);
+        return entityType === "payment"
+          ? Promise.all(filesMeta.map(async file => ({ ...file, url: await StorageService.signedReadUrl(file.url) })))
+          : filesMeta;
+      });
+      const urls = responseFiles.map(file => file.url);
 
       return res.status(201).json({
         urls,
-        files: filesMeta,
+        files: responseFiles,
         upload_mode: uploadMode,
       });
     } catch (err) {

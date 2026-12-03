@@ -65,6 +65,9 @@ class PaymentActivityItem {
 
   final String title;
   final ApprovalStatus status;
+
+  /// Preserve financial states while keeping the legacy approval projection.
+  final String? rawStatus;
   final String statusLabel;
 
   final double amount;
@@ -92,6 +95,7 @@ class PaymentActivityItem {
     required this.type,
     required this.title,
     required this.status,
+    this.rawStatus,
     required this.statusLabel,
     required this.amount,
     required this.amountLabel,
@@ -112,14 +116,21 @@ class PaymentActivityItem {
   bool get isFinancialTransaction =>
       kind == PaymentActivityKind.financialTransaction;
 
-  bool get isPending => status == ApprovalStatus.pending;
-  bool get isApproved => status == ApprovalStatus.approved;
-  bool get isRejected => status == ApprovalStatus.rejected;
+  String get statusCode => rawStatus ?? approvalStatusToString(status);
+  bool get isPending => statusCode == 'pending';
+  bool get isApproved => statusCode == 'approved';
+  bool get isRejected => statusCode == 'rejected';
+  bool get isFailed => statusCode == 'failed';
+  bool get isCancelled => statusCode == 'cancelled' || statusCode == 'expired';
+  bool get isReversed => statusCode == 'reversed';
 
   bool get isIncome => flow == PaymentActivityFlow.income;
   bool get isExpense => flow == PaymentActivityFlow.expense;
 
   IconData get icon {
+    if (isCancelled) return Icons.block_rounded;
+    if (isReversed) return Icons.undo_rounded;
+    if (isFailed) return Icons.error_outline_rounded;
     if (isPending) {
       return Icons.hourglass_top_rounded;
     }
@@ -136,6 +147,9 @@ class PaymentActivityItem {
   }
 
   Color get iconColor {
+    if (isCancelled) return Colors.grey;
+    if (isReversed) return Colors.purple;
+    if (isFailed) return AppColors.error;
     if (isPending) {
       return Colors.orange;
     }
@@ -152,6 +166,9 @@ class PaymentActivityItem {
   }
 
   Color get amountColor {
+    if (isCancelled) return Colors.grey;
+    if (isReversed) return Colors.purple;
+    if (isFailed) return AppColors.error;
     if (isPending) {
       return Colors.orange;
     }
@@ -178,20 +195,21 @@ class PaymentActivityItem {
             'payment_request',
       ),
       flow: paymentActivityFlowFromString(
-        _readString(json, 'flow') ??
-            _readString(json, 'movement') ??
-            'expense',
+        _readString(json, 'flow') ?? _readString(json, 'movement') ?? 'expense',
       ),
       type: _readString(json, 'type') ?? '',
       title: _readString(json, 'title') ?? '',
       status: _readApprovalStatus(
         _readString(json, 'status') ?? 'pending',
       ),
-      statusLabel:
-      _readString(json, 'statusLabel') ?? _readString(json, 'status_label') ?? '',
+      rawStatus: _readString(json, 'status') ?? 'pending',
+      statusLabel: _readString(json, 'statusLabel') ??
+          _readString(json, 'status_label') ??
+          '',
       amount: _readDouble(json, 'amount') ?? 0,
-      amountLabel:
-      _readString(json, 'amountLabel') ?? _readString(json, 'amount_label') ?? '',
+      amountLabel: _readString(json, 'amountLabel') ??
+          _readString(json, 'amount_label') ??
+          '',
       currency: _readString(json, 'currency') ?? 'BOB',
       createdAt: _readDate(json, 'createdAt') ??
           _readDate(json, 'created_at') ??
@@ -202,11 +220,11 @@ class PaymentActivityItem {
       description: _readString(json, 'description'),
       comment: _readString(json, 'comment'),
       reviewedBy:
-      _readString(json, 'reviewedBy') ?? _readString(json, 'reviewed_by'),
-      reviewedAt: _readDate(json, 'reviewedAt') ??
-          _readDate(json, 'reviewed_at'),
+          _readString(json, 'reviewedBy') ?? _readString(json, 'reviewed_by'),
+      reviewedAt:
+          _readDate(json, 'reviewedAt') ?? _readDate(json, 'reviewed_at'),
       referenceId:
-      _readInt(json, 'referenceId') ?? _readInt(json, 'reference_id'),
+          _readInt(json, 'referenceId') ?? _readInt(json, 'reference_id'),
       purpose: _readString(json, 'purpose'),
     );
   }
@@ -218,7 +236,7 @@ class PaymentActivityItem {
       'flow': paymentActivityFlowToString(flow),
       'type': type,
       'title': title,
-      'status': approvalStatusToString(status),
+      'status': statusCode,
       'statusLabel': statusLabel,
       'amount': amount,
       'amountLabel': amountLabel,
@@ -243,6 +261,7 @@ class PaymentActivityItem {
     String? type,
     String? title,
     ApprovalStatus? status,
+    String? rawStatus,
     String? statusLabel,
     double? amount,
     String? amountLabel,
@@ -265,6 +284,8 @@ class PaymentActivityItem {
       type: type ?? this.type,
       title: title ?? this.title,
       status: status ?? this.status,
+      rawStatus: rawStatus ??
+          (status == null ? this.rawStatus : approvalStatusToString(status)),
       statusLabel: statusLabel ?? this.statusLabel,
       amount: amount ?? this.amount,
       amountLabel: amountLabel ?? this.amountLabel,
@@ -326,7 +347,7 @@ class PaymentActivityItem {
       case 'cancelled':
       case 'reversed':
       default:
-        return ApprovalStatus.rejected;
+        return ApprovalStatus.pending;
     }
   }
 }

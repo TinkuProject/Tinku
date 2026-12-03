@@ -9,6 +9,7 @@
     "test:integration": "npm run build && node --test tests-integration/*.test.js",
     "test:database": "npm run build && ts-node scripts/testDatabase.ts",
     "storage:privatize-claims": "ts-node scripts/privatizeClaimDocuments.ts",
+    "storage:privatize-payments": "node dist/scripts/privatize-payment-proofs.js",
     "security:seed-accounts": "ts-node scripts/secureSeedAccounts.ts",
     "start": "npm run db:migrate && node dist/index.js",
     "seed": "ts-node scripts/seedUsers.ts",

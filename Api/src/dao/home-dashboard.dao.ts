@@ -181,8 +181,10 @@ export class HomeDashboardDAO {
                    WHERE pr.status = 'approved' AND p.currency = 'BOB'
                      AND pr.created_at >= CURRENT_TIMESTAMP - INTERVAL '60 days'
                      AND pr.created_at < CURRENT_TIMESTAMP - INTERVAL '30 days'), 0) AS revenue_previous_30_days,
-         COALESCE((SELECT SUM(amount)::bigint FROM financial_transactions
-                   WHERE type = 'purchase' AND status = 'approved' AND payment_id IS NOT NULL), 0) AS tinkus_sold,
+         COALESCE((SELECT SUM(ft.amount)::bigint FROM financial_transactions ft
+                   JOIN payments p ON p.id = ft.payment_id
+                   WHERE ft.type IN ('purchase', 'reward') AND ft.status = 'approved'
+                     AND p.type = 'coin_purchase' AND p.status = 'approved'), 0) AS tinkus_sold,
          (SELECT COUNT(*) FROM payment_requests WHERE status = 'approved')::int AS approved_payments,
          (SELECT COUNT(*) FROM payment_requests WHERE status = 'rejected')::int AS rejected_payments,
          (SELECT COUNT(*) FROM coin_packages WHERE status = 'active')::int AS active_packages,

@@ -180,16 +180,7 @@ export async function loginUser(payload) {
  * GET CURRENT USER
  * =========================
  */
-export async function getCurrentUser(token) {
-    if (!token) {
-        return {
-            success: false,
-            message: 'No se encontró un token de acceso.',
-            status: 401,
-            code: 'ACCESS_TOKEN_MISSING',
-        };
-    }
-
+export async function getCurrentUser() {
     try {
         const response = await apiFetch(
             `${API_URL}/auth/me`,
@@ -198,7 +189,7 @@ export async function getCurrentUser(token) {
                 cache: 'no-store',
                 headers: {
                     Accept: 'application/json',
-                    Authorization: `Bearer ${token}`,
+
                 },
             }
         );
@@ -332,19 +323,6 @@ export async function refreshAccessToken(
  * =========================
  */
 export async function changePassword(payload) {
-    const token =
-        typeof window !== 'undefined'
-            ? localStorage.getItem('token')
-            : null;
-
-    if (!token) {
-        return {
-            success: false,
-            message: 'No hay sesión activa',
-            status: 401,
-        };
-    }
-
     try {
         const response = await apiFetch(
             `${API_URL}/auth/change-password`,
@@ -353,7 +331,7 @@ export async function changePassword(payload) {
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
+
                 },
                 body: JSON.stringify(payload),
             }
@@ -403,19 +381,6 @@ export async function adminChangeUserPassword(
     userId,
     password
 ) {
-    const token =
-        typeof window !== 'undefined'
-            ? localStorage.getItem('token')
-            : null;
-
-    if (!token) {
-        return {
-            success: false,
-            message: 'No hay sesión activa',
-            status: 401,
-        };
-    }
-
     try {
         const response = await apiFetch(
             `${API_URL}/auth/users/${userId}/password`,
@@ -424,7 +389,7 @@ export async function adminChangeUserPassword(
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
+
                 },
                 body: JSON.stringify({
                     password,
@@ -475,19 +440,6 @@ export async function changeUserEmail(
     userId,
     email
 ) {
-    const token =
-        typeof window !== 'undefined'
-            ? localStorage.getItem('token')
-            : null;
-
-    if (!token) {
-        return {
-            success: false,
-            message: 'No hay sesión activa',
-            status: 401,
-        };
-    }
-
     try {
         const response = await apiFetch(
             `${API_URL}/auth/users/${userId}/email`,
@@ -496,7 +448,7 @@ export async function changeUserEmail(
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
+
                 },
                 body: JSON.stringify({
                     email,

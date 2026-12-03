@@ -3,6 +3,7 @@ import { Payment } from "../dto/payment.dto";
 import { PaymentCreateInput, PaymentUpdateInput, PaymentIdInput,
 } from "../validation/payments.validation";
 import { PaymentMethod, PaymentStatus, PaymentType } from "../constants/enums.constants";
+import type { CommercialTerms } from "../services/finance/pricing.service";
 
 export class PaymentsDAO {
   private table = "payments";
@@ -22,6 +23,7 @@ export class PaymentsDAO {
       description: data.description ?? null,
       stripe_client_request_id: data.stripe_client_request_id,
       gateway_target_id: data.gateway_target_id ?? null,
+      commercial_snapshot: data.commercial_snapshot ?? null,
       type: data.type as PaymentType,
       created_at: new Date(data.created_at),
       updated_at: data.updated_at
@@ -31,7 +33,7 @@ export class PaymentsDAO {
   }
 
   async create(
-    input: PaymentCreateInput & { user_id: string }
+    input: PaymentCreateInput & { user_id: string; commercial_snapshot?: CommercialTerms | null }
   ): Promise<Payment> {
     const { data, error } = await this.db
       .from(this.table)

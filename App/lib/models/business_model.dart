@@ -90,20 +90,19 @@ class BusinessModel {
 
   Map<String, dynamic> toJson() {
     return {
-      'category_id': categoryId,
+      ...BusinessCreateInput(
+        categoryId: categoryId,
+        name: name,
+        nit: nit,
+        description: description ?? '',
+        phone: phone,
+        email: email,
+        businessType: businessType,
+        address: address,
+        location: BusinessLocation(latitude: latitude, longitude: longitude),
+        website: website,
+      ).toJson(),
       'owner_id': ownerId,
-      'name': name,
-      'nit': nit,
-      'description': description,
-      'phone': phone,
-      'email': email,
-      'business_type': businessTypeToString(businessType),
-      'address': address,
-      'location': {
-        'latitude': latitude,
-        'longitude': longitude,
-      },
-      'website': website,
       'validated': validated,
       'status': businessStatusToString(status),
     };

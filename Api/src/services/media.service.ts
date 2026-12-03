@@ -2,11 +2,16 @@ import { MediaDAO } from "../dao/media.dao";
 import { Media } from "../dto/media.dto";
 import { MediaCreateInput, MediaUpdateInput } from "../validation/media.validation";
 import { MediaEntityType } from "../constants/enums.constants";
+import { StorageService } from "./storage.service";
 
 export class MediaService {
   constructor(private dao: MediaDAO) {}
 
   async create(data: MediaCreateInput): Promise<Media> {
+    if (data.entity_type === "payment") {
+      const path = StorageService.assertEntityFile(data.url, "payment", data.entity_id);
+      data = { ...data, url: StorageService.buildPublicUrl(path) };
+    }
     // si es primary → limpiar anteriores
     if (data.is_primary) {
       await this.clearPrimary(data.entity_id, data.entity_type);
@@ -44,6 +49,11 @@ export class MediaService {
 
     if (!existing) {
       throw new Error("Media not found");
+    }
+
+    if (existing.entity_type === "payment" && data.url !== undefined) {
+      const path = StorageService.assertEntityFile(data.url, "payment", existing.entity_id);
+      data = { ...data, url: StorageService.buildPublicUrl(path) };
     }
 
     // si cambia a primary → limpiar anteriores

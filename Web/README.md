@@ -1,40 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# Tinku Web
 
-## Getting Started
+Landing pública y panel administrativo de Tinku, construidos con Next.js Pages Router, React y Tailwind CSS. Web consume la API del monorepo; los permisos, cobros y escrituras de base se validan en el servidor.
 
-First, run the development server:
+## Desarrollo
+
+Requisitos: Node.js 22 y npm. Desde `Web/`:
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+El servidor de desarrollo usa `http://localhost:3000` por defecto. Crear `.env.local`, excluido de Git, con la API local que corresponda:
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3003
+```
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+Las variables `NEXT_PUBLIC_*` se incorporan al cliente. Los secretos de API, Stripe y Firebase Admin pertenecen al servidor. La configuración productiva de dominios se mantiene en `../config/domains.json` y el workflow obtiene el origen de API mediante `../deploy/public-config.cjs`.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+## Estructura
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Directorio | Responsabilidad |
+|---|---|
+| `src/pages/` | Rutas de la landing y del panel. |
+| `src/components/` | Formularios, tarjetas, revisiones y controles visuales. |
+| `src/hooks/` | Estado y orquestación de los flujos de interfaz. |
+| `src/services/` | Operaciones HTTP, sesión y preparación de adjuntos. |
+| `src/context/` | Estado compartido de usuario y sesión. |
+| `src/generated/` | Definiciones generadas desde contratos del monorepo. |
 
-## Learn More
+## Formularios y archivos
 
-To learn more about Next.js, take a look at the following resources:
+`components/Business/FormBussines.jsx` define los campos visuales del negocio y `BusinessManager.jsx` coordina la pantalla. Su creación con archivos utiliza `hooks/useEntityCreation.js`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+1. Conserva una clave UUID por borrador y evita dos envíos simultáneos desde la misma instancia.
+2. Prepara los adjuntos con `services/uploadPreparation.js`, usando las capacidades del navegador para comprimir imágenes.
+3. Envía JSON o multipart con `data`, `files` y, cuando corresponde, `creation_details`.
+4. API valida y coordina creación, archivos, datos relacionados y cargos. Un error se presenta al usuario; las reglas de unicidad y los permisos se resuelven en el servidor.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Consultar el protocolo y los límites en [creación con archivos de API](../Api/README.md#creación-con-archivos). Los valores de preparación y las restricciones de adjuntos provienen de `../contracts/media/policy.json`, mediante `src/generated/media-policy.js`. Las claves de borrador de este hook no se conservan después de recargar la página.
 
-## Deploy on Vercel
+## Sesión y revisión de pagos
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`services/apiClient.js` expone `apiFetch`, implementado por `sessionManager.js`. Este cliente incorpora el token, coordina su renovación, restringe el destino a la API configurada y conserva la sesión ante un fallo temporal de renovación. Los servicios financieros, CRUD y `useEntityCreation` utilizan esa vía para autenticar sus operaciones.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+`usePaymentRequests` carga solicitudes y comprobantes; los componentes de `components/Review/` permiten revisarlas según los permisos. Las condiciones capturadas del pago y su estado financiero se presentan por separado del estado de revisión. Los enlaces privados a comprobantes vencen y se deben obtener de nuevo consultando media.
+
+## Contratos y mantenimiento
+
+`src/generated/finance-contract.js` proviene de `../contracts/finance/openapi.json`. Incluye enums financieros, lectura de condiciones comerciales y etiquetas de estado. Desde la raíz:
+
+```bash
+npm run contracts:generate
+npm run contracts:check
+```
+
+`src/generated/business-contract.js` genera la normalización/validación de creación y edición, las opciones de tipo de negocio y los metadatos de campos desde `../contracts/business/openapi.json`. Los formularios actuales consumen esas restricciones y etiquetas, conservando HTML, clases CSS y distribución. La salida no incorpora Zod al bundle del formulario.
+
+La disposición de los campos y los servicios REST completos siguen definidos en Web. Al agregar un campo, consultar la [guía de contratos](../contracts/README.md) y la [guía de arquitectura y mantenimiento](../Api/docs/01-architecture.md#formularios-y-mantenimiento-en-el-monorepo); documentar el comportamiento vigente en la misma entrega que el código. La [guía financiera](../Api/docs/10-finance-foundation.md) describe el alcance del contrato y las operaciones comunes.
+
+## Comprobaciones y despliegue
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+`npm test` comprueba preparación de adjuntos, límites por contexto, compresión con un adaptador simulado y errores de archivos. Los casos comunes de negocios también se ejecutan contra el código generado de Web en la suite de API; ver [pruebas de contratos](../contracts/README.md#pruebas-de-regresión). ESLint y build comprueban código y compilación. Los flujos con API requieren además una base migrada y validación funcional. El despliegue utiliza Vercel con `Web/` como raíz y la promoción definida en el workflow. Ver [despliegue del monorepo](../docs/migration/monorepo-deploy.md).

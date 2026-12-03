@@ -2,6 +2,7 @@ import { firebaseBucket } from "../config/firebase-client.config";
 import { MediaEntityType } from "../constants/enums.constants";
 import { UploadFileParams, ReplaceFileParams } from "../types/storage.type";
 import { randomUUID } from "crypto";
+import { Media } from "../dto/media.dto";
 
 export class StorageService {
 
@@ -66,6 +67,12 @@ export class StorageService {
       action: "read", expires: Date.now() + 15 * 60 * 1000,
     });
     return signed;
+  }
+
+  static async presentMedia(media: Media): Promise<Media> {
+    if (media.entity_type !== "payment") return media;
+    this.assertEntityFile(media.url, "payment", media.entity_id);
+    return { ...media, url: await this.signedReadUrl(media.url) };
   }
 
 

@@ -11,6 +11,7 @@ router.use(authMiddleware);
 
 router.post("/", ...entityCreateUpload, controller.create);
 router.get("/me", controller.getMine);
+router.get("/quote", controller.quote);
 router.get("/:id", controller.getById);
 router.patch("/:id", controller.softDelete); 
 

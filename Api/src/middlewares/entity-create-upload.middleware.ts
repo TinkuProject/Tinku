@@ -1,22 +1,22 @@
 import { RequestHandler } from "express";
 import multer from "multer";
-import { MAX_MEDIA_FILES, MAX_UPLOAD_TOTAL_SIZE, MEDIA_RULES } from "../config/media.config";
+import { MAX_MEDIA_FILES, MAX_UPLOAD_TOTAL_SIZE, MEDIA_RULES, UPLOAD_POLICY } from "../config/media.config";
 import { AppError } from "../utils/AppError";
 
 export const mediaUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: MEDIA_RULES.video.maxSize,
+    fileSize: Math.max(...Object.values(MEDIA_RULES).map(rule => rule.maxSize)),
     files: MAX_MEDIA_FILES,
-    fields: 4,
-    fieldSize: 1024 * 1024,
-    parts: MAX_MEDIA_FILES + 4,
+    fields: UPLOAD_POLICY.multipartFields,
+    fieldSize: UPLOAD_POLICY.multipartFieldBytes,
+    parts: MAX_MEDIA_FILES + UPLOAD_POLICY.multipartFields,
   },
 });
 
 export const checkUploadLength: RequestHandler = (req, _res, next) => {
   const length = Number(req.headers["content-length"]);
-  next(length > MAX_UPLOAD_TOTAL_SIZE + 1024 * 1024
+  next(length > MAX_UPLOAD_TOTAL_SIZE + UPLOAD_POLICY.multipartFieldBytes
     ? new AppError("Upload total size is too large", 413)
     : undefined);
 };

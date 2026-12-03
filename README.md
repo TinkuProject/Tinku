@@ -7,6 +7,7 @@ Repositorio para la API Node.js, la aplicación Flutter para Android y la web p�
 - `Api/`: API persistente Node.js con PostgreSQL/PostGIS.
 - `App/`: aplicación Flutter. El workflow compila y firma el APK Android de producción.
 - `Web/`: landing y panel web desplegados juntos en Vercel. La URL estable de descarga es `/downloads/tinku-latest.apk` y redirige al release activo en el VPS.
+- `contracts/`: contratos de datos financieros y de entrada de negocios, metadatos de campos y política de adjuntos. Genera las definiciones que consumen API, App y Web. Ver [uso y mantenimiento](contracts/README.md).
 - `config/domains.json`: dominios productivos y rutas estables.
 - `config/environments/production.env`: valores públicos de build no relacionados con dominios. No guardar secretos aquí.
 - `deploy/`: empaquetado, validaciones y despliegue del backend.
@@ -14,9 +15,28 @@ Repositorio para la API Node.js, la aplicación Flutter para Android y la web p�
 
 ## Flujo
 
-Cada pull request y cada push a `main` ejecuta las comprobaciones de API, web y Flutter. En `main`, el despliegue de producción se activa cuando `TINKU_DEPLOY_ENABLED` vale `true` y se limita a los componentes afectados: `Api/` publica API, `App/` compila y publica APK, y `Web/` publica en Vercel. `config/domains.json` activa los tres destinos; un `workflow_dispatch` en `main` permite forzar el despliegue completo. La API aplica las migraciones y comprueba `/health/ready` antes de dar por bueno el cambio.
+Cada pull request y cada push a `main` comprueba la sincronización de los contratos generados y selecciona las verificaciones de API, Web y Flutter según los archivos afectados. Los cambios en `contracts/`, `config/domains.json`, el `package.json` raíz o los workflows activan las tres verificaciones. En `main`, el despliegue de producción se activa cuando `TINKU_DEPLOY_ENABLED` vale `true` y se limita a los componentes afectados: `Api/` publica API, `App/` compila y publica APK, y `Web/` publica en Vercel. Un `workflow_dispatch` en `main` permite forzar el despliegue completo. La API aplica las migraciones y comprueba `/health/ready` antes de dar por bueno el cambio.
 
 Para validar localmente, instala Node.js 22, Flutter 3.35.6 y las dependencias de cada componente. Los scripts raíz son `npm run check:api`, `npm run check:web` y `npm run check:app`.
+
+## Mantenimiento de formularios y contratos
+
+API conserva su estructura de rutas, controladores, servicios, DAOs y validaciones. App conserva sus controladores, servicios, vistas y widgets; Web utiliza páginas, hooks, servicios y componentes. Los clientes implementan los controles visuales de su plataforma y consumen las mismas operaciones de API.
+
+La creación con archivos usa un protocolo común en API: JSON o multipart con `data`, `files`, `creation_details` e `Idempotency-Key`. El servidor controla validación, permisos, persistencia y cobros. La selección y compresión de imágenes se implementan con herramientas de Flutter y del navegador, respectivamente.
+
+Los contratos se mantienen desde la raíz:
+
+```bash
+npm run contracts:generate
+npm run contracts:check
+```
+
+Las restricciones y etiquetas de los campos conectados de negocios y las reglas de carga se generan desde una definición común. Los formularios conservan su distribución y sus controles actuales; agregar un campo nuevo todavía requiere conectar sus valores y ubicarlo en cada interfaz. El generador no produce layouts ni todos los modelos de respuesta o clientes REST.
+
+La [guía de arquitectura y mantenimiento](Api/docs/01-architecture.md#formularios-y-mantenimiento-en-el-monorepo) explica dónde se define cada responsabilidad y cómo incorporar campos. La [guía financiera](Api/docs/10-finance-foundation.md) describe las operaciones y límites actuales. Las guías de [App](App/README.md), [Web](Web/README.md) y [API](Api/README.md) detallan cada componente.
+
+Los cambios de comportamiento se documentan en la misma entrega que el código: se actualizan los ejemplos, contratos, configuración y límites vigentes. Git conserva el historial; los README y guías describen cómo funciona la versión actual y señalan explícitamente las capacidades pendientes.
 
 ## Puesta en marcha de producción
 

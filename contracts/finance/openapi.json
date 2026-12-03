@@ -1,0 +1,49 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Tinku financial contracts", "version": "1.0.0" },
+  "paths": {
+    "/payments/quote": {
+      "get": {
+        "operationId": "getCommercialTerms",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "type", "in": "query", "required": true, "schema": { "$ref": "#/components/schemas/CheckoutType" } },
+          { "name": "targetId", "in": "query", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Current conditions. Informational quote, not a price reservation. Send as expected_terms when creating a payment.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommercialTerms" } } } },
+          "400": { "description": "Invalid offer or missing target" },
+          "401": { "description": "Authentication required" },
+          "409": { "description": "Offer unavailable or inactive" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer" } },
+    "schemas": {
+      "PaymentMethod": { "type": "string", "enum": ["qr", "gateway", "cash_point"] },
+      "PaymentStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "failed", "cancelled", "expired"] },
+      "ApprovalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+      "TransactionStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "failed", "cancelled", "reversed"] },
+      "PaymentType": { "type": "string", "enum": ["partner_upgrade", "coin_purchase", "subscription", "product_publication", "marketplace_order"] },
+      "CheckoutType": { "type": "string", "enum": ["partner_upgrade", "coin_purchase", "subscription"] },
+      "CommercialTerms": {
+        "type": "object",
+        "required": ["version", "type", "target_id", "label", "currency", "amount_minor", "tinkus", "duration_months", "captured_at", "source"],
+        "properties": {
+          "version": { "type": "integer", "const": 1 },
+          "type": { "$ref": "#/components/schemas/PaymentType" },
+          "target_id": { "type": ["integer", "null"], "minimum": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "currency": { "type": "string", "const": "BOB" },
+          "amount_minor": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "tinkus": { "type": "integer", "minimum": 0 },
+          "duration_months": { "type": ["integer", "null"], "minimum": 1 },
+          "captured_at": { "type": "string", "format": "date-time" },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

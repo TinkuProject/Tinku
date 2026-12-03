@@ -1,0 +1,36 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Tinku business input contracts", "version": "1.0.0" },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "BusinessType": {
+        "type": "string", "enum": ["business", "service"],
+        "x-labels": { "business": "Negocio", "service": "Servicio" }
+      },
+      "BusinessLocation": {
+        "type": "object", "required": ["latitude", "longitude"],
+        "properties": {
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
+        }
+      },
+      "BusinessCreateInput": {
+        "type": "object",
+        "required": ["category_id", "name", "description", "business_type", "address", "location"],
+        "properties": {
+          "category_id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "title": "Categoría", "x-labels": { "app": "Categoría *", "web": "Categoría *" } },
+          "name": { "type": "string", "minLength": 2, "maxLength": 150, "title": "Nombre", "x-labels": { "app": "Nombre *", "web": "Nombre *" } },
+          "nit": { "type": ["string", "null"], "maxLength": 20, "title": "NIT", "x-labels": { "app": "NIT (opcional)", "web": "NIT" } },
+          "description": { "type": "string", "minLength": 1, "maxLength": 500, "title": "Descripción", "x-trim": true, "x-labels": { "app": "Descripción *", "web": "Descripción" } },
+          "phone": { "type": ["string", "null"], "maxLength": 20, "title": "Teléfono", "x-labels": { "app": "Teléfono (opcional)", "web": "Teléfono" } },
+          "email": { "type": ["string", "null"], "maxLength": 100, "format": "email", "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$", "title": "Correo electrónico", "x-labels": { "app": "Correo electrónico (opcional)", "web": "Email" } },
+          "business_type": { "$ref": "#/components/schemas/BusinessType", "title": "Tipo de negocio", "x-labels": { "app": "Tipo de negocio", "web": "Tipo de negocio" } },
+          "address": { "type": "string", "minLength": 3, "maxLength": 250, "title": "Dirección" },
+          "location": { "$ref": "#/components/schemas/BusinessLocation", "title": "Ubicación" },
+          "website": { "type": ["string", "null"], "maxLength": 150, "format": "uri", "x-normalization": "http-url", "title": "Sitio web", "x-labels": { "app": "Sitio web (opcional)", "web": "Website" } }
+        }
+      }
+    }
+  }
+}

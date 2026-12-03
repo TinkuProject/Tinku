@@ -1,3 +1,5 @@
+import { BUSINESS_TYPE } from "../generated/business-contract";
+import { PAYMENT_METHODS, PAYMENT_STATUS, PAYMENT_TYPE, APPROVAL_STATUS, TRANSACTION_STATUS } from "../generated/finance-contract";
 // =========================
 // USERS
 // =========================
@@ -20,30 +22,16 @@ export const TRANSACTION_TYPES = [
 ] as const;
 export type TransactionType = typeof TRANSACTION_TYPES[number];
 
-export const TRANSACTION_STATUS = [
-  "pending",
-  "approved",
-  "rejected",
-  "failed",
-  "cancelled",
-  "reversed",
-] as const;
+export { TRANSACTION_STATUS } from "../generated/finance-contract";
 export type TransactionStatus = typeof TRANSACTION_STATUS[number];
 
 // =========================
 // PAYMENTS
 // =========================
-export const PAYMENT_METHODS = ["qr", "gateway", "cash_point"] as const;
+export { PAYMENT_METHODS } from "../generated/finance-contract";
 export type PaymentMethod = typeof PAYMENT_METHODS[number];
 
-export const PAYMENT_STATUS = [
-  "pending",
-  "approved",
-  "rejected",
-  "failed",
-  "cancelled",
-  "expired",
-] as const;
+export { PAYMENT_STATUS } from "../generated/finance-contract";
 export type PaymentStatus = typeof PAYMENT_STATUS[number];
 
 // =========================
@@ -60,21 +48,15 @@ export type SubscriptionStatus = typeof SUBSCRIPTION_STATUS[number];
 // =========================
 // APPROVAL
 // =========================
-export const APPROVAL_STATUS = ["pending", "approved", "rejected"] as const;
+export { APPROVAL_STATUS } from "../generated/finance-contract";
 export type ApprovalStatus = typeof APPROVAL_STATUS[number];
 
-export const PAYMENT_TYPE = [
-  "partner_upgrade",
-  "coin_purchase",
-  "subscription",
-  "product_publication",
-  "marketplace_order",
-] as const;
+export { PAYMENT_TYPE } from "../generated/finance-contract";
 export type PaymentType = typeof PAYMENT_TYPE[number];
 // =========================
 // BUSINESS / CONTENT
 // =========================
-export const BUSINESS_TYPE = ["business", "service"] as const;
+export { BUSINESS_TYPE } from "../generated/business-contract";
 export type BusinessType = typeof BUSINESS_TYPE[number];
 
 export const BUSINESS_STATUS = ["active", "inactive", "suspended", "pending"] as const;

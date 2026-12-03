@@ -5,16 +5,6 @@ const API_URL =
     process.env.NEXT_PUBLIC_API_URL ??
     'http://localhost:3000';
 
-const authHeader = () => {
-    const token =
-        typeof window !== 'undefined'
-            ? localStorage.getItem('token')
-            : null;
-
-    return token
-        ? { Authorization: `Bearer ${token}` }
-        : {};
-};
 
 async function getErrorMessage(res, fallback) {
     try {
@@ -47,7 +37,7 @@ export async function listUsers() {
     const res = await apiFetch(`${API_URL}/users`, {
         method: 'GET',
         headers: {
-            ...authHeader(),
+
         },
     });
 
@@ -70,7 +60,7 @@ export async function createUser(payload) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            ...authHeader(),
+
         },
         body: JSON.stringify(payload),
     });
@@ -98,7 +88,7 @@ export async function getUser(id) {
         {
             method: 'GET',
             headers: {
-                ...authHeader(),
+
             },
         }
     );
@@ -128,7 +118,7 @@ export async function updateUser(id, payload) {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
-            ...authHeader(),
+
         },
         body: JSON.stringify(payload),
     });
@@ -168,7 +158,7 @@ export async function deleteUser(id) {
         {
             method: 'DELETE',
             headers: {
-                ...authHeader(),
+
             },
         }
     );
@@ -209,7 +199,7 @@ export async function getProfilePicture() {
         {
             method: 'GET',
             headers: {
-                ...authHeader(),
+
             },
         }
     );
@@ -244,7 +234,7 @@ export async function updateProfilePicture(file) {
         {
             method: 'POST',
             headers: {
-                ...authHeader(),
+
             },
             body: formData,
         }

@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from 'react';
 import MapPicker from '@/components/Business/MapPicker';
+import { BUSINESS_FIELDS, BUSINESS_TYPE_OPTIONS, businessFieldProps } from '@/generated/business-contract';
+import { UPLOAD_POLICY, WEB_IMAGE_ACCEPT } from '@/generated/media-policy';
 
 export default function BusinessForm({
   formData,
@@ -12,10 +14,7 @@ export default function BusinessForm({
   onSubmit,
   onCancel, // opcional
   categoryOptions = [],
-  businessTypes = [
-    { value: 'business', label: 'Negocio' },
-    { value: 'service', label: 'Servicio' },
-  ],
+  businessTypes = BUSINESS_TYPE_OPTIONS,
 
   // imágenes controladas por el padre
   files = [],
@@ -69,6 +68,7 @@ export default function BusinessForm({
             </label>
             <select
               name="business_type"
+              {...businessFieldProps('business_type')}
               value={formData.business_type}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
@@ -83,13 +83,13 @@ export default function BusinessForm({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Categoría *
+              {BUSINESS_FIELDS.category_id['x-labels'].web}
             </label>
             <select
               name="category_id"
+              {...businessFieldProps('category_id')}
               value={formData.category_id ?? ''}
               onChange={onChange}
-              required
               className="w-full border border-slate-300 p-3 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
             >
               <option value="" disabled>
@@ -105,16 +105,16 @@ export default function BusinessForm({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Nombre *
+              {BUSINESS_FIELDS.name['x-labels'].web}
             </label>
             <input
               type="text"
               name="name"
+              {...businessFieldProps('name')}
               placeholder="Ej. Café Andino"
               value={formData.name}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
-              required
             />
           </div>
         </div>
@@ -123,11 +123,12 @@ export default function BusinessForm({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              NIT
+              {BUSINESS_FIELDS.nit['x-labels'].web}
             </label>
             <input
               type="text"
               name="nit"
+              {...businessFieldProps('nit')}
               placeholder="Opcional"
               value={formData.nit}
               onChange={onChange}
@@ -137,11 +138,12 @@ export default function BusinessForm({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Email
+              {BUSINESS_FIELDS.email['x-labels'].web}
             </label>
             <input
               type="email"
               name="email"
+              {...businessFieldProps('email')}
               placeholder="correo@dominio.com"
               value={formData.email}
               onChange={onChange}
@@ -151,11 +153,12 @@ export default function BusinessForm({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Teléfono
+              {BUSINESS_FIELDS.phone['x-labels'].web}
             </label>
             <input
               type="text"
               name="phone"
+              {...businessFieldProps('phone')}
               placeholder="+591..."
               value={formData.phone}
               onChange={onChange}
@@ -206,11 +209,12 @@ export default function BusinessForm({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div className="sm:col-span-1">
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Website
+              {BUSINESS_FIELDS.website['x-labels'].web}
             </label>
             <input
               type="text"
               name="website"
+              {...businessFieldProps('website')}
               placeholder="https://..."
               value={formData.website}
               onChange={onChange}
@@ -222,10 +226,11 @@ export default function BusinessForm({
         {/* Descripción */}
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">
-            Descripción
+            {BUSINESS_FIELDS.description['x-labels'].web}
           </label>
           <textarea
             name="description"
+            {...businessFieldProps('description')}
             rows={3}
             placeholder="Breve descripción del negocio…"
             value={formData.description}
@@ -247,7 +252,7 @@ export default function BusinessForm({
             id="business-images"
             type="file"
             multiple
-            accept="image/png,image/jpeg,image/webp"
+            accept={WEB_IMAGE_ACCEPT}
             onChange={handleFileInput}
             className="hidden"
           />
@@ -261,7 +266,7 @@ export default function BusinessForm({
                 Haz clic para seleccionar imágenes
               </p>
               <p className="text-slate-500 text-sm">
-                Hasta 6 imágenes PNG/JPG/WEBP, máx. 20 MB c/u. Se optimizan al guardar.
+                Hasta {UPLOAD_POLICY.maxFiles} imágenes PNG/JPG/WEBP, máx. {UPLOAD_POLICY.image.maxOriginalBytes / (1024 * 1024)} MB c/u. Se optimizan al guardar.
               </p>
               {files?.length > 0 && (
                 <p className="text-slate-500 text-xs mt-1">

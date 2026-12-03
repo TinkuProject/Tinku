@@ -1,25 +1,8 @@
 // File: src/services/subscriptionPlansService.js
 import { apiFetch } from '@/services/apiClient';
 
-const API_URL =
-    process.env.NEXT_PUBLIC_API_URL ??
-    'http://localhost:3000';
+const BASE = '/subscription-plans';
 
-const BASE =
-    `${API_URL}/subscription-plans`;
-
-const authHeader = () => {
-    const token =
-        typeof window !== 'undefined'
-            ? localStorage.getItem('token')
-            : null;
-
-    return token
-        ? {
-            Authorization: `Bearer ${token}`,
-        }
-        : {};
-};
 
 async function request(
     url,
@@ -34,7 +17,7 @@ async function request(
                         'application/json',
                 }
                 : {}),
-            ...authHeader(),
+
             ...(options.headers || {}),
         },
         cache: 'no-store',

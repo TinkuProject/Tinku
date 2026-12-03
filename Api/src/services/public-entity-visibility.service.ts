@@ -8,13 +8,18 @@ export class PublicEntityVisibilityService {
     viewerId?: string
   ): Promise<string[]> {
     const uniqueIds = [...new Set(entityIds.map(String))];
-    if (uniqueIds.length === 0 || entityType === "payment") return [];
+    if (uniqueIds.length === 0) return [];
 
     const numericIds = uniqueIds.map(Number);
     let sql: string;
     let values: unknown[];
 
     switch (entityType) {
+      case "payment":
+        if (!viewerId) return [];
+        sql = `SELECT id::text AS id FROM payments WHERE id = ANY($1::bigint[]) AND user_id = $2::uuid`;
+        values = [numericIds, viewerId];
+        break;
       case "user":
         sql = `SELECT id::text AS id FROM users
                WHERE id = ANY($1::uuid[]) AND status = 'active'`;

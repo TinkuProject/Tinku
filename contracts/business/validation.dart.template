@@ -1,0 +1,78 @@
+class BusinessFieldRule {
+  final String title;
+  final String label;
+  final String kind;
+  final bool required;
+  final int? minLength;
+  final int? maxLength;
+  final num? minimum;
+  final num? maximum;
+  final String? format;
+  final String? pattern;
+  final String? normalization;
+  final List<String>? values;
+
+  const BusinessFieldRule({required this.title, required this.label,
+    required this.kind, required this.required, this.minLength, this.maxLength,
+    this.minimum, this.maximum, this.format, this.pattern, this.normalization, this.values});
+
+  String? validate(dynamic value) {
+    if (value == null || (value is String && value.trim().isEmpty)) {
+      return required ? 'Este campo es obligatorio.' : null;
+    }
+    if (kind == 'enum') {
+      final code = value is BusinessType ? value.name : value;
+      return values!.contains(code) ? null : 'Selecciona una opción válida.';
+    }
+    if (kind == 'integer' || kind == 'number') {
+      if (value is! num || !value.isFinite || (kind == 'integer' && value != value.round()) ||
+          (minimum != null && value < minimum!) || (maximum != null && value > maximum!)) {
+        return 'Ingresa un valor válido.';
+      }
+      return null;
+    }
+    if (kind == 'object') return value is Map ? null : 'Selecciona una ubicación válida.';
+    if (value is! String) return 'Ingresa un texto válido.';
+    var text = value.trim();
+    if (normalization == 'http-url' && !RegExp(r'^https?://', caseSensitive: false).hasMatch(text)) {
+      text = 'https://$text';
+    }
+    if (minLength != null && text.length < minLength!) return 'Debe tener al menos $minLength caracteres.';
+    if (maxLength != null && text.length > maxLength!) return 'Debe tener como máximo $maxLength caracteres.';
+    if (pattern != null && !RegExp(pattern!).hasMatch(text)) {
+      return format == 'email' ? 'Ingresa un correo electrónico válido.' : 'Ingresa un valor válido.';
+    }
+    if (format == 'uri') {
+      final uri = Uri.tryParse(text);
+      String host;
+      try {
+        host = Uri.decodeComponent(uri?.host ?? '');
+      } on FormatException {
+        return 'Ingresa un sitio web válido.';
+      }
+      if (uri == null || !uri.hasAuthority || host.isEmpty || RegExp(r'[\x00-\x20\x7f/\\#?@]').hasMatch(host)) {
+        return 'Ingresa un sitio web válido.';
+      }
+    }
+    return null;
+  }
+}
+
+Map<String, String> validateBusinessInput(Map<String, dynamic> data, {bool partial = false}) {
+  final errors = <String, String>{};
+  for (final entry in businessFields.entries) {
+    if (partial && !data.containsKey(entry.key)) continue;
+    final error = entry.value.validate(data[entry.key]);
+    if (error != null) errors[entry.key] = '${entry.value.title}: $error';
+  }
+  final location = data['location'];
+  if (location is Map) {
+    for (final entry in businessCoordinateBounds.entries) {
+      final value = location[entry.key];
+      if (value is! num || !value.isFinite || value < entry.value[0] || value > entry.value[1]) {
+        errors['location'] = 'Ubicación: selecciona una ubicación válida en el mapa.';
+      }
+    }
+  }
+  return errors;
+}

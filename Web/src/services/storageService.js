@@ -5,12 +5,8 @@ import { apiFetch } from '@/services/apiClient';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 async function httpUpload(formData) {
-    const token =
-        typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-
     const res = await apiFetch(`${API_URL}/storage/upload`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: formData,
     });
 
@@ -51,7 +47,7 @@ export async function uploadImages(files, { entityType, entityId, folder, itemId
     fd.append('entityType', finalEntityType);
     fd.append('entityId', String(finalEntityId));
 
-    const prepared = await prepareUploadFiles(list);
+    const prepared = await prepareUploadFiles(list, { context: finalEntityType });
     prepared.forEach((file) => {
         fd.append('files', file);
     });

@@ -1,40 +1,26 @@
+import '../finance/purchase_checkout_controller.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/enums.dart';
-import '../../models/payment_model.dart';
 import '../../models/subscription_plan_model.dart';
 import '../../models/user_model.dart';
 import '../../services/media_service.dart';
-import '../../services/payment_request_service.dart';
-import '../../services/payment_service.dart';
-import '../../services/stripe_payment_service.dart';
-import '../../services/storage_service.dart';
 import '../../services/subscription_plan_service.dart';
-import '../../services/creation_request.dart';
 
-class SubscriptionsController extends ChangeNotifier {
-  final _creation = CreationRequest();
+class SubscriptionsController extends PurchaseCheckoutController {
   SubscriptionsController({
     required this.planService,
-    required this.paymentService,
-    required this.paymentRequestService,
-    required this.storageService,
+    required super.paymentService,
     required this.mediaService,
-    required this.stripePaymentService,
+    required super.stripePaymentService,
   });
 
   final SubscriptionPlanService planService;
-  final PaymentService paymentService;
-  final PaymentRequestService paymentRequestService;
-  final StorageService storageService;
   final MediaService mediaService;
-  final StripePaymentService stripePaymentService;
 
   bool loading = false;
-  bool saving = false;
 
   List<SubscriptionPlanModel> plans = [];
   List<SubscriptionPlanModel> visiblePlans = [];
@@ -71,8 +57,9 @@ class SubscriptionsController extends ChangeNotifier {
       _qrCache.clear();
 
       plans.sort((a, b) {
-        if (_isAnniversary(a)) return -1;
-        if (_isAnniversary(b)) return 1;
+        if (_isAnniversary(a) != _isAnniversary(b)) {
+          return _isAnniversary(a) ? -1 : 1;
+        }
         return a.price.compareTo(b.price);
       });
 
@@ -84,8 +71,9 @@ class SubscriptionsController extends ChangeNotifier {
               entityType: MediaEntityType.subscription,
             );
 
-            _qrCache[plan.id.toString()] =
-            mediaList.isNotEmpty ? mediaList.first.url : null;
+            _qrCache[plan.id.toString()] = mediaList.isNotEmpty
+                ? mediaList.first.url
+                : null;
           } catch (_) {
             _qrCache[plan.id.toString()] = null;
           }
@@ -104,6 +92,7 @@ class SubscriptionsController extends ChangeNotifier {
   }
 
   Future<void> selectPlan(String planId) async {
+    if (saving) return;
     if (selectedPlanId == planId) return;
     selectedPlanId = planId;
     notifyListeners();
@@ -119,57 +108,23 @@ class SubscriptionsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> buy(UserModel user) async {
-    if (saving) return;
-    final plan = selectedPlan;
+  Future<void> buy(UserModel user) => _purchase(false);
 
-    if (plan == null) {
-      throw Exception('No hay plan seleccionado.');
-    }
+  Future<void> payWithStripe() => _purchase(true);
 
-    if (receiptFile == null) {
-      throw Exception('Debes subir tu comprobante antes de continuar.');
-    }
-
-    saving = true;
-    notifyListeners();
-
-    try {
-      await paymentService.createPaymentWithProof(
-        CreatePaymentModel(
-          amount: plan.price,
-          method: PaymentMethod.qr,
-          type: PaymentType.subscription,
-        ),
-        proof: XFile(receiptFile!.path), creation: _creation, targetId: plan.id,
-      );
-    } finally {
-      saving = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> payWithStripe() async {
-    if (saving) return;
-    final plan = selectedPlan;
-
-    if (plan == null) {
-      throw Exception('No hay plan seleccionado.');
-    }
-
-    saving = true;
-    notifyListeners();
-
-    try {
-      await stripePaymentService.pay(
-        type: PaymentType.subscription,
-        targetId: plan.id,
-        merchantDisplayName: 'Tinku',
-      );
-    } finally {
-      saving = false;
-      notifyListeners();
-    }
+  Future<void> _purchase(bool gateway) async {
+    final item = selectedPlan;
+    if (item == null) throw Exception('Selecciona una oferta para continuar.');
+    await purchase(
+      type: PaymentType.subscription,
+      targetId: item.id,
+      displayedAmount: item.price,
+      displayedTinkus: item.includedTinku,
+      displayedMonths: item.durationMonths,
+      currency: item.currency,
+      proof: receiptFile == null ? null : XFile(receiptFile!.path),
+      gateway: gateway,
+    );
   }
 
   bool _isAnniversary(SubscriptionPlanModel plan) {

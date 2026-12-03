@@ -12,6 +12,7 @@ export type PaymentActivityStatus =
   | "rejected"
   | "failed"
   | "cancelled"
+  | "expired"
   | "reversed";
 
 export interface PaymentActivityItem {

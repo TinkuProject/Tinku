@@ -9,10 +9,8 @@ import '../../models/user_model.dart';
 import '../../providers/user_provider.dart';
 import '../../services/coin_package_service.dart';
 import '../../services/media_service.dart';
-import '../../services/payment_request_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/stripe_payment_service.dart';
-import '../../services/storage_service.dart';
 import '../../ui/themes/colors.dart';
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
@@ -40,8 +38,6 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
     _controller = BuyCoinsController(
       coinPackageService: CoinPackageService(auth),
       paymentService: PaymentService(auth),
-      paymentRequestService: PaymentRequestService(auth),
-      storageService: StorageService(auth),
       mediaService: MediaService(auth),
       stripePaymentService: StripePaymentService(auth),
     );
@@ -88,10 +84,10 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar('Pago procesado. Tus Tinkus se acreditarán en breve.'),
+        tinkuSnackBar('Pago enviado. Consulta su confirmación en el historial.'),
       );
 
-      Navigator.of(context).pop('Pago procesado correctamente');
+      Navigator.of(context).pop('Pago enviado');
     } catch (e) {
       if (!mounted) return;
 

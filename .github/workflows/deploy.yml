@@ -29,11 +29,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Check generated contracts
+        run: node contracts/generate.cjs --check
       - name: Detect deployable changes
         id: filter
         env:
-          BASE_SHA: ${{ github.event.before || '' }}
-          HEAD_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           api=false
@@ -44,12 +46,16 @@ jobs:
             api=true
             app=true
             web=true
-          elif [[ "$EVENT_NAME" == "push" ]]; then
-            if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+          elif [[ "$EVENT_NAME" == "push" || "$EVENT_NAME" == "pull_request" ]]; then
+            if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null || ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
               api=true
               app=true
               web=true
             else
+              comparison="$BASE_SHA"
+              if [[ "$EVENT_NAME" == "pull_request" ]]; then
+                comparison=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+              fi
               while IFS= read -r -d '' file; do
                 case "$file" in
                   Api/*|deploy/package-api.cjs|deploy/run-migrations.cjs|deploy/ecosystem.config.cjs|deploy/ssh-deploy-api.sh|deploy/server-deploy-api.sh)
@@ -65,13 +71,13 @@ jobs:
                     app=true
                     web=true
                     ;;
-                  config/domains.json)
+                  config/domains.json|contracts/*|package.json|.github/workflows/*)
                     api=true
                     app=true
                     web=true
                     ;;
                 esac
-              done < <(git diff --name-only -z "$BASE_SHA" "$HEAD_SHA")
+              done < <(git diff --name-only -z "$comparison" "$HEAD_SHA")
             fi
           fi
 
@@ -135,6 +141,8 @@ jobs:
           process.stdout.write(`FIREBASE_ADMIN_KEY_B64=${Buffer.from(JSON.stringify(serviceAccount)).toString("base64")}\n`);
           NODE
       - run: npm ci --no-audit --no-fund
+      - name: Audit API dependencies
+        run: npm audit --audit-level=high
       - run: npm test
       - name: Test migrations and database lifecycle in an isolated PostGIS database
         run: npm run test:database
@@ -175,6 +183,9 @@ jobs:
           cache: npm
           cache-dependency-path: Web/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Audit Web dependencies
+        run: npm audit --audit-level=high
+      - run: npm test
       - run: npm run lint
       - name: Set the public API origin from the shared production config
         working-directory: .

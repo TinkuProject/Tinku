@@ -126,19 +126,35 @@ export function initializeSessionRefresh() {
 
 export async function authenticatedFetch(path, options = {}) {
   if (!isBrowser()) throw new Error('La API autenticada solo está disponible en el navegador');
+  const apiBase = new URL(`${API_URL.replace(/\/$/, '')}/`, window.location.origin);
+  const destination = /^https?:\/\//.test(path)
+    ? path : `${apiBase.href}${String(path).replace(/^\/+/, '')}`;
+  const url = new URL(destination);
+  const apiPath = apiBase.pathname.replace(/\/$/, '');
+  if (url.origin !== apiBase.origin ||
+      (apiPath && url.pathname !== apiPath && !url.pathname.startsWith(`${apiPath}/`))) {
+    throw new Error('La solicitud autenticada debe dirigirse a la API configurada');
+  }
   const makeRequest = (token) => {
     const headers = new Headers(options.headers || {});
     if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     if (!headers.has('Accept')) headers.set('Accept', 'application/json');
     if (token) headers.set('Authorization', `Bearer ${token}`);
     else headers.delete('Authorization');
-    const url = /^https?:\/\//.test(path) ? path : `${API_URL}${path}`;
-    return fetch(url, { ...options, cache: options.cache ?? 'no-store', headers });
+    return fetch(url.href, { ...options, cache: options.cache ?? 'no-store', redirect: 'error', headers });
   };
   let response = await makeRequest(localStorage.getItem('token'));
   if (response.status !== 401) return response;
   const refreshed = await refreshSession();
-  if (!refreshed?.success || !refreshed?.token) return response;
+  if (!refreshed?.success || !refreshed?.token) {
+    if (!refreshed?.sessionExpired) {
+      const error = new Error('No se pudo renovar la sesión. Intenta nuevamente en unos momentos.');
+      error.name = 'SessionRefreshUnavailableError';
+      error.status = refreshed?.status || 503;
+      throw error;
+    }
+    return response;
+  }
   response = await makeRequest(refreshed.token);
   if (response.status === 401) clearSession('access-denied-after-refresh');
   return response;

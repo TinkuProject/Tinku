@@ -1,8 +1,6 @@
 import { z } from "zod";
+import { businessLocationSchema } from "../generated/business-contract";
 
-export const locationSchema = z.object({
-  latitude: z.number().finite().min(-90).max(90),
-  longitude: z.number().finite().min(-180).max(180),
-});
+export const locationSchema = businessLocationSchema;
 
 export type LocationInput = z.infer<typeof locationSchema>;

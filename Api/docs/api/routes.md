@@ -83,13 +83,14 @@ El endpoint devuelve únicamente contadores relacionados con el usuario autentic
 | Método | Ruta | Acceso | Uso |
 |---|---|---:|---|
 | GET | `/wallets/me` | Auth | Obtiene wallet del usuario autenticado. |
-| POST | `/payments` | Auth | Crea pago pendiente para compra, suscripción o upgrade. |
+| POST | `/payments` | Auth | Crea pago pendiente. Con multipart, comprobante y `payment_request`, confirma ambos juntos. `expected_terms` valida la oferta recibida del servidor. |
 | GET | `/payments/me` | Auth | Lista pagos del usuario autenticado. |
+| GET | `/payments/quote` | Auth | Obtiene condiciones vigentes con `type` y `targetId` para monedas/suscripciones; alta de socio no lleva destino. La cotización no reserva precio. |
 | GET | `/payments/:id` | Auth | Obtiene pago por id si pertenece al usuario o si RLS/service lo permite. |
-| PATCH | `/payments/:id` | Auth | Soft delete/cancelación lógica de pago. |
+| PATCH | `/payments/:id` | Auth | Cancela un pago pendiente y cierra su solicitud. Para gateway confirma antes su estado con el proveedor y devuelve el estado real. |
 | POST | `/stripe/payment-intents` | Auth | Crea un PaymentIntent de Stripe para `partner_upgrade`, `coin_purchase` o `subscription`; la API calcula el monto desde paquetes/planes. |
 | POST | `/stripe/payment-intents/:paymentIntentId/cancel` | Auth | Cancela un PaymentIntent gateway pendiente del usuario autenticado. |
-| POST | `/stripe/webhook` | Stripe | Recibe eventos firmados de Stripe y aprueba/rechaza automáticamente el pago gateway con control idempotente por evento. |
+| POST | `/stripe/webhook` | Stripe | Recibe eventos firmados, confirma importes/destino, aprueba cobros y procesa cancelaciones con control idempotente por evento. Un intento de tarjeta fallido puede seguir siendo reutilizable. |
 | POST | `/payment-requests` | User/Partner | Crea solicitud revisable asociada a payment. |
 | GET | `/payment-requests/me` | User/Partner | Lista solicitudes propias. |
 | GET | `/payment-requests/mine/partner-upgrade/pending` | Auth | Indica si el usuario tiene upgrade a partner pendiente. |
@@ -133,7 +134,7 @@ El endpoint devuelve únicamente contadores relacionados con el usuario autentic
 | GET | `/system-config` | Admin | Lista configuraciones. |
 | PUT | `/system-config/:key` | Admin | Actualiza configuración. |
 
-Flujo típico de compra/suscripción: `/payments` -> `/storage/upload` opcional -> `/payment-requests` -> admin aprueba/rechaza.
+Flujo manual actual: consultar `/payments/quote` -> crear `/payments` con comprobante y `payment_request` en una sola solicitud -> admin aprueba/rechaza. La creación separada permanece por compatibilidad. Ver [contratos, estados y comprobantes](../10-finance-foundation.md).
 
 ## Negocios Y Claims
 
@@ -450,17 +451,17 @@ Flujo recomendado de usuario: comprar plan mediante `payments` + `payment-reques
 1. Login.
 2. Verificar wallet: `GET /wallets/me`.
 3. Revisar costo: `GET /system-config/public/business_create_cost`.
-4. Crear negocio: `POST /businesses`.
-5. Subir media: `POST /storage/upload` y `POST /media`.
-6. Configurar horarios/redes/certificaciones.
+4. Crear negocio: `POST /businesses`, con multipart si hay archivos e `Idempotency-Key` por borrador.
+5. Incluir los horarios y redes iniciales admitidos en `creation_details` para confirmarlos junto con el negocio.
+6. Configurar otras relaciones o certificaciones mediante sus operaciones específicas.
 7. Admin valida: `PATCH /businesses/:id/validate`.
 
 ### Compra De Tinkus
 
 1. Listar paquetes: `GET /coin-packages`.
-2. Crear pago: `POST /payments`.
-3. Subir comprobante si aplica.
-4. Crear request: `POST /payment-requests`.
+2. Consultar condiciones: `GET /payments/quote?type=coin_purchase&targetId=...`.
+3. Crear pago: `POST /payments` con el comprobante en `files`.
+4. Enviar monto, `expected_terms` y `payment_request: { type: "coin_purchase", targetId }` dentro de `data` en el mismo multipart.
 5. Admin aprueba: `PATCH /payment-requests/:id/approve`.
 6. Usuario verifica wallet/transacciones.
 

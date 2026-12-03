@@ -41,28 +41,16 @@ Notas:
 
 Uso: convertir un usuario normal en partner mediante pago revisado.
 
-1. Usuario consulta costo o paquete base:
-   - `GET /coin-packages/basic`
-   - o configuración relacionada en `system_config`.
-2. Usuario crea pago:
-   - `POST /payments`
-   - `type = partner_upgrade`
-3. Usuario sube comprobante si aplica:
-   - `POST /storage/upload`
-   - `POST /media` con `entity_type = payment`
-4. Usuario crea solicitud:
-   - `POST /payment-requests`
-   - `type = partner_upgrade`
-   - `target_id = null`
-5. Admin/master revisa:
+1. Usuario consulta el paquete con `GET /coin-packages/basic` y comprueba sus condiciones con `GET /payments/quote?type=partner_upgrade`.
+2. Envía `POST /payments` como multipart: comprobante en `files` y datos de pago en `data`, incluyendo `type = partner_upgrade`, monto, método, `expected_terms` y `payment_request: { type: "partner_upgrade" }`.
+3. API confirma pago, comprobante y solicitud juntos, conservando sus condiciones comerciales.
+4. Admin/master revisa:
    - `GET /payment-requests`
    - `PATCH /payment-requests/:id/approve`
    - o `PATCH /payment-requests/:id/reject`
-6. Si aprueba, `approve_payment_request`:
-   - cambia `users.role` a `partner`;
-   - crea wallet si falta;
-   - otorga Tinkus según `system_config.upgrade_to_partner`;
-   - aprueba payment y request.
+5. Si aprueba, `approve_payment_request` promueve a socio cuando corresponde, acredita los Tinkus capturados y aprueba pago y solicitud en la misma transacción.
+
+El precio viene del paquete protegido `partner_upgrade`. `system_config.upgrade_to_partner` determina el bonus de Tinkus al capturar la oferta. La compra con Stripe utiliza `POST /stripe/payment-intents` y aprobación por webhook. Ver [operaciones financieras](../10-finance-foundation.md).
 
 ## 3. Compra De Tinkus
 
@@ -71,16 +59,10 @@ Uso: cargar saldo interno al wallet.
 1. Usuario consulta paquetes:
    - `GET /coin-packages`
    - `GET /coin-packages/:id/active`
-2. Usuario crea pago:
-   - `POST /payments`
-   - `type = coin_purchase`
-3. Usuario sube comprobante si aplica.
-4. Usuario crea request:
-   - `POST /payment-requests`
-   - `type = coin_purchase`
-   - `target_id = coin_package.id`
-5. Admin/master aprueba o rechaza.
-6. Usuario verifica:
+2. Usuario consulta `GET /payments/quote?type=coin_purchase&targetId=...` con el ID del paquete.
+3. Envía `POST /payments` con comprobante, condiciones esperadas y `payment_request: { type: "coin_purchase", targetId }` en una sola solicitud multipart.
+4. Admin/master aprueba o rechaza. La aprobación utiliza las condiciones capturadas y conserva la trazabilidad financiera.
+5. Usuario verifica:
    - `GET /wallets/me`
    - `GET /financial-transactions/me`
    - `GET /finance/me/activity`
@@ -92,14 +74,10 @@ Uso: activar un plan para un usuario.
 1. Usuario consulta planes:
    - `GET /subscription-plans`
    - `GET /subscription-plans/:id`
-2. Usuario crea payment.
-3. Usuario crea request:
-   - `POST /payment-requests`
-   - `type = subscription`
-   - `target_id = subscription_plan.id`
-4. Admin/master aprueba.
-5. RPC crea `user_subscriptions` y acredita `included_tinku` si aplica.
-6. Usuario consulta:
+2. Usuario consulta `GET /payments/quote?type=subscription&targetId=...` con el ID del plan.
+3. Envía pago, comprobante, `expected_terms` y `payment_request: { type: "subscription", targetId }` juntos mediante `POST /payments` multipart.
+4. Admin/master aprueba. RPC crea `user_subscriptions` con los meses capturados y acredita los Tinkus capturados si corresponde.
+5. Usuario consulta:
    - `GET /user-subscriptions/me/current`
 
 Administración:
@@ -107,6 +85,8 @@ Administración:
 - `POST /subscription-plans`
 - `PATCH /subscription-plans/:id`
 - `PATCH /subscription-plans/:id/archive`
+
+Los tres flujos manuales conservan la creación separada de pago, comprobante y solicitud para clientes anteriores. Las nuevas interfaces utilizan el envío conjunto. Un reintento del mismo borrador conserva `Idempotency-Key`; una respuesta 409 por condiciones cambiadas requiere revisar cualquier transferencia ya realizada antes de crear otro pago. La cotización no reserva precio ni sustituye esa conciliación.
 
 ## 5. Creación De Negocio
 
@@ -117,15 +97,17 @@ Uso: partner/admin crea negocio y luego se valida.
 2. Partner consulta costo:
    - `GET /system-config/public/business_create_cost`
 3. Partner crea negocio:
-   - `POST /businesses`
+   - `POST /businesses` con JSON o multipart e `Idempotency-Key` por borrador;
+   - si incluye archivos, se envían en `files` y el objeto en `data`;
+   - los horarios y redes iniciales admitidos se incluyen en `creation_details`.
 4. RPC esperado:
    - `create_business_with_charge`
    - crea negocio `pending`;
    - cobra Tinkus con `perform_tinku_spend`.
-5. Partner agrega complementos:
-   - media: `/storage`, `/media`;
-   - horarios: `/opening-hours`;
-   - redes: `/social-links`;
+5. API confirma negocio, adjuntos, datos iniciales incluidos y cargo en una transacción. Los complementos posteriores se gestionan con sus operaciones:
+   - media adicional: `/storage/upload`, `/media`;
+   - edición de horarios: `/opening-hours`;
+   - edición de redes: `/social-links`;
    - certificaciones: `/certifications`;
    - transporte: `/entity-transport-relations`.
 6. Admin/master revisa:

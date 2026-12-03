@@ -1,6 +1,8 @@
 // src/components/Review/TransactionCardReview.jsx
 'use client';
 
+import { financeStatusLabel, effectivePaymentStatus } from '@/generated/finance-contract';
+
 import {
     FaMoneyBillWave,
     FaClock,
@@ -37,7 +39,7 @@ function getStatusPill(status) {
     }
 
     return {
-        label: 'Desconocido',
+        label: financeStatusLabel(s),
         cls: 'bg-gray-100 text-gray-700 border-gray-300',
     };
 }
@@ -65,7 +67,7 @@ export default function TransactionCardReview({
     onEvaluate,
     onImageClick,
 }) {
-    const statusInfo = getStatusPill(tx.status);
+    const statusInfo = getStatusPill(effectivePaymentStatus(tx));
     const currency =
         tx.payment?.currency ||
         tx.currency ||

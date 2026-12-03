@@ -8,6 +8,7 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final int maxLines;
   final String? hint;
+  final int? maxLength;
 
   const AppTextField({
     super.key,
@@ -17,6 +18,7 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.maxLines = 1,
     this.hint,
+    this.maxLength,
   });
 
   @override
@@ -28,7 +30,9 @@ class AppTextField extends StatelessWidget {
         validator: validator,
         keyboardType: keyboardType,
         maxLines: maxLines,
+        maxLength: maxLength,
         decoration: InputDecoration(
+          counterText: maxLength == null ? null : '',
           hintText: hint,
           border: InputBorder.none,
           isDense: true,

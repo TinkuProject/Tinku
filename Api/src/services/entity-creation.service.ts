@@ -2,7 +2,7 @@ import { Request } from "express";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { query, withTransaction } from "../config/database.config";
-import { MAX_MEDIA_FILES, MAX_UPLOAD_TOTAL_SIZE } from "../config/media.config";
+import { MAX_MEDIA_FILES, MAX_UPLOAD_TOTAL_SIZE, UPLOAD_POLICY } from "../config/media.config";
 import { supabaseAdmin } from "../config/supabase-client.config";
 import { MediaEntityType } from "../constants/enums.constants";
 import { MediaDAO } from "../dao/media.dao";
@@ -53,6 +53,7 @@ export async function persistMediaFiles(
     uploadedPaths.push(path);
     const url = await StorageService.uploadFile({
       filePath: path, buffer: file.buffer, contentType: file.contentType,
+      isPublic: entityType !== "payment",
     });
     const entry = { url, type: file.type, is_primary: index === 0 };
     if (persistMedia) {
@@ -112,7 +113,7 @@ export async function createEntityWithMedia<T extends { id: number }>(
 ): Promise<T> {
   if (!req.user) throw new AppError("Unauthorized", 401);
   const rawFiles = (req.files as Express.Multer.File[] | undefined) ?? [];
-  if (type === "payment" && rawFiles.length > 1) {
+  if (type === "payment" && rawFiles.length > UPLOAD_POLICY.contexts.payment.maxFiles) {
     throw new AppError("Only one payment proof is allowed", 400);
   }
   const details = parseDetails(type, req.body?.creation_details);

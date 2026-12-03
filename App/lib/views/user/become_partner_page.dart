@@ -10,14 +10,13 @@ import '../../config/config.dart';
 import '../../core/enums.dart';
 import '../../helpers/error_message_helper.dart';
 import '../../models/coin_package_model.dart';
-import '../../models/payment_model.dart';
 import '../../providers/user_provider.dart';
 import '../../services/coin_package_service.dart';
 import '../../services/media_service.dart';
 import '../../services/payment_request_service.dart';
 import '../../services/payment_service.dart';
 import '../../services/stripe_payment_service.dart';
-import '../../services/creation_request.dart';
+import '../../controllers/finance/purchase_checkout_controller.dart';
 import '../../ui/themes/colors.dart';
 import '../../views/user/edit_profile.dart';
 import '../../widgets/common/loaders/app_loader.dart';
@@ -35,7 +34,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
   late PaymentService _paymentService;
   late PaymentRequestService _paymentRequestService;
   late StripePaymentService _stripePaymentService;
-  final _creation = CreationRequest();
+  late PurchaseCheckoutController _checkout;
   late MediaService _mediaService;
 
   CoinPackageModel? pack;
@@ -74,6 +73,9 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
     _paymentService = PaymentService(auth);
     _paymentRequestService = PaymentRequestService(auth);
     _stripePaymentService = StripePaymentService(auth);
+    _checkout = PurchaseCheckoutController(
+        paymentService: _paymentService,
+        stripePaymentService: _stripePaymentService);
     _mediaService = MediaService(auth);
 
     _initialized = true;
@@ -216,14 +218,13 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
   Future<void> _checkPendingRequest() async {
     try {
       final hasPending =
-      await _paymentRequestService.hasPendingPartnerUpgrade();
+          await _paymentRequestService.hasPendingPartnerUpgrade();
 
       if (!mounted) return;
       setState(() {
         _hasPendingPartnerUpgrade = hasPending;
       });
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   Future<void> pickProof() async {
@@ -269,140 +270,55 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
           setState(() => _proofFile = File(result!.files.single.path!));
         }
       }
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
-  Future<void> submit() async {
+  Future<void> submit() => _submitPurchase(false);
+
+  Future<void> submitWithStripe() => _submitPurchase(true);
+
+  Future<void> _submitPurchase(bool gateway) async {
     if (submitting) return;
-
-    final user = context.read<UserProvider>().user;
-    final messenger = ScaffoldMessenger.of(context);
-
-    if (user == null) return;
-
-    final freshUser = await context.read<UserProvider>().refreshCurrentUser();
-    if (!mounted || submitting) return;
-
-    if (freshUser == null || !isProfileComplete(freshUser)) {
-      _showIncompleteProfileDialog();
-      return;
-    }
-
-    if (_hasPendingPartnerUpgrade) {
-      messenger.showSnackBar(
-        tinkuSnackBar(
-          "Ya tienes una solicitud pendiente de socio.",
-          isError: true,
-        ),
-      );
-      return;
-    }
-
-    if (_proofFile == null) {
-      messenger.showSnackBar(
-        tinkuSnackBar("Debes subir tu comprobante.", isError: true),
-      );
-      return;
-    }
-
-    if (pack == null) {
-      messenger.showSnackBar(
-        tinkuSnackBar("No se pudo cargar el paquete.", isError: true),
-      );
-      return;
-    }
-
+    setState(() => submitting = true);
     try {
-      setState(() => submitting = true);
-
-      await _paymentService.createPaymentWithProof(
-        CreatePaymentModel(
-          amount: pack!.cashAmount,
-          method: PaymentMethod.qr,
+      final freshUser = await context.read<UserProvider>().refreshCurrentUser();
+      if (!mounted) return;
+      if (freshUser == null) throw Exception('Debes iniciar sesión.');
+      if (!isProfileComplete(freshUser)) {
+        _showIncompleteProfileDialog();
+        return;
+      }
+      if (_hasPendingPartnerUpgrade) {
+        throw Exception('Ya tienes una solicitud pendiente de socio.');
+      }
+      final offer = pack;
+      if (offer == null) throw Exception('No se pudo cargar el paquete.');
+      await _checkout.purchase(
           type: PaymentType.partner_upgrade,
-        ),
-        proof: XFile(_proofFile!.path), creation: _creation,
-      );
-
+          displayedAmount: offer.cashAmount,
+          gateway: gateway,
+          proof: _proofFile == null ? null : XFile(_proofFile!.path));
       if (!mounted) return;
-
       setState(() {
-        submitting = false;
         _hasPendingPartnerUpgrade = true;
         _proofFile = null;
       });
-
-      messenger.showSnackBar(
-        tinkuSnackBar("Solicitud enviada correctamente"),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(tinkuSnackBar(gateway
+          ? 'Pago enviado. Consulta su confirmación en el historial.'
+          : 'Solicitud enviada para revisión.'));
     } catch (e) {
       if (!mounted) return;
-
-      setState(() => submitting = false);
-
-      messenger.showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
   }
 
-  Future<void> submitWithStripe() async {
-    if (submitting) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-    final freshUser = await context.read<UserProvider>().refreshCurrentUser();
-
-    if (freshUser == null || !isProfileComplete(freshUser)) {
-      _showIncompleteProfileDialog();
-      return;
-    }
-
-    if (_hasPendingPartnerUpgrade) {
-      messenger.showSnackBar(
-        tinkuSnackBar(
-          "Ya tienes una solicitud pendiente de socio.",
-          isError: true,
-        ),
-      );
-      return;
-    }
-
-    if (pack == null) {
-      messenger.showSnackBar(
-        tinkuSnackBar("No se pudo cargar el paquete.", isError: true),
-      );
-      return;
-    }
-
-    try {
-      setState(() => submitting = true);
-
-      await _stripePaymentService.pay(
-        type: PaymentType.partner_upgrade,
-        merchantDisplayName: 'Tinku',
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        submitting = false;
-        _hasPendingPartnerUpgrade = true;
-        _proofFile = null;
-      });
-
-      messenger.showSnackBar(
-        tinkuSnackBar("Pago procesado. Tu solicitud se aprobará en breve."),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() => submitting = false);
-
-      messenger.showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
-    }
+  @override
+  void dispose() {
+    if (_initialized) _checkout.dispose();
+    super.dispose();
   }
 
   @override
@@ -544,7 +460,6 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                   "Métricas útiles para entender el rendimiento de tus servicios.",
             ),
             const SizedBox(height: 30),
-
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -573,9 +488,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                 ],
               ),
             ),
-
             const SizedBox(height: 18),
-
             if (stripeEnabled)
               SizedBox(
                 width: double.infinity,
@@ -607,9 +520,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                   ),
                 ),
               ),
-
             const SizedBox(height: 18),
-
             if (_hasPendingPartnerUpgrade)
               Container(
                 width: double.infinity,
@@ -626,14 +537,13 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                   style: TextStyle(color: Colors.deepOrange),
                 ),
               ),
-
             const SizedBox(height: 8),
-
             ExpansionTile(
               initiallyExpanded: !stripeEnabled,
               tilePadding: EdgeInsets.zero,
               childrenPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.receipt_long, color: AppColors.darkBlue),
+              leading:
+                  const Icon(Icons.receipt_long, color: AppColors.darkBlue),
               title: const Text(
                 "Pago manual con comprobante",
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -789,7 +699,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
               Text(
                 title,
                 style:
-                const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
               Text(

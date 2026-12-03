@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { PAYMENT_TYPE } from "../constants/enums.constants";
+import { commercialTermsSchema } from "../generated/finance-contract";
 
 export const createStripePaymentIntentSchema = z
   .object({
     type: z.enum(PAYMENT_TYPE),
     targetId: z.number().int().positive().optional(),
     clientRequestId: z.string().trim().min(8).max(120).optional(),
+    expected_terms: commercialTermsSchema.optional(),
   })
   .superRefine((data, ctx) => {
     if (data.type === "marketplace_order") {

@@ -4,25 +4,7 @@ import { apiFetch } from '@/services/apiClient';
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
-function getToken() {
-    if (typeof window === 'undefined') return null;
 
-    return (
-        localStorage.getItem('token') ||
-        localStorage.getItem('accessToken') ||
-        localStorage.getItem('access_token')
-    );
-}
-
-function authHeader() {
-    const token = getToken();
-
-    return token
-        ? {
-            Authorization: `Bearer ${token}`,
-        }
-        : {};
-}
 
 function qs(params = {}) {
     const filteredParams = Object.fromEntries(
@@ -108,7 +90,7 @@ async function request(
                 ...(body !== undefined
                     ? { 'Content-Type': 'application/json' }
                     : {}),
-                ...authHeader(),
+
                 ...(headers || {}),
             },
             body:

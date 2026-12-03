@@ -257,10 +257,12 @@ if (!process.env.TEST_DATABASE_URL) {
   test('manual payments, their proof and review request commit together and retries create only one', async t => {
     const pack = (await query("INSERT INTO coin_packages(name,tinkus_amount,cash_amount) VALUES ($1,10,10) RETURNING id", [randomUUID()])).rows[0].id;
     const plan = (await query("INSERT INTO subscription_plans(name,price,included_tinku) VALUES ($1,10,10) RETURNING id", [randomUUID()])).rows[0].id;
+    const partnerPrice = Number((await query("SELECT cash_amount FROM coin_packages WHERE name='partner_upgrade'")).rows[0].cash_amount);
     for (const [type, targetId] of [['coin_purchase', pack], ['subscription', plan], ['partner_upgrade', undefined]]) {
       await t.test(type, async () => {
         const key = randomUUID();
-        const input = { method: 'qr', amount: 10, type, payment_request: { type, ...(targetId ? { targetId } : {}) } };
+        const input = { method: 'qr', amount: type === 'partner_upgrade' ? partnerPrice : 10,
+          type, payment_request: { type, ...(targetId ? { targetId } : {}) } };
         const before = (await query('SELECT id FROM payments WHERE user_id=$1', [actor.id])).rowCount;
         failOnUpload = uploadCount + 1;
         assert.equal((await post('payments', input, [png], key)).status, 500);

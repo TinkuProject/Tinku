@@ -130,7 +130,7 @@ export class PaymentActivityService {
     }
   }
 
-  private statusLabel(status: PaymentRequestStatus | TransactionStatus): string {
+  private statusLabel(status: PaymentRequestStatus | TransactionStatus | "expired"): string {
     switch (status) {
       case "pending":
         return "Pendiente de aprobación";
@@ -142,6 +142,8 @@ export class PaymentActivityService {
         return "Fallido";
       case "cancelled":
         return "Cancelado";
+      case "expired":
+        return "Expirado";
       case "reversed":
         return "Revertido";
       default:
@@ -152,6 +154,9 @@ export class PaymentActivityService {
   private resolveTransactionFlow(type: string): "income" | "expense" {
     switch (type) {
       case "reward":
+      case "purchase":
+      case "refund":
+      case "admin_adjustment":
       case "credit":
       case "deposit":
         return "income";

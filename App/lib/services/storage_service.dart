@@ -23,7 +23,10 @@ class StorageService {
     required List<XFile> files,
     required String uploadMode, // direct | storage_only
   }) async {
-    final prepared = await UploadPreparation.prepare(files);
+    final prepared = await UploadPreparation.prepare(
+      files,
+      context: mediaEntityTypeToString(entityType),
+    );
     final uri = Uri.parse('$baseUrl/storage/upload');
     final request = http.MultipartRequest('POST', uri);
 
@@ -111,10 +114,7 @@ class StorageService {
     );
 
     if (response.statusCode != 200) {
-      throw ApiException(
-        response.statusCode,
-        response.body,
-      );
+      throw ApiException(response.statusCode, response.body);
     }
   }
 }

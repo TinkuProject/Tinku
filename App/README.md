@@ -1,6 +1,6 @@
 # Tinku App
 
-La revision de seguridad agrega compras idempotentes con UUID persistente, retiro QR solo cuando esta listo y vigente, historiales paginados, pedidos de almacenes propios y cambio de correo con codigo. Los documentos de reclamos obtienen enlaces privados nuevos al abrirse. Al cerrar sesion, FCM se desregistra antes de borrar credenciales. Los keystores locales se conservan para compilar y estan excluidos de Git. Ver [despliegue de API y seguridad](../Api/docs/09-security-rollout.md).
+Los formularios, compras y servicios REST conservan la estructura interna de Flutter. Las operaciones de negocio y cobro se resuelven en API. Los documentos de reclamos utilizan enlaces privados y FCM se desregistra al cerrar sesión. Ver [despliegue de API y seguridad](../Api/docs/09-security-rollout.md).
 
 Aplicacion movil de Tinku construida con Flutter. Consume la API de Tinku, usa autenticacion propia con JWT, Google Maps para mapas y ubicacion, y servicios nativos para camara, archivos, geolocalizacion y almacenamiento seguro.
 
@@ -58,22 +58,22 @@ lib/
 
 La API se configura en `lib/config/config.dart`.
 
-Por defecto apunta al servidor actual:
+El valor de desarrollo predeterminado es:
 
 ```text
-http://82.25.66.67:3003
+http://localhost:3003
 ```
 
-La app lee sus variables cliente desde `dart-define`. Para pruebas puntuales se puede pasar una variable directa:
+La app lee sus variables cliente desde `dart-define`. En un dispositivo, `localhost` apunta al propio dispositivo; para desarrollo se debe usar una dirección alcanzable de la API (por ejemplo, `10.0.2.2:3003` en el emulador Android estándar). Para un override puntual se puede pasar una variable directa:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://localhost:3000
+flutter run --dart-define=API_BASE_URL=http://localhost:3003
 ```
 
 Para habilitar pagos con Stripe en la app, pasar tambien la publishable key:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://localhost:3000 --dart-define=STRIPE_PUBLISHABLE_KEY=pk_test_xxx
+flutter run --dart-define=API_BASE_URL=http://localhost:3003 --dart-define=STRIPE_PUBLISHABLE_KEY=pk_test_xxx
 ```
 
 Para no escribir las variables en cada comando, crear un archivo local
@@ -269,9 +269,20 @@ La mayoria extiende `BaseService<T>`, que centraliza:
 - cancelacion de solicitudes anteriores en flujos marcados como `latest`, como la busqueda del marketplace
 - CRUD generico
 
-Las escrituras (`POST`, `PUT`, `PATCH` y `DELETE`) no se reintentan automaticamente para evitar operaciones duplicadas.
+Las escrituras (`POST`, `PUT`, `PATCH` y `DELETE`) no se reintentan automáticamente ante fallos de red. `AuthService.authenticatedRequest` permite renovar credenciales y repetir una petición tras un 401 explícito; las cargas reconstruyen el multipart y conservan su clave de creación.
 
 Algunas rutas publicas usan llamadas sin token en servicios especificos.
+
+## Formularios, archivos y contratos compartidos
+
+- `BusinessFormController` compone los controladores de media, horarios, redes y transporte. En creación envía los adjuntos y datos relacionados admitidos a través de `BaseService.createDataWithFiles`.
+- `CreationRequest` conserva una clave por borrador durante la vida del formulario. `UploadPreparation` prepara archivos con las herramientas de Flutter usando la política generada desde `contracts/media/policy.json`; API vuelve a validar su contenido y límites.
+- `PurchaseCheckoutController` comparte el envío de comprobantes, consulta de condiciones, estado de envío y referencias de reintento entre monedas, suscripciones y alta de socio. Sus intentos no se recuperan después de cerrar o reiniciar la App.
+- `models/finance_contract.dart` se genera desde `contracts/finance/openapi.json`. Se modifica la fuente del contrato y se ejecuta `npm run contracts:generate` desde la raíz.
+- `models/business_contract.dart` contiene el DTO de entrada, el enum de tipo de negocio y las validaciones/etiquetas generadas desde `contracts/business/openapi.json`. Los widgets de negocio y `BusinessFormController` los consumen; `BusinessModel` conserva la lectura compatible de respuestas y usa el DTO generado para serializar los campos de entrada.
+- Los controles visuales permanecen en vistas/widgets, con su orden, temas y separación actuales. Agregar un campo nuevo requiere conectar su valor y su ubicación; el generador no construye layouts. Ver [contratos compartidos](../contracts/README.md).
+
+Para cambios de campos y compatibilidad con clientes instalados, seguir la [guía de mantenimiento del monorepo](../Api/docs/01-architecture.md#formularios-y-mantenimiento-en-el-monorepo) y la [guía financiera](../Api/docs/10-finance-foundation.md).
 
 ## Rendimiento
 
@@ -300,10 +311,13 @@ Pendientes recomendados si la app sigue lenta:
 - Hay claves cliente en archivos del repo. Las claves publicas de cliente pueden vivir en app, pero cualquier secreto de servidor debe quedarse fuera del repo.
 - Algunas pantallas de detalle todavia combinan varias rutas por seccion; conviene evaluar endpoints agregados si siguen siendo lentas.
 
-## Checklist Al Cambiar La API
+## Mantenimiento Al Cambiar La API
 
 - Actualizar el servicio en `lib/services/`.
 - Revisar controllers que consumen ese servicio.
 - Confirmar que los nombres de query/body coincidan con Zod en la API.
+- Regenerar los modelos cuando el cambio esté cubierto por un contrato compartido; para entidades sin generación, actualizar su modelo y formulario manualmente.
+- Mantener opcionales o compatibles los campos nuevos mientras existan versiones instaladas que no los envíen.
+- Actualizar esta guía o la guía funcional correspondiente cuando cambie su comportamiento, sin agregar una bitácora de cambios.
 - Evitar loops de requests si existe endpoint batch.
 - Correr `flutter analyze` y probar la pantalla afectada.

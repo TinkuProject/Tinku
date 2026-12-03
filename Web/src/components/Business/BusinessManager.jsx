@@ -14,6 +14,7 @@ import mediaService from '@/services/mediaService';
 import useMedia from '@/hooks/useMedia';
 import BusinessView from '@/components/Business/BusinessView';
 import toast from 'react-hot-toast';
+import { businessInputFromForm } from '@/generated/business-contract';
 
 const UI = {
   primary: '#0077B6',
@@ -213,11 +214,6 @@ export default function BusinessPage() {
       return;
     }
 
-    if (!token) {
-      setErrorMsg('No token provided');
-      return;
-    }
-
     if (!formData.category_id) {
       setErrorMsg('Selecciona una categoría.');
       return;
@@ -235,42 +231,7 @@ export default function BusinessPage() {
     setErrorMsg('');
 
     try {
-      const optionalText = (value) => {
-        const v = String(value || '').trim();
-        return v === '' ? undefined : v;
-      };
-
-      const optionalUrl = (value) => {
-        const v = String(value || '').trim();
-        if (v === '') return undefined;
-        if (/^https?:\/\//i.test(v)) return v;
-        return `https://${v}`;
-      };
-
-      const payload = {
-        category_id: Number(formData.category_id),
-        name: String(formData.name || '').trim(),
-        business_type: formData.business_type,
-        address: String(formData.address || '').trim(),
-        location: {
-          latitude,
-          longitude,
-        },
-      };
-
-      const optionalFields = {
-        nit: optionalText(formData.nit),
-        description: optionalText(formData.description),
-        phone: optionalText(formData.phone),
-        email: optionalText(formData.email),
-        website: optionalUrl(formData.website),
-      };
-
-      Object.entries(optionalFields).forEach(([key, value]) => {
-        if (value !== undefined) {
-          payload[key] = value;
-        }
-      });
+      const payload = businessInputFromForm(formData);
 
       const created = await createEntity(isAdminLike ? 'businesses/system' : 'businesses', payload, files);
 

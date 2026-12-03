@@ -6,6 +6,8 @@ import MapPicker from '@/components/Business/MapPicker';
 import mediaService from '@/services/mediaService';
 import { uploadImages } from '@/services/storageService';
 import { apiFetch } from '@/services/apiClient';
+import { BUSINESS_FIELDS, BUSINESS_TYPE_OPTIONS, businessFieldProps, businessInputFromForm } from '@/generated/business-contract';
+import { UPLOAD_POLICY, WEB_IMAGE_ACCEPT } from '@/generated/media-policy';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -48,10 +50,7 @@ export default function FormBusinessEdit({
   onClose,
   onSaved,
   categoryOptions = [],
-  businessTypes = [
-    { value: 'business', label: 'Negocio' },
-    { value: 'service', label: 'Servicio' },
-  ],
+  businessTypes = BUSINESS_TYPE_OPTIONS,
 }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -224,26 +223,7 @@ export default function FormBusinessEdit({
     setErrorMsg('');
 
     try {
-      const cleanText = (value) => {
-        const v = String(value || '').trim();
-        return v === '' ? null : v;
-      };
-
-      const payload = {
-        category_id: Number(form.category_id),
-        name: String(form.name || '').trim(),
-        nit: cleanText(form.nit),
-        description: cleanText(form.description),
-        phone: cleanText(form.phone),
-        email: cleanText(form.email),
-        business_type: form.business_type,
-        address: String(form.address || '').trim(),
-        location: {
-          latitude: Number(form.location.latitude),
-          longitude: Number(form.location.longitude),
-        },
-        website: cleanText(form.website),
-      };
+      const payload = businessInputFromForm(form);
 
       await http(`/businesses/${businessId}`, {
         method: 'PUT',
@@ -313,6 +293,7 @@ export default function FormBusinessEdit({
             </label>
             <select
               name="business_type"
+              {...businessFieldProps('business_type')}
               value={form.business_type}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
@@ -327,13 +308,13 @@ export default function FormBusinessEdit({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Categoría *
+              {BUSINESS_FIELDS.category_id['x-labels'].web}
             </label>
             <select
               name="category_id"
+              {...businessFieldProps('category_id')}
               value={categoryValue}
               onChange={onChange}
-              required
               className="w-full border border-slate-300 p-3 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
             >
               <option value="" disabled>
@@ -349,15 +330,15 @@ export default function FormBusinessEdit({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Nombre *
+              {BUSINESS_FIELDS.name['x-labels'].web}
             </label>
             <input
               type="text"
               name="name"
+              {...businessFieldProps('name')}
               value={form.name}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
-              required
             />
           </div>
         </div>
@@ -365,11 +346,12 @@ export default function FormBusinessEdit({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              NIT
+              {BUSINESS_FIELDS.nit['x-labels'].web}
             </label>
             <input
               type="text"
               name="nit"
+              {...businessFieldProps('nit')}
               value={form.nit}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
@@ -378,11 +360,12 @@ export default function FormBusinessEdit({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Email
+              {BUSINESS_FIELDS.email['x-labels'].web}
             </label>
             <input
               type="email"
               name="email"
+              {...businessFieldProps('email')}
               value={form.email}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
@@ -391,11 +374,12 @@ export default function FormBusinessEdit({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Teléfono
+              {BUSINESS_FIELDS.phone['x-labels'].web}
             </label>
             <input
               type="text"
               name="phone"
+              {...businessFieldProps('phone')}
               value={form.phone}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
@@ -437,11 +421,12 @@ export default function FormBusinessEdit({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div className="sm:col-span-1">
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Website
+              {BUSINESS_FIELDS.website['x-labels'].web}
             </label>
             <input
               type="text"
               name="website"
+              {...businessFieldProps('website')}
               value={form.website}
               onChange={onChange}
               className="w-full border border-slate-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0077B6] text-slate-800"
@@ -451,10 +436,11 @@ export default function FormBusinessEdit({
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">
-            Descripción
+            {BUSINESS_FIELDS.description['x-labels'].web}
           </label>
           <textarea
             name="description"
+            {...businessFieldProps('description')}
             rows={3}
             value={form.description}
             onChange={onChange}
@@ -505,7 +491,7 @@ export default function FormBusinessEdit({
             id="biz-images-edit"
             type="file"
             multiple
-            accept="image/png,image/jpeg,image/webp"
+            accept={WEB_IMAGE_ACCEPT}
             onChange={handleFileInput}
             className="hidden"
           />
@@ -519,7 +505,7 @@ export default function FormBusinessEdit({
                 Haz clic para seleccionar imágenes
               </p>
               <p className="text-slate-500 text-sm">
-                Hasta 6 imágenes PNG/JPG/WEBP por envío, máx. 20 MB c/u.
+                Hasta {UPLOAD_POLICY.maxFiles} imágenes PNG/JPG/WEBP por envío, máx. {UPLOAD_POLICY.image.maxOriginalBytes / (1024 * 1024)} MB c/u.
               </p>
               {files.length > 0 && (
                 <p className="text-slate-500 text-xs mt-1">

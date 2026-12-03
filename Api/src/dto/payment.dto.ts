@@ -1,4 +1,5 @@
 import { PaymentMethod, PaymentStatus, PaymentType } from "../constants/enums.constants";
+import type { CommercialTerms } from "../services/finance/pricing.service";
 
 export interface Payment {
   id: number;
@@ -13,6 +14,7 @@ export interface Payment {
   description?: string | null;
   stripe_client_request_id?: string | null;
   gateway_target_id?: number | null;
+  commercial_snapshot?: CommercialTerms | null;
   type: PaymentType;
 
   created_at: Date;
