@@ -31,6 +31,8 @@ jobs:
           fetch-depth: 0
       - name: Check generated contracts
         run: node contracts/generate.cjs --check
+      - name: Check Android build retry handling
+        run: node --test deploy/tests/*.test.cjs
       - name: Detect deployable changes
         id: filter
         env:
@@ -61,7 +63,7 @@ jobs:
                   Api/*|deploy/package-api.cjs|deploy/run-migrations.cjs|deploy/ecosystem.config.cjs|deploy/ssh-deploy-api.sh|deploy/server-deploy-api.sh)
                     api=true
                     ;;
-                  App/*|config/android-version.json|config/environments/production.env|deploy/prepare-android.cjs|deploy/package-android.cjs|deploy/ssh-deploy-apk.sh|deploy/server-deploy-apk.sh)
+                  App/*|config/android-version.json|config/environments/production.env|deploy/prepare-android.cjs|deploy/build-android.sh|deploy/tests/*|deploy/package-android.cjs|deploy/ssh-deploy-apk.sh|deploy/server-deploy-apk.sh)
                     app=true
                     ;;
                   Web/*)
@@ -243,6 +245,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            App/android/**/*.gradle*
+            App/android/gradle.properties
+            App/android/gradle/wrapper/gradle-wrapper.properties
+            App/pubspec.lock
+            .github/workflows/deploy.yml
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: "3.35.6"
@@ -265,7 +274,7 @@ jobs:
           ANDROID_BUILD_NUMBER: ${{ steps.signing.outputs.build_number }}
           ANDROID_VERSION_NAME: ${{ steps.signing.outputs.version_name }}
           DART_DEFINES: ${{ steps.signing.outputs.dart_defines }}
-        run: flutter build apk --release --build-name="$ANDROID_VERSION_NAME" --build-number="$ANDROID_BUILD_NUMBER" --dart-define-from-file="$DART_DEFINES"
+        run: bash "$GITHUB_WORKSPACE/deploy/build-android.sh"
       - name: Verify APK package, signer, version and prepare checksum metadata
         working-directory: ${{ github.workspace }}
         env:

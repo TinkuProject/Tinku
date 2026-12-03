@@ -10,6 +10,7 @@
     "check:web": "npm --prefix Web ci && npm --prefix Web test && npm --prefix Web run lint && npm --prefix Web run build",
     "check:app": "cd App && flutter pub get --enforce-lockfile && flutter analyze && flutter test",
     "contracts:generate": "node contracts/generate.cjs",
-    "contracts:check": "node contracts/generate.cjs --check"
+    "contracts:check": "node contracts/generate.cjs --check",
+    "test:deploy": "node --test deploy/tests/*.test.cjs"
   }
 }
