@@ -917,6 +917,16 @@ export class MarketplaceDAO {
                  'marketplace_order', 'marketplace_order', $3::bigint, '/marketplaceSalesOrders')`,
         [userId, sellerId, order.rows[0].id]
       );
+      if (data.fulfillment === "warehouse_delivery") {
+        await client.query(
+          `INSERT INTO notifications (user_id, title, message, type, entity_type, entity_id, route)
+           SELECT owner_id, 'Nuevo retiro en almacén',
+             'El pedido #' || $2::text || ' está pendiente de preparación. Abre Pedidos para retirar.',
+             'marketplace_order', 'marketplace_order', $2::bigint, '/warehouses'
+           FROM warehouses WHERE id = $1 AND owner_id IS NOT NULL`,
+          [data.warehouse_id, order.rows[0].id]
+        );
+      }
       await client.query("COMMIT");
       return this.findOrderById(order.rows[0].id);
     } catch (error) {

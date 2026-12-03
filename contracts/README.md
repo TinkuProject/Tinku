@@ -41,6 +41,8 @@ La política distingue el archivo original que un cliente puede preparar del arc
 
 Los MIME admitidos por API y Web, las extensiones que puede preparar Flutter, dimensiones y calidades se definen en `media/policy.json`. Flutter y el navegador conservan sus implementaciones de compresión y selección de archivos. HEIC/HEIF se declaran como originales para el adaptador nativo; no se ofrecen como originales del adaptador Web. API detecta el tipo real de los bytes y aplica sus límites independientemente de lo declarado por el cliente.
 
+El contexto `marketplace_order_evidence` admite una sola imagen y declara `requiredForReady: false`: es opcional tanto para retiro en tienda como en almacén. `mediaTypes` restringe el tipo en los adaptadores y API verifica los bytes de nuevo. Los permisos, almacenamiento privado, inmutabilidad y transición del pedido se resuelven en API; ver [retiro y constancia](../Api/docs/11-marketplace-pickup.md).
+
 `Api/src/config/media.config.ts`, el middleware de carga y `fileProcessor` consumen la política generada. `UploadPreparation`/`StorageService` en App y `prepareUploadFiles`/`storageService` en Web la usan para preparar cargas nuevas y adjuntos de entidades existentes. El proxy Nginx sigue teniendo configuración propia: debe permitir el tamaño total admitido por API.
 
 ## Cambiar restricciones o agregar campos
@@ -65,6 +67,6 @@ cd App
 flutter test
 ```
 
-`test:database` necesita PostgreSQL local y permiso para crear una base temporal. Reconstruye el esquema y aplica las migraciones 0030 a 0035 exclusivamente en esa base, ejecuta las suites de integración y la elimina al terminar. Incluye las rutas reales de creación, lectura, edición, moderación y baja de negocios, además de archivos, duplicados, concurrencia, permisos y flujos económicos. No migra la base de desarrollo existente.
+`test:database` necesita PostgreSQL local y permiso para crear una base temporal. Reconstruye el esquema y aplica las migraciones 0030 a 0036 exclusivamente en esa base, ejecuta las suites de integración y la elimina al terminar. Incluye las rutas reales de creación, lectura, edición, moderación y baja de negocios, además de archivos, duplicados, concurrencia, permisos, constancias previas al retiro y flujos económicos. No migra la base de desarrollo existente.
 
 Las pruebas de adjuntos de Web y Flutter utilizan adaptadores de compresión simulados para comprobar límites, errores y preparación de solicitudes; las de API procesan imágenes reales con Sharp y simulan el almacenamiento remoto. Los tests de widgets de negocios comprueban etiquetas, orden, validación y adaptación a 320 px con texto al 200 %. CI ejecuta las suites correspondientes a cada proyecto. La interacción con Firebase/Stripe reales, el proxy del VPS y la cámara de un dispositivo requiere validación en esos entornos.

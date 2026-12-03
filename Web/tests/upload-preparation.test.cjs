@@ -45,6 +45,18 @@ test('creation without attachments does not invoke an image adapter', async () =
   assert.deepEqual(await prepareUploadFiles([]), []);
 });
 
+test('order condition evidence is optional, limited to one image and rejects documents', async t => {
+  imageAdapter(t);
+  const [{ UPLOAD_POLICY }, { prepareUploadFiles }] = await modules;
+  const context = 'marketplace_order_evidence';
+  assert.equal(UPLOAD_POLICY.contexts[context].requiredForReady, false);
+  assert.deepEqual(await prepareUploadFiles([], { context }), []);
+  const photo = file('photo.png', 'image/png', 100);
+  assert.equal((await prepareUploadFiles([photo], { context })).length, 1);
+  await assert.rejects(prepareUploadFiles([photo, photo], { context }), /1 archivos/);
+  await assert.rejects(prepareUploadFiles([file('proof.pdf', 'application/pdf', 100)], { context }), /formato/);
+});
+
 test('quantity limits apply to general, payment and profile uploads', async () => {
   const [, { prepareUploadFiles }] = await modules;
   const pdf = file('proof.pdf', 'application/pdf', 1);

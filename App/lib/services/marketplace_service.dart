@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -6,6 +8,7 @@ import '../config/config.dart';
 import '../models/marketplace_model.dart';
 import 'api_http_client.dart';
 import 'auth_service.dart';
+import 'upload_preparation.dart';
 
 class MarketplaceService {
   MarketplaceService(this.authService);
@@ -53,8 +56,11 @@ class MarketplaceService {
     _handle(response);
 
     return (jsonDecode(response.body) as List)
-        .map((e) =>
-            MarketplacePublicationModel.fromJson(Map<String, dynamic>.from(e)))
+        .map(
+          (e) => MarketplacePublicationModel.fromJson(
+            Map<String, dynamic>.from(e),
+          ),
+        )
         .toList();
   }
 
@@ -69,15 +75,21 @@ class MarketplaceService {
     int limit = 20,
     int offset = 0,
   }) async {
-    final uri = Uri.parse('$baseUrl/marketplace/publications/mine/list')
-        .replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
-    final response =
-        await authService.client.get(uri, headers: await _headers());
+    final uri = Uri.parse(
+      '$baseUrl/marketplace/publications/mine/list',
+    ).replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
+    final response = await authService.client.get(
+      uri,
+      headers: await _headers(),
+    );
     _handle(response);
 
     return (jsonDecode(response.body) as List)
-        .map((e) =>
-            MarketplacePublicationModel.fromJson(Map<String, dynamic>.from(e)))
+        .map(
+          (e) => MarketplacePublicationModel.fromJson(
+            Map<String, dynamic>.from(e),
+          ),
+        )
         .toList();
   }
 
@@ -135,7 +147,8 @@ class MarketplaceService {
     );
     _handle(response);
     return MarketplacePublicationEstimateModel.fromJson(
-        jsonDecode(response.body));
+      jsonDecode(response.body),
+    );
   }
 
   Future<void> updatePublicationStatus({
@@ -160,7 +173,7 @@ class MarketplaceService {
   }) async {
     final body = <String, dynamic>{
       'items': [
-        {'publication_id': publicationId, 'quantity': quantity}
+        {'publication_id': publicationId, 'quantity': quantity},
       ],
       'payment_method': paymentMethod,
       'fulfillment': fulfillment,
@@ -169,9 +182,13 @@ class MarketplaceService {
     };
     final token = await authService.getValidAccessToken();
     if (token == null) throw ApiException(401, 'Unauthorized');
-    final userId = (jsonDecode(utf8
-            .decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))))
-        as Map)['sub'];
+    final userId =
+        (jsonDecode(
+              utf8.decode(
+                base64Url.decode(base64Url.normalize(token.split('.')[1])),
+              ),
+            )
+            as Map)['sub'];
     final pendingKey =
         'marketplace_pending:$userId:${base64Url.encode(utf8.encode(jsonEncode(body)))}';
     final preferences = await SharedPreferences.getInstance();
@@ -209,15 +226,19 @@ class MarketplaceService {
     int limit = 20,
     int offset = 0,
   }) async {
-    final uri = Uri.parse('$baseUrl/marketplace/orders/mine/list')
-        .replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
-    final response =
-        await authService.client.get(uri, headers: await _headers());
+    final uri = Uri.parse(
+      '$baseUrl/marketplace/orders/mine/list',
+    ).replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
+    final response = await authService.client.get(
+      uri,
+      headers: await _headers(),
+    );
     _handle(response);
 
     return (jsonDecode(response.body) as List)
         .map(
-            (e) => MarketplaceOrderModel.fromJson(Map<String, dynamic>.from(e)))
+          (e) => MarketplaceOrderModel.fromJson(Map<String, dynamic>.from(e)),
+        )
         .toList();
   }
 
@@ -233,42 +254,75 @@ class MarketplaceService {
         if (status != null) 'status': status,
       },
     );
-    final response =
-        await authService.client.get(uri, headers: await _headers());
-    _handle(response);
-    return (jsonDecode(response.body) as List)
-        .map((e) => MarketplaceOrderModel.fromJson(
-              Map<String, dynamic>.from(e),
-            ))
-        .toList();
-  }
-
-  Future<List<MarketplaceOrderModel>> getWarehouseOrders(
-      {int limit = 20, int offset = 0}) async {
-    final uri = Uri.parse('$baseUrl/marketplace/orders/warehouse/list')
-        .replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
-    final response =
-        await authService.client.get(uri, headers: await _headers());
-    _handle(response);
-    return (jsonDecode(response.body) as List)
-        .map((item) =>
-            MarketplaceOrderModel.fromJson(Map<String, dynamic>.from(item)))
-        .toList();
-  }
-
-  Future<void> markWarehouseOrderReady(int id) async {
-    final response = await authService.client.patch(
-        Uri.parse('$baseUrl/marketplace/orders/warehouse/$id/ready'),
-        headers: await _headers());
-    _handle(response);
-  }
-
-  Future<void> updateSalesOrderStatus(int orderId, String status) async {
-    final response = await authService.client.patch(
-      Uri.parse('$baseUrl/marketplace/orders/sales/$orderId/status'),
+    final response = await authService.client.get(
+      uri,
       headers: await _headers(),
-      body: jsonEncode({'status': status}),
     );
+    _handle(response);
+    return (jsonDecode(response.body) as List)
+        .map(
+          (e) => MarketplaceOrderModel.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .toList();
+  }
+
+  Future<List<MarketplaceOrderModel>> getWarehouseOrders({
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/marketplace/orders/warehouse/list',
+    ).replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
+    final response = await authService.client.get(
+      uri,
+      headers: await _headers(),
+    );
+    _handle(response);
+    return (jsonDecode(response.body) as List)
+        .map(
+          (item) =>
+              MarketplaceOrderModel.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+  }
+
+  Future<void> markWarehouseOrderReady(int id, {XFile? conditionPhoto}) =>
+      _updateOrder('orders/warehouse/$id/ready', const {}, conditionPhoto);
+
+  Future<void> updateSalesOrderStatus(
+    int orderId,
+    String status, {
+    XFile? conditionPhoto,
+  }) => _updateOrder('orders/sales/$orderId/status', {
+    'status': status,
+  }, conditionPhoto);
+
+  Future<void> _updateOrder(
+    String path,
+    Map<String, dynamic> data,
+    XFile? photo,
+  ) async {
+    final uri = Uri.parse('$baseUrl/marketplace/$path');
+    final response = await authService.authenticatedRequest(() async {
+      final headers = await _headers();
+      if (photo == null) {
+        return authService.client.patch(
+          uri,
+          headers: headers,
+          body: jsonEncode(data),
+        );
+      }
+      final upload = http.MultipartRequest('PATCH', uri)
+        ..headers.addAll(headers..remove('Content-Type'))
+        ..headers[ApiHttpClient.timeoutSecondsHeader] = '90'
+        ..fields['data'] = jsonEncode(data)
+        ..files.addAll(
+          await UploadPreparation.prepare([
+            photo,
+          ], context: 'marketplace_order_evidence'),
+        );
+      return http.Response.fromStream(await authService.client.send(upload));
+    });
     _handle(response);
   }
 
@@ -323,8 +377,10 @@ class MarketplaceService {
     final uri = Uri.parse(
       '$baseUrl/marketplace/businesses/view-stats/batch',
     ).replace(queryParameters: {'ids': businessIds.join(',')});
-    final response =
-        await authService.client.get(uri, headers: await _headers());
+    final response = await authService.client.get(
+      uri,
+      headers: await _headers(),
+    );
     _handle(response);
     final data = Map<String, dynamic>.from(jsonDecode(response.body));
     return data.map(

@@ -9,6 +9,9 @@ export async function prepareUploadFiles(files = [], { context } = {}) {
   let total = 0;
   for (const file of list) {
     const isImage = UPLOAD_POLICY.image.mimeTypes.includes(file.type);
+    const kind = isImage ? 'image' : UPLOAD_POLICY.document.mimeTypes.includes(file.type) ? 'file' : 'video';
+    const allowedTypes = UPLOAD_POLICY.contexts[context]?.mediaTypes;
+    if (allowedTypes && !allowedTypes.includes(kind)) throw new Error('El formato no está permitido en esta sección.');
     const max = isImage ? UPLOAD_POLICY.image.maxOriginalBytes
       : UPLOAD_POLICY.document.mimeTypes.includes(file.type) ? UPLOAD_POLICY.document.maxUploadBytes
         : UPLOAD_POLICY.video.mimeTypes.includes(file.type) ? UPLOAD_POLICY.video.maxUploadBytes : 0;

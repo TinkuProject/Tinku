@@ -21,6 +21,13 @@ for (const [name, context] of Object.entries(policy.contexts)) {
   if (!Number.isInteger(context.maxFiles) || context.maxFiles < 1 || context.maxFiles > policy.maxFiles) {
     throw new Error('Invalid upload context: ' + name);
   }
+  if (context.mediaTypes && (!Array.isArray(context.mediaTypes) || !context.mediaTypes.length ||
+      context.mediaTypes.some(type => !['image', 'file', 'video'].includes(type)))) {
+    throw new Error('Invalid context media types: ' + name);
+  }
+  if (context.requiredForReady !== undefined && typeof context.requiredForReady !== 'boolean') {
+    throw new Error('Invalid context requirement: ' + name);
+  }
 }
 const ts = banner + `export const UPLOAD_POLICY = ${json} as const;\n`;
 const js = banner + `export const UPLOAD_POLICY = ${json};
@@ -41,7 +48,10 @@ const dart = banner + 'class UploadPolicy {\n' + Object.entries(scalars).map(([k
   static const documentExtensions = <String>{${policy.document.extensions.map(value => JSON.stringify(value)).join(', ')}};
   static const videoExtensions = <String>{${policy.video.extensions.map(value => JSON.stringify(value)).join(', ')}};
   static const contextMaxFiles = <String, int>{${Object.entries(policy.contexts).map(([name, context]) => `${JSON.stringify(name)}: ${context.maxFiles}`).join(', ')}};
+  static const contextMediaTypes = <String, Set<String>>{${Object.entries(policy.contexts).filter(([, context]) => context.mediaTypes).map(([name, context]) => `${JSON.stringify(name)}: {${context.mediaTypes.map(value => JSON.stringify(value)).join(', ')}}`).join(', ')}};
+  static const contextRequiredForReady = <String, bool>{${Object.entries(policy.contexts).filter(([, context]) => context.requiredForReady !== undefined).map(([name, context]) => `${JSON.stringify(name)}: ${context.requiredForReady}`).join(', ')}};
   static int maxFilesFor(String? context) => contextMaxFiles[context] ?? maxFiles;
+  static bool requiredForReady(String context) => contextRequiredForReady[context] ?? false;
 }
 `;
 writeOutputs({

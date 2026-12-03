@@ -6,6 +6,7 @@ import {
 } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
 import { pickupRateLimiter } from "../middlewares/security.middleware";
+import { orderConditionUpload } from "../middlewares/order-condition-upload.middleware";
 
 const router = Router();
 const controller = new MarketplaceController();
@@ -39,6 +40,7 @@ router.get(
 router.patch(
   "/admin/orders/:id/status",
   roleMiddleware(["admin", "master"]),
+  ...orderConditionUpload,
   controller.updateOrderStatus
 );
 router.patch(
@@ -81,7 +83,7 @@ router.get(
 router.post("/orders", controller.createOrder);
 router.get("/orders/mine/list", controller.listMyOrders);
 router.get("/orders/warehouse/list", roleMiddleware(["partner", "admin", "master"]), controller.listWarehouseOrders);
-router.patch("/orders/warehouse/:id/ready", roleMiddleware(["partner", "admin", "master"]), controller.markWarehouseOrderReady);
+router.patch("/orders/warehouse/:id/ready", roleMiddleware(["partner", "admin", "master"]), ...orderConditionUpload, controller.markWarehouseOrderReady);
 router.get(
   "/orders/sales/list",
   roleMiddleware(["partner", "admin", "master"]),
@@ -90,6 +92,7 @@ router.get(
 router.patch(
   "/orders/sales/:id/status",
   roleMiddleware(["partner", "admin", "master"]),
+  ...orderConditionUpload,
   controller.updateSalesOrderStatus
 );
 router.post(

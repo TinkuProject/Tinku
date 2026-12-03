@@ -12,6 +12,13 @@ export const UPLOAD_POLICY = {
     },
     "user": {
       "maxFiles": 1
+    },
+    "marketplace_order_evidence": {
+      "maxFiles": 1,
+      "mediaTypes": [
+        "image"
+      ],
+      "requiredForReady": false
     }
   },
   "image": {

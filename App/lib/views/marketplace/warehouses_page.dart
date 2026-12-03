@@ -54,10 +54,7 @@ class _WarehousesPageState extends State<WarehousesPage>
     final auth = context.read<UserProvider>().authService;
     _systemConfigService = SystemConfigService(auth);
     _productService = ProductService(auth);
-    c = WarehouseController(
-      WarehouseService(auth),
-      BusinessService(auth),
-    );
+    c = WarehouseController(WarehouseService(auth), BusinessService(auth));
     Future.microtask(() => c.loadMine(admin: _isAdmin));
   }
 
@@ -73,8 +70,8 @@ class _WarehousesPageState extends State<WarehousesPage>
         context.read<UserProvider>().user?.role == UserRole.partner;
     if (isPartner && _warehouseCreateCost <= 0) {
       try {
-        _warehouseCreateCost =
-            await _systemConfigService.getBusinessCreateCost();
+        _warehouseCreateCost = await _systemConfigService
+            .getBusinessCreateCost();
       } catch (_) {
         _warehouseCreateCost = 0;
       }
@@ -84,9 +81,8 @@ class _WarehousesPageState extends State<WarehousesPage>
 
     final result = await showDialog<_WarehouseFormData>(
       context: context,
-      builder: (_) => _WarehouseDialog(
-        createCost: isPartner ? _warehouseCreateCost : null,
-      ),
+      builder: (_) =>
+          _WarehouseDialog(createCost: isPartner ? _warehouseCreateCost : null),
     );
     if (result == null) return;
 
@@ -122,31 +118,34 @@ class _WarehousesPageState extends State<WarehousesPage>
         business: business,
         warehouses: c.allWarehouses,
         current: current,
-        onSave: ({
-          required pickupInStore,
-          required warehouseDelivery,
-          required warehouseIds,
-          notes,
-        }) async {
-          await c.saveFulfillment(
-            businessId: business.id,
-            pickupInStore: pickupInStore,
-            warehouseDelivery: warehouseDelivery,
-            warehouseIds: warehouseIds,
-            notes: notes,
-          );
-          if (mounted) {
-            showSnackbar('Opciones de entrega actualizadas.');
-          }
-        },
+        onSave:
+            ({
+              required pickupInStore,
+              required warehouseDelivery,
+              required warehouseIds,
+              notes,
+            }) async {
+              await c.saveFulfillment(
+                businessId: business.id,
+                pickupInStore: pickupInStore,
+                warehouseDelivery: warehouseDelivery,
+                warehouseIds: warehouseIds,
+                notes: notes,
+              );
+              if (mounted) {
+                showSnackbar('Opciones de entrega actualizadas.');
+              }
+            },
       ),
     );
   }
 
   Future<void> _showInventory(WarehouseModel warehouse) async {
     if (!_canManageWarehouse(warehouse)) {
-      showSnackbar('Solo el dueño del almacén puede ver su inventario.',
-          isError: true);
+      showSnackbar(
+        'Solo el dueño del almacén puede ver su inventario.',
+        isError: true,
+      );
       return;
     }
 
@@ -175,8 +174,10 @@ class _WarehousesPageState extends State<WarehousesPage>
 
   Future<void> _showLocations(WarehouseModel warehouse) async {
     if (!_canManageWarehouse(warehouse)) {
-      showSnackbar('Solo el dueño del almacén puede gestionar ubicaciones.',
-          isError: true);
+      showSnackbar(
+        'Solo el dueño del almacén puede gestionar ubicaciones.',
+        isError: true,
+      );
       return;
     }
 
@@ -191,29 +192,32 @@ class _WarehousesPageState extends State<WarehousesPage>
       builder: (_) => _LocationsSheet(
         warehouse: warehouse,
         locations: c.locations,
-        onSave: ({
-          location,
-          parentId,
-          required name,
-          required code,
-          description,
-          required sortOrder,
-        }) async {
-          await c.saveLocation(
-            warehouseId: warehouse.id,
-            location: location,
-            parentId: parentId,
-            name: name,
-            code: code,
-            description: description,
-            sortOrder: sortOrder,
-          );
-          if (mounted) showSnackbar('Ubicación guardada.');
-          return c.locations;
-        },
+        onSave:
+            ({
+              location,
+              parentId,
+              required name,
+              required code,
+              description,
+              required sortOrder,
+            }) async {
+              await c.saveLocation(
+                warehouseId: warehouse.id,
+                location: location,
+                parentId: parentId,
+                name: name,
+                code: code,
+                description: description,
+                sortOrder: sortOrder,
+              );
+              if (mounted) showSnackbar('Ubicación guardada.');
+              return c.locations;
+            },
         onArchive: (location) async {
           await c.archiveLocation(
-              warehouseId: warehouse.id, location: location);
+            warehouseId: warehouse.id,
+            location: location,
+          );
           if (mounted) showSnackbar('Ubicación desactivada.');
         },
       ),
@@ -232,9 +236,11 @@ class _WarehousesPageState extends State<WarehousesPage>
         backgroundColor: AppColors.surface,
         builder: (_) => _StockRequestSheet(
           businesses: c.businesses
-              .where((business) =>
-                  business.validated &&
-                  business.status == BusinessStatus.active)
+              .where(
+                (business) =>
+                    business.validated &&
+                    business.status == BusinessStatus.active,
+              )
               .toList(),
           warehouses: c.allWarehouses,
           products: products,
@@ -263,10 +269,8 @@ class _WarehousesPageState extends State<WarehousesPage>
     final locationId = await showDialog<int?>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _ApproveStockRequestDialog(
-        request: request,
-        locations: c.locations,
-      ),
+      builder: (_) =>
+          _ApproveStockRequestDialog(request: request, locations: c.locations),
     );
     if (!mounted || locationId == -1) return;
 
@@ -498,12 +502,15 @@ class _WarehousesPageState extends State<WarehousesPage>
         subtitle: _isAdmin ? 'Panel administrativo' : 'Logística de productos',
         actions: [
           IconButton(
-              tooltip: 'Pedidos para retirar',
-              icon: const Icon(Icons.local_shipping_outlined),
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                      builder: (_) => const MarketplaceSalesOrdersPage(
-                          warehouseOrders: true)))),
+            tooltip: 'Pedidos para retirar',
+            icon: const Icon(Icons.local_shipping_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    const MarketplaceSalesOrdersPage(warehouseOrders: true),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Crear almacén',
             icon: const Icon(Icons.add),
@@ -518,12 +525,35 @@ class _WarehousesPageState extends State<WarehousesPage>
           final list = c.warehouses;
           return Stack(
             children: [
-              AppTabs(
-                controller: _tabController,
-                tabs: const ['Almacenes', 'Solicitudes'],
+              Column(
                 children: [
-                  _warehousesTab(list),
-                  _requestsTab(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.local_shipping_outlined),
+                        title: const Text('Pedidos para retirar'),
+                        subtitle: const Text(
+                          'Preparar pedidos, registrar estado y validar la entrega',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MarketplaceSalesOrdersPage(
+                              warehouseOrders: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: AppTabs(
+                      controller: _tabController,
+                      tabs: const ['Almacenes', 'Solicitudes'],
+                      children: [_warehousesTab(list), _requestsTab()],
+                    ),
+                  ),
                 ],
               ),
               if (c.loading || c.saving)
@@ -545,7 +575,8 @@ class _WarehousesPageState extends State<WarehousesPage>
           if (c.businesses.isNotEmpty) ...[
             const _SectionTitle('Opciones de entrega por negocio'),
             ...c.businesses.map((business) {
-              final enabled = business.validated &&
+              final enabled =
+                  business.validated &&
                   business.status == BusinessStatus.active;
               return _BusinessFulfillmentCard(
                 business: business,
@@ -622,8 +653,8 @@ class _WarehousesPageState extends State<WarehousesPage>
                     : null,
                 onReceive:
                     request.status == 'approved' || request.status == 'sent'
-                        ? () => _receiveStockRequest(request)
-                        : null,
+                    ? () => _receiveStockRequest(request)
+                    : null,
                 onReject: request.status == 'pending'
                     ? () => _rejectStockRequest(request)
                     : null,

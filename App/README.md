@@ -16,6 +16,7 @@ La app cubre estos modulos principales:
 - Wallet/economia: balance, transacciones, compra de monedas, solicitud para volverse socio, puntos de carga.
 - Usuario: perfil, notificaciones con navegación directa, favoritos, ayuda y acerca de.
 - Marketplace: compra con Tinkus, seguimiento, QR/clave de retiro, pago retenido hasta la entrega y cancelación/rechazo con devolución antes de completar el pedido.
+- En **Almacenes → Pedidos para retirar**, el encargado marca listo y valida la entrega con QR/clave. Tanto tienda como almacén pueden adjuntar una foto opcional antes de entregar; comprador y responsables ven la constancia con fecha. Una foto guardada no se reemplaza. El código/QR aparece al comprador cuando el pedido está listo y vigente. Ver [flujo y permisos](../Api/docs/11-marketplace-pickup.md).
 - Socio: publicaciones, pedidos recibidos, preparación y validación de entregas.
 - Monedero: compra, suscripciones, historial y solicitudes de retiro de Tinkus.
 - Administración: aprobaciones y revisión manual de solicitudes de retiro.

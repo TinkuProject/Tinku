@@ -315,6 +315,7 @@ Pedidos de marketplace y sus items. Soportan retiro en tienda o entrega desde al
 
 - `marketplace_orders.warehouse_delivery_fee_tinkus`: cargo logístico total cobrado al comprador cuando retira por almacén.
 - `marketplace_order_items.warehouse_reward_tinkus`: porción del cargo logístico calculada por producto/cantidad según `products.volume_tier`.
+- `marketplace_orders.condition_photo_url`, `condition_photo_sha256`, `condition_photo_uploaded_by` y `condition_photo_uploaded_at`: constancia opcional del estado previo al retiro. La migración 0036 protege que se registren juntos y no se alteren después de adjuntarlos; los pedidos históricos permanecen sin constancia. El archivo es privado y las respuestas autorizadas usan URLs firmadas. Ver [flujo de retiro](11-marketplace-pickup.md).
 
 ### deliveries
 

@@ -245,14 +245,14 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/marketplace/orders/mine/list` | Auth | Lista pedidos del usuario autenticado. |
 | GET | `/marketplace/orders/sales/list` | Partner/Admin | Lista ventas pertenecientes a negocios propios. |
 | GET | `/marketplace/orders/warehouse/list` | Partner/Admin | Lista pedidos de los almacenes propios, sin exponer el codigo de retiro del comprador. |
-| PATCH | `/marketplace/orders/warehouse/:id/ready` | Partner/Admin | El propietario del almacen marca un pedido recibido como listo para retirar. |
-| PATCH | `/marketplace/orders/sales/:id/status` | Partner/Admin | Avanza una venta propia a preparación o lista para retiro. |
+| PATCH | `/marketplace/orders/warehouse/:id/ready` | Partner/Admin | El propietario del almacén marca listo el pedido propio; admite foto opcional vía multipart (`data` + `files`). Reintentar no extiende el plazo. |
+| PATCH | `/marketplace/orders/sales/:id/status` | Partner/Admin | Avanza venta propia a preparación o lista para retiro en tienda; al marcar listo admite foto opcional vía multipart. |
 | POST | `/marketplace/orders/sales/:id/reject` | Partner/Admin | Rechaza una venta con motivo obligatorio, devuelve Tinkus y restituye stock. |
 | GET | `/marketplace/orders/:id` | Auth | Obtiene pedido propio; admin/master pueden ver cualquiera. |
 | GET | `/marketplace/businesses/:businessId/view-stats` | Partner/Admin | Muestra métricas agregadas de vistas del negocio propio o administrado. |
 | GET | `/marketplace/admin/publications` | Admin | Lista publicaciones con filtros administrativos. |
 | GET | `/marketplace/admin/orders` | Admin | Lista pedidos con filtro opcional por estado. |
-| PATCH | `/marketplace/admin/orders/:id/status` | Admin | Avanza estados operativos; no permite finalizar, cancelar ni retroceder un pedido. |
+| PATCH | `/marketplace/admin/orders/:id/status` | Admin | Avanza estados operativos; al marcar listo admite foto opcional con las mismas reglas de evidencia. No finaliza, cancela ni retrocede pedidos. |
 | PATCH | `/marketplace/admin/deliveries/:id/status` | Admin | Avanza la asignacion y transporte; completar entrega requiere validar el codigo de retiro. |
 | GET | `/events` | Público / Admin | Público: sólo eventos activos; admin/máster autenticado: todos los estados. |
 | GET | `/events/category/:categoryId` | Público / Admin | Lista por categoría aplicando visibilidad por rol. |

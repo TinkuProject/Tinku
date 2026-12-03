@@ -257,7 +257,7 @@ Uso: partner publica productos en marketplace, configura retiro/almacenes y admi
    - `GET /marketplace/admin/orders`
    - `PATCH /marketplace/admin/orders/:id/status`
    - `PATCH /marketplace/admin/deliveries/:id/status`
-10. El vendedor o el almacen autorizado marca el pedido como listo; solo el comprador recibe su codigo secreto de retiro.
+10. El vendedor o el almacén autorizado marca el pedido como listo; solo el comprador recibe su código secreto y ve el QR para ambos tipos de retiro. El propietario del almacén recibe aviso de nuevas compras y en App accede desde Almacenes → Pedidos para retirar. Puede adjuntarse una foto opcional privada antes de entregar, con fecha y autor del servidor, que no podrá reemplazarse. Si se envía foto y falla, el pedido conserva su estado anterior. Ver [reglas de retiro y constancia](../11-marketplace-pickup.md).
 11. Al validar el QR o codigo vigente de un pedido listo para retirar:
    - `settle_marketplace_order` acredita una sola vez el precio base al vendedor;
    - `reward_warehouse_delivery` acredita al almacén el `reward_tinkus` guardado en la entrega;

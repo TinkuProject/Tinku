@@ -11,6 +11,7 @@ import '../../widgets/common/empty/app_empty.dart';
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
 import '../../widgets/marketplace/marketplace_pickup_scanner_page.dart';
+import '../../widgets/marketplace/order_condition_photo.dart';
 
 class MarketplaceSalesOrdersPage extends StatefulWidget {
   const MarketplaceSalesOrdersPage({super.key, this.warehouseOrders = false});
@@ -27,6 +28,7 @@ class _MarketplaceSalesOrdersPageState
   final List<MarketplaceOrderModel> orders = [];
   bool loading = true;
   bool saving = false;
+  bool readySheetOpen = false;
   bool loadingMore = false;
   bool hasMore = true;
   static const pageSize = 20;
@@ -42,7 +44,11 @@ class _MarketplaceSalesOrdersPageState
   Future<void> load({bool reset = true}) async {
     if (loadingMore) return;
     setState(() {
-      if (reset) { loading = true; } else { loadingMore = true; }
+      if (reset) {
+        loading = true;
+      } else {
+        loadingMore = true;
+      }
       error = null;
     });
     try {
@@ -60,15 +66,41 @@ class _MarketplaceSalesOrdersPageState
     } catch (e) {
       if (mounted) setState(() => error = userFacingError(e));
     } finally {
-      if (mounted) setState(() { loading = false; loadingMore = false; });
+      if (mounted) {
+        setState(() {
+          loading = false;
+          loadingMore = false;
+        });
+      }
     }
   }
 
   Future<void> changeStatus(MarketplaceOrderModel order, String status) async {
+    if (saving) return;
     setState(() => saving = true);
     try {
-      if (widget.warehouseOrders) {
-        await service.markWarehouseOrderReady(order.id);
+      if (status == 'ready_for_pickup') {
+        setState(() => readySheetOpen = true);
+        final saved = await showModalBottomSheet<bool>(
+          context: context,
+          isScrollControlled: true,
+          isDismissible: false,
+          enableDrag: false,
+          builder: (_) => OrderReadySheet(
+            alreadyReady: order.status == 'ready_for_pickup',
+            onConfirm: (photo) => widget.warehouseOrders
+                ? service.markWarehouseOrderReady(
+                    order.id,
+                    conditionPhoto: photo,
+                  )
+                : service.updateSalesOrderStatus(
+                    order.id,
+                    status,
+                    conditionPhoto: photo,
+                  ),
+          ),
+        );
+        if (saved != true) return;
       } else {
         await service.updateSalesOrderStatus(order.id, status);
       }
@@ -77,11 +109,17 @@ class _MarketplaceSalesOrdersPageState
     } catch (e) {
       if (mounted) showMessage(userFacingError(e), error: true);
     } finally {
-      if (mounted) setState(() => saving = false);
+      if (mounted) {
+        setState(() {
+          saving = false;
+          readySheetOpen = false;
+        });
+      }
     }
   }
 
   Future<void> rejectOrder(MarketplaceOrderModel order) async {
+    if (saving) return;
     final controller = TextEditingController();
     final reason = await showDialog<String>(
       context: context,
@@ -130,6 +168,7 @@ class _MarketplaceSalesOrdersPageState
   }
 
   Future<void> openValidation() async {
+    if (saving) return;
     final mode = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -177,9 +216,7 @@ class _MarketplaceSalesOrdersPageState
     if (mode == 'scan') {
       code = await Navigator.push<String>(
         context,
-        MaterialPageRoute(
-          builder: (_) => const MarketplacePickupScannerPage(),
-        ),
+        MaterialPageRoute(builder: (_) => const MarketplacePickupScannerPage()),
       );
     } else {
       code = await askCode();
@@ -254,8 +291,12 @@ class _MarketplaceSalesOrdersPageState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: CustomAppBar(
-        title: widget.warehouseOrders ? 'Retiros del almacén' : 'Pedidos recibidos',
-        subtitle: widget.warehouseOrders ? 'Pedidos y entregas a compradores' : 'Preparación y entrega de tus ventas',
+        title: widget.warehouseOrders
+            ? 'Retiros del almacén'
+            : 'Pedidos recibidos',
+        subtitle: widget.warehouseOrders
+            ? 'Pedidos y entregas a compradores'
+            : 'Preparación y entrega de tus ventas',
         actions: [
           IconButton(
             tooltip: 'Validar retiro',
@@ -292,20 +333,32 @@ class _MarketplaceSalesOrdersPageState
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
                 itemCount: orders.length + (hasMore ? 1 : 0),
                 itemBuilder: (_, index) => index == orders.length
-                  ? Center(child: TextButton.icon(onPressed: loadingMore ? null : () => load(reset: false),
-                      icon: const Icon(Icons.expand_more), label: Text(loadingMore ? 'Cargando...' : 'Cargar más')))
-                  : _SalesOrderCard(
-                  order: orders[index],
-                  warehouseOrders: widget.warehouseOrders,
-                  onStatus: (status) => changeStatus(orders[index], status),
-                  onReject: () => rejectOrder(orders[index]),
-                ),
+                    ? Center(
+                        child: TextButton.icon(
+                          onPressed: loadingMore
+                              ? null
+                              : () => load(reset: false),
+                          icon: const Icon(Icons.expand_more),
+                          label: Text(
+                            loadingMore ? 'Cargando...' : 'Cargar más',
+                          ),
+                        ),
+                      )
+                    : _SalesOrderCard(
+                        order: orders[index],
+                        warehouseOrders: widget.warehouseOrders,
+                        onStatus: (status) =>
+                            changeStatus(orders[index], status),
+                        onReject: () => rejectOrder(orders[index]),
+                        onValidate: openValidation,
+                      ),
               ),
             ),
-          if (loading || saving)
+          if (loading || (saving && !readySheetOpen))
             AppLoader(
-              message:
-                  saving ? 'Actualizando pedido...' : 'Cargando pedidos...',
+              message: saving
+                  ? 'Actualizando pedido...'
+                  : 'Cargando pedidos...',
             ),
         ],
       ),
@@ -318,6 +371,7 @@ class _SalesOrderCard extends StatelessWidget {
     required this.order,
     required this.onStatus,
     required this.onReject,
+    required this.onValidate,
     this.warehouseOrders = false,
   });
   final bool warehouseOrders;
@@ -325,6 +379,7 @@ class _SalesOrderCard extends StatelessWidget {
   final MarketplaceOrderModel order;
   final ValueChanged<String> onStatus;
   final VoidCallback onReject;
+  final VoidCallback onValidate;
 
   @override
   Widget build(BuildContext context) {
@@ -334,13 +389,17 @@ class _SalesOrderCard extends StatelessWidget {
     final date = order.createdAt == null
         ? ''
         : DateFormat('dd/MM/yyyy HH:mm').format(order.createdAt!.toLocal());
-    final nextStatus = warehouseOrders && {'paid', 'preparing', 'in_delivery'}.contains(order.status)
+    final nextStatus =
+        warehouseOrders &&
+            {'paid', 'preparing', 'in_delivery'}.contains(order.status)
         ? 'ready_for_pickup'
-        : warehouseOrders ? null : order.status == 'paid'
+        : warehouseOrders
+        ? null
+        : order.status == 'paid'
         ? 'preparing'
         : order.status == 'preparing' && order.fulfillment == 'pickup'
-            ? 'ready_for_pickup'
-            : null;
+        ? 'ready_for_pickup'
+        : null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -383,10 +442,7 @@ class _SalesOrderCard extends StatelessWidget {
             const SizedBox(height: 8),
             const Text(
               'Los Tinkus de la venta se acreditan cuando se confirma la entrega.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
           ],
           const Divider(height: 24),
@@ -421,6 +477,32 @@ class _SalesOrderCard extends StatelessWidget {
               fontSize: 12,
             ),
           ),
+          OrderConditionPhoto(order: order),
+          if (order.status == 'preparing' &&
+              order.fulfillment == 'warehouse_delivery' &&
+              !warehouseOrders)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'El encargado del almacén debe marcar el pedido listo desde Almacenes → Pedidos para retirar.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+          if (order.status == 'ready_for_pickup' &&
+              (warehouseOrders || order.fulfillment == 'pickup') &&
+              order.pickupExpiresAt?.isAfter(DateTime.now()) == true) ...[
+            if (order.conditionPhotoUrl == null)
+              OutlinedButton.icon(
+                onPressed: () => onStatus('ready_for_pickup'),
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: const Text('Registrar estado del producto'),
+              ),
+            FilledButton.icon(
+              onPressed: onValidate,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('Validar retiro con QR o código'),
+            ),
+          ],
           if (nextStatus != null) ...[
             const SizedBox(height: 12),
             SizedBox(
@@ -440,7 +522,8 @@ class _SalesOrderCard extends StatelessWidget {
               ),
             ),
           ],
-          if (!warehouseOrders && (order.status == 'paid' || order.status == 'preparing')) ...[
+          if (!warehouseOrders &&
+              (order.status == 'paid' || order.status == 'preparing')) ...[
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -466,11 +549,11 @@ class _SalesOrderCard extends StatelessWidget {
 }
 
 String _salesStatusLabel(String status) => switch (status) {
-      'paid' => 'Pagado',
-      'preparing' => 'Preparando',
-      'ready_for_pickup' => 'Listo',
-      'in_delivery' => 'En camino',
-      'delivered' => 'Entregado',
-      'cancelled' => 'Cancelado',
-      _ => 'Pendiente',
-    };
+  'paid' => 'Pagado',
+  'preparing' => 'Preparando',
+  'ready_for_pickup' => 'Listo',
+  'in_delivery' => 'En camino',
+  'delivered' => 'Entregado',
+  'cancelled' => 'Cancelado',
+  _ => 'Pendiente',
+};

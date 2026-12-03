@@ -11,6 +11,9 @@ class UploadPolicy {
   static const imageExtensions = <String>{"jpg", "jpeg", "png", "webp", "heic", "heif"};
   static const documentExtensions = <String>{"pdf"};
   static const videoExtensions = <String>{"mp4"};
-  static const contextMaxFiles = <String, int>{"payment": 1, "user": 1};
+  static const contextMaxFiles = <String, int>{"payment": 1, "user": 1, "marketplace_order_evidence": 1};
+  static const contextMediaTypes = <String, Set<String>>{"marketplace_order_evidence": {"image"}};
+  static const contextRequiredForReady = <String, bool>{"marketplace_order_evidence": false};
   static int maxFilesFor(String? context) => contextMaxFiles[context] ?? maxFiles;
+  static bool requiredForReady(String context) => contextRequiredForReady[context] ?? false;
 }

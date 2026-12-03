@@ -229,7 +229,7 @@ export class MarketplaceController {
   markWarehouseOrderReady = async (req: Request, res: Response) => {
     try {
       const { id } = idParamSchema.parse(req.params);
-      res.json(await this.getService().markWarehouseOrderReady(id, req.user!));
+      res.json(await this.getService().markWarehouseOrderReady(id, req.user!, (req.files ?? []) as Express.Multer.File[]));
     } catch (error) { handleError(res, error, req); }
   };
 
@@ -241,7 +241,8 @@ export class MarketplaceController {
       const result = await this.getService().updateSalesOrderStatus(
         id,
         data.status,
-        req.user
+        req.user,
+        (req.files ?? []) as Express.Multer.File[]
       );
       res.json(result);
     } catch (err) {
@@ -269,7 +270,7 @@ export class MarketplaceController {
     try {
       const { id } = idParamSchema.parse(req.params);
       const data = marketplaceOrderStatusSchema.parse(req.body);
-      const result = await this.getService().updateOrderStatus(id, data.status);
+      const result = await this.getService().updateOrderStatus(id, data.status, req.user!, (req.files ?? []) as Express.Multer.File[]);
       res.json(result);
     } catch (err) {
       handleError(res, err);

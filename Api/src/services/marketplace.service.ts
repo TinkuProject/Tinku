@@ -11,6 +11,9 @@ import {
   isPrivileged,
 } from "../helper/role.helper";
 import { NotificationsService } from "./notifications.service";
+import { prepareOrderForPickup } from "./marketplace-order-condition.service";
+import { StorageService } from "./storage.service";
+import { AppError } from "../utils/AppError";
 
 export function withoutPickupSecret<T extends Record<string, any>>(order: T) {
   const { pickup_code: _code, client_request_id: _key, request_hash: _hash, ...safe } = order;
@@ -157,7 +160,7 @@ export class MarketplaceService {
       items,
     });
 
-    return order;
+    return this.presentOrder(order);
   }
 
   async getOrderById(id: number, actor: Actor) {
@@ -169,11 +172,11 @@ export class MarketplaceService {
 
     assertOwnershipAccess(order.buyer_id, actor, "Marketplace order not found");
 
-    return actor.id === order.buyer_id ? order : withoutPickupSecret(order);
+    return this.presentOrder(actor.id === order.buyer_id ? order : withoutPickupSecret(order));
   }
 
-  listMyOrders(userId: string, limit: number, offset: number) {
-    return this.dao.listMyOrders(userId, limit, offset);
+  async listMyOrders(userId: string, limit: number, offset: number) {
+    return Promise.all((await this.dao.listMyOrders(userId, limit, offset)).map(order => this.presentOrder(order)));
   }
 
   async listSalesOrders(
@@ -182,14 +185,18 @@ export class MarketplaceService {
     limit: number,
     offset: number
   ) {
-    return (await this.dao.listSalesOrders(userId, status, limit, offset)).map(withoutPickupSecret);
+    return Promise.all((await this.dao.listSalesOrders(userId, status, limit, offset)).map(order => this.presentOrder(withoutPickupSecret(order))));
   }
 
-  async updateSalesOrderStatus(id: number, status: string, actor: Actor) {
+  async updateSalesOrderStatus(id: number, status: string, actor: Actor, files: Express.Multer.File[] = []) {
     if (!['preparing', 'ready_for_pickup'].includes(status)) {
       throw new Error("Invalid marketplace order transition");
     }
 
+    if (status === "ready_for_pickup") {
+      return this.presentOrder(withoutPickupSecret(await prepareOrderForPickup(id, actor, "seller", files)));
+    }
+    if (files.length) throw new AppError("Condition photo is only accepted when ready for pickup", 400);
     const result = await this.dao.updateSalesOrderStatus(id, actor.id, status);
     if (!result) {
       throw new Error("Marketplace order cannot transition to this status");
@@ -210,7 +217,7 @@ export class MarketplaceService {
         read: false,
       });
     }
-    return withoutPickupSecret(result);
+    return this.presentOrder(withoutPickupSecret(result));
   }
 
   async rejectSalesOrder(id: number, reason: string, actor: Actor) {
@@ -224,40 +231,36 @@ export class MarketplaceService {
       throw new Error("Marketplace order cannot be rejected");
     }
 
-    return withoutPickupSecret(result);
+    return this.presentOrder(withoutPickupSecret(result));
   }
 
   async listAdminOrders(status: string | undefined, limit: number, offset: number) {
-    return (await this.dao.listAdminOrders(status, limit, offset)).map(withoutPickupSecret);
+    return Promise.all((await this.dao.listAdminOrders(status, limit, offset)).map(order => this.presentOrder(withoutPickupSecret(order))));
   }
 
-  async updateOrderStatus(id: number, status: string) {
+  async updateOrderStatus(id: number, status: string, actor: Actor, files: Express.Multer.File[] = []) {
     if (!["preparing", "ready_for_pickup", "in_delivery"].includes(status)) {
       throw new Error("Invalid marketplace order transition");
     }
+    if (status === "ready_for_pickup") {
+      return this.presentOrder(withoutPickupSecret(await prepareOrderForPickup(id, actor, "admin", files)));
+    }
+    if (files.length) throw new AppError("Condition photo is only accepted when ready for pickup", 400);
     const result = await this.dao.updateOrderStatus(id, status);
 
     if (!result) {
       throw new Error("Marketplace order not found");
     }
 
-    return withoutPickupSecret(result);
+    return this.presentOrder(withoutPickupSecret(result));
   }
 
   async listWarehouseOrders(userId: string, limit: number, offset: number) {
-    return (await this.dao.listWarehouseOrders(userId, limit, offset)).map(withoutPickupSecret);
+    return Promise.all((await this.dao.listWarehouseOrders(userId, limit, offset)).map(order => this.presentOrder(withoutPickupSecret(order))));
   }
 
-  async markWarehouseOrderReady(id: number, actor: Actor) {
-    const result = await this.dao.markWarehouseOrderReady(id, actor.id);
-    if (!result) throw new Error("Marketplace order cannot transition to this status");
-    await this.notificationsService?.createSafely({
-      user_id: result.buyer_id, title: "Pedido listo para retirar",
-      message: `Tu pedido #${id} ya puede retirarse en el almacén.`,
-      type: "marketplace_order", entity_type: "marketplace_order", entity_id: id,
-      route: "/myMarketplaceOrders",
-    });
-    return withoutPickupSecret(result);
+  async markWarehouseOrderReady(id: number, actor: Actor, files: Express.Multer.File[] = []) {
+    return this.presentOrder(withoutPickupSecret(await prepareOrderForPickup(id, actor, "warehouse", files)));
   }
 
   async cancelOrder(id: number, userId: string) {
@@ -275,7 +278,7 @@ export class MarketplaceService {
         read: false,
       });
     }
-    return withoutPickupSecret(result);
+    return this.presentOrder(withoutPickupSecret(result));
   }
 
   async validatePickupCode(code: string, actor: Actor) {
@@ -283,7 +286,13 @@ export class MarketplaceService {
       this.normalizePickupCode(code),
       actor
     );
-    return withoutPickupSecret(result);
+    return this.presentOrder(withoutPickupSecret(result));
+  }
+
+  private async presentOrder<T extends Record<string, any>>(order: T): Promise<T> {
+    if (!order.condition_photo_url) return order;
+    StorageService.assertEntityFile(order.condition_photo_url, "marketplace-order", order.id);
+    return { ...order, condition_photo_url: await StorageService.signedReadUrl(order.condition_photo_url) };
   }
 
   private normalizePickupCode(rawCode: string) {

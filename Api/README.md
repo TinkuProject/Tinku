@@ -208,6 +208,7 @@ La API monta rutas sin prefijo global:
 - Propiedad: las escrituras y lecturas privadas validan ownership en controllers/services; no dependen de restricciones de la interfaz.
 - Gratuidad administrativa: admin/master no paga creaciones comerciales ni publicaciones de marketplace. La creación de almacenes es la excepción y cobra `business_create_cost` a todos los roles.
 - Marketplace: cada pedido pertenece a un solo negocio. Al comprar se descuentan y retienen los Tinkus; el vendedor recibe su parte sólo al confirmar la entrega. El vendedor consulta `/marketplace/orders/sales/list`, prepara o rechaza el pedido con motivo obligatorio y valida el QR o clave de retiro.
+- Retiro en almacén: se notifica al propietario y gestiona los pedidos propios desde `/marketplace/orders/warehouse/list`. Al marcar listo se habilita la presentación del código/QR al comprador. Ambos retiros admiten una foto opcional privada, con autor y fecha, que no puede reemplazarse después de guardarse. Ver [retiro y constancia del producto](docs/11-marketplace-pickup.md).
 - Cancelación marketplace: mientras el pedido siga pagado, revierte de forma atómica comprador, vendedor, stock y reservas de almacén.
 - Notificaciones: guardan tipo, entidad y ruta interna para navegación directa desde push; los registros anteriores conservan compatibilidad por texto.
 - Vistas de negocio: `business_view_totals` y `business_view_daily` son la fuente canónica, con consulta batch para paneles de gestión.

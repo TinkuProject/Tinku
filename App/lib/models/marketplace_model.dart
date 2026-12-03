@@ -51,15 +51,18 @@ class MarketplacePublicationModel {
       productId: _int(json['product_id']),
       businessId: _int(json['business_id']),
       businessOwnerId: json['business_owner_id']?.toString(),
-      productName: json['product_name']?.toString() ??
+      productName:
+          json['product_name']?.toString() ??
           json['name']?.toString() ??
           'Producto',
-      productDescription: json['product_description']?.toString() ??
+      productDescription:
+          json['product_description']?.toString() ??
           json['description']?.toString(),
       productImageUrl: json['product_image_url']?.toString(),
       productVolumeTier: json['product_volume_tier']?.toString() ?? 'small',
-      warehouseDeliveryRewardTinkus:
-          _int(json['warehouse_delivery_reward_tinkus']),
+      warehouseDeliveryRewardTinkus: _int(
+        json['warehouse_delivery_reward_tinkus'],
+      ),
       businessName: json['business_name']?.toString() ?? 'Negocio',
       businessAddress: json['business_address']?.toString(),
       publishedStock: _int(json['published_stock']),
@@ -125,6 +128,9 @@ class MarketplaceOrderModel {
   final int sellerAmountTinkus;
   final DateTime? settledAt;
   final DateTime? pickupExpiresAt;
+  final String? conditionPhotoUrl;
+  final DateTime? conditionPhotoUploadedAt;
+  final String? conditionPhotoUploadedBy;
   final String? cancellationReason;
   final DateTime? cancelledAt;
   final DateTime? createdAt;
@@ -150,6 +156,9 @@ class MarketplaceOrderModel {
     this.sellerAmountTinkus = 0,
     this.settledAt,
     this.pickupExpiresAt,
+    this.conditionPhotoUrl,
+    this.conditionPhotoUploadedAt,
+    this.conditionPhotoUploadedBy,
     this.cancellationReason,
     this.cancelledAt,
     this.createdAt,
@@ -176,8 +185,14 @@ class MarketplaceOrderModel {
       buyerUsername: json['buyer_username']?.toString(),
       sellerAmountTinkus: _int(json['seller_amount_tinkus']),
       settledAt: DateTime.tryParse(json['settled_at']?.toString() ?? ''),
-      pickupExpiresAt:
-          DateTime.tryParse(json['pickup_expires_at']?.toString() ?? ''),
+      pickupExpiresAt: DateTime.tryParse(
+        json['pickup_expires_at']?.toString() ?? '',
+      ),
+      conditionPhotoUrl: json['condition_photo_url']?.toString(),
+      conditionPhotoUploadedAt: DateTime.tryParse(
+        json['condition_photo_uploaded_at']?.toString() ?? '',
+      ),
+      conditionPhotoUploadedBy: json['condition_photo_uploaded_by']?.toString(),
       cancellationReason: json['cancellation_reason']?.toString(),
       cancelledAt: DateTime.tryParse(json['cancelled_at']?.toString() ?? ''),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
@@ -191,9 +206,8 @@ class MarketplaceOrderModel {
           .toList(),
       deliveries: (json['deliveries'] as List? ?? [])
           .map(
-            (e) => MarketplaceDeliveryModel.fromJson(
-              Map<String, dynamic>.from(e),
-            ),
+            (e) =>
+                MarketplaceDeliveryModel.fromJson(Map<String, dynamic>.from(e)),
           )
           .toList(),
     );
@@ -294,9 +308,8 @@ class BusinessViewStatsModel {
           : DateTime.tryParse(json['last_viewed_at'].toString()),
       daily: (json['daily'] as List? ?? [])
           .map(
-            (e) => BusinessViewDailyModel.fromJson(
-              Map<String, dynamic>.from(e),
-            ),
+            (e) =>
+                BusinessViewDailyModel.fromJson(Map<String, dynamic>.from(e)),
           )
           .toList(),
     );
@@ -307,10 +320,7 @@ class BusinessViewDailyModel {
   final DateTime day;
   final int viewsCount;
 
-  BusinessViewDailyModel({
-    required this.day,
-    required this.viewsCount,
-  });
+  BusinessViewDailyModel({required this.day, required this.viewsCount});
 
   factory BusinessViewDailyModel.fromJson(Map<String, dynamic> json) {
     return BusinessViewDailyModel(

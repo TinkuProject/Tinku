@@ -1,5 +1,13 @@
 String? translateDomainError(String message) {
   const messages = <String, String>{
+    'the recorded condition photo cannot be replaced':
+        'Este pedido ya tiene una foto registrada. Actualiza los pedidos para verla; no puede reemplazarse.',
+    'condition evidence must be an image':
+        'La constancia debe ser una imagen válida.',
+    'only one condition photo is allowed':
+        'Puedes adjuntar una sola foto como constancia.',
+    'condition photo is too large':
+        'La foto supera el límite permitido. Selecciona una imagen más pequeña.',
     'payment conditions changed. refresh the offer and reconcile any transfer before retrying.':
         'La oferta cambió. Revisa las condiciones actuales. Si ya transferiste, consulta tu historial y contacta a soporte antes de repetir el pago.',
     'payment conditions do not match the commercial offer':

@@ -25,6 +25,18 @@ class UploadPreparation {
       final name = file.name.replaceAll('\\', '/').split('/').last;
       final extension = name.split('.').last.toLowerCase();
       final isImage = imageExtensions.contains(extension);
+      final kind = isImage
+          ? 'image'
+          : UploadPolicy.documentExtensions.contains(extension)
+          ? 'file'
+          : 'video';
+      final allowedTypes = UploadPolicy.contextMediaTypes[context];
+      if (allowedTypes != null && !allowedTypes.contains(kind)) {
+        throw ApiException(
+          400,
+          'El formato de $name no está permitido en esta sección.',
+        );
+      }
       final maxSize = isImage
           ? maxImageBytes
           : UploadPolicy.documentExtensions.contains(extension)

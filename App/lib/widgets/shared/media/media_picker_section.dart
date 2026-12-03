@@ -10,12 +10,14 @@ class MediaPickerSection extends StatelessWidget {
   final List<dynamic> images;
   final VoidCallback onAdd;
   final void Function(dynamic) onRemove;
+  final int maxImages;
 
   const MediaPickerSection({
     super.key,
     required this.images,
     required this.onAdd,
     required this.onRemove,
+    this.maxImages = UploadPreparation.maxFiles,
   });
 
   bool _isPdfUrl(String url) {
@@ -40,8 +42,11 @@ class MediaPickerSection extends StatelessWidget {
     return null;
   }
 
-  Widget _buildPreview(dynamic item,
-      {double width = double.infinity, double height = 220}) {
+  Widget _buildPreview(
+    dynamic item, {
+    double width = double.infinity,
+    double height = 220,
+  }) {
     if (item is XFile && _isPdfUrl(item.name)) {
       return SizedBox(
         width: width,
@@ -54,9 +59,7 @@ class MediaPickerSection extends StatelessWidget {
         width: width,
         height: height,
         color: Colors.grey.withValues(alpha: 0.08),
-        child: const Center(
-          child: Icon(Icons.picture_as_pdf, size: 40),
-        ),
+        child: const Center(child: Icon(Icons.picture_as_pdf, size: 40)),
       );
     }
 
@@ -65,9 +68,7 @@ class MediaPickerSection extends StatelessWidget {
         width: width,
         height: height,
         color: Colors.grey.withValues(alpha: 0.08),
-        child: const Center(
-          child: Icon(Icons.picture_as_pdf, size: 40),
-        ),
+        child: const Center(child: Icon(Icons.picture_as_pdf, size: 40)),
       );
     }
 
@@ -77,9 +78,7 @@ class MediaPickerSection extends StatelessWidget {
         width: width,
         height: height,
         color: Colors.grey.withValues(alpha: 0.08),
-        child: const Center(
-          child: Icon(Icons.broken_image, size: 40),
-        ),
+        child: const Center(child: Icon(Icons.broken_image, size: 40)),
       );
     }
 
@@ -89,7 +88,8 @@ class MediaPickerSection extends StatelessWidget {
       height: height,
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => SizedBox(
-        width: width, height: height,
+        width: width,
+        height: height,
         child: const Center(child: Icon(Icons.broken_image, size: 40)),
       ),
     );
@@ -97,7 +97,6 @@ class MediaPickerSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const maxImages = UploadPreparation.maxFiles;
     final hasImages = images.isNotEmpty;
     final canAdd = images.length < maxImages;
 
@@ -113,13 +112,13 @@ class MediaPickerSection extends StatelessWidget {
                 hasImages
                     ? _buildPreview(images.first)
                     : Container(
-                  height: 200,
-                  width: double.infinity,
-                  color: Colors.grey.withValues(alpha: 0.08),
-                  child: const Center(
-                    child: Icon(Icons.add_a_photo, size: 36),
-                  ),
-                ),
+                        height: 200,
+                        width: double.infinity,
+                        color: Colors.grey.withValues(alpha: 0.08),
+                        child: const Center(
+                          child: Icon(Icons.add_a_photo, size: 36),
+                        ),
+                      ),
                 if (hasImages)
                   Positioned(
                     bottom: 10,
@@ -139,10 +138,7 @@ class MediaPickerSection extends StatelessWidget {
                           SizedBox(width: 4),
                           Text(
                             "Editar",
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white,
-                            ),
+                            style: TextStyle(fontSize: 12, color: Colors.white),
                           ),
                         ],
                       ),
@@ -152,10 +148,10 @@ class MediaPickerSection extends StatelessWidget {
                   Positioned.fill(
                     child: Container(
                       color: Colors.black.withValues(alpha: 0.25),
-                      child: const Center(
+                      child: Center(
                         child: Text(
-                          "Máximo $maxImages archivos",
-                          style: TextStyle(
+                          "Máximo $maxImages ${maxImages == 1 ? 'archivo' : 'archivos'}",
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13,
                           ),
@@ -196,11 +192,7 @@ class MediaPickerSection extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: _buildPreview(
-                      img,
-                      width: 80,
-                      height: 80,
-                    ),
+                    child: _buildPreview(img, width: 80, height: 80),
                   ),
                   Positioned(
                     top: 4,

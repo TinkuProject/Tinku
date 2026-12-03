@@ -4,7 +4,11 @@
   "maxTotalBytes": 62914560,
   "multipartFieldBytes": 1048576,
   "multipartFields": 4,
-  "contexts": { "payment": { "minFiles": 1, "maxFiles": 1 }, "user": { "maxFiles": 1 } },
+  "contexts": {
+    "payment": { "minFiles": 1, "maxFiles": 1 },
+    "user": { "maxFiles": 1 },
+    "marketplace_order_evidence": { "maxFiles": 1, "mediaTypes": ["image"], "requiredForReady": false }
+  },
   "image": {
     "mimeTypes": ["image/jpeg", "image/png", "image/webp"],
     "nativeExtensions": ["jpg", "jpeg", "png", "webp", "heic", "heif"],

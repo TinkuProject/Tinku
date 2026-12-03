@@ -13,6 +13,7 @@ import '../../widgets/common/empty/app_empty.dart';
 import '../../widgets/common/flow_timeline.dart';
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
+import '../../widgets/marketplace/order_condition_photo.dart';
 
 class MyMarketplaceOrdersPage extends StatefulWidget {
   const MyMarketplaceOrdersPage({super.key});
@@ -80,7 +81,8 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
             ..clear()
             ..addAll(loaded)
             ..addAll(
-                previous.where((order) => !receivedIds.contains(order.id)));
+              previous.where((order) => !receivedIds.contains(order.id)),
+            );
         } else {
           orders.addAll(loaded);
         }
@@ -112,12 +114,9 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
     );
     if (!hasOpenOrders) return;
 
-    refreshTimer = Timer(
-      const Duration(seconds: 20),
-      () {
-        if (mounted) _load(reset: true, silent: true);
-      },
-    );
+    refreshTimer = Timer(const Duration(seconds: 20), () {
+      if (mounted) _load(reset: true, silent: true);
+    });
   }
 
   Future<void> _cancelOrder(MarketplaceOrderModel order) async {
@@ -200,11 +199,10 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
                     return Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: OutlinedButton(
-                        onPressed:
-                            loadingMore ? null : () => _load(reset: false),
-                        child: Text(
-                          loadingMore ? 'Cargando...' : 'Cargar más',
-                        ),
+                        onPressed: loadingMore
+                            ? null
+                            : () => _load(reset: false),
+                        child: Text(loadingMore ? 'Cargando...' : 'Cargar más'),
                       ),
                     );
                   }
@@ -294,6 +292,7 @@ class _OrderCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _PickupNotice(order: order),
+          OrderConditionPhoto(order: order),
           if (order.status == 'cancelled' &&
               order.cancellationReason?.isNotEmpty == true) ...[
             const SizedBox(height: 10),
@@ -385,8 +384,9 @@ class _PickupCodePanel extends StatelessWidget {
                       ? normalizedCode
                       : 'Esta compra aún no tiene código de retiro. Actualiza en unos segundos.',
                   style: TextStyle(
-                    color:
-                        hasCode ? AppColors.darkBlue : AppColors.textSecondary,
+                    color: hasCode
+                        ? AppColors.darkBlue
+                        : AppColors.textSecondary,
                     fontSize: hasCode ? 18 : 13,
                     fontWeight: hasCode ? FontWeight.w900 : FontWeight.w600,
                   ),
@@ -408,11 +408,7 @@ class _PickupCodePanel extends StatelessWidget {
 
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              qr,
-              const SizedBox(width: 12),
-              details,
-            ],
+            children: [qr, const SizedBox(width: 12), details],
           );
         },
       ),
