@@ -126,10 +126,8 @@ class AuthService {
   Future<String?>? _refreshInFlight;
   int _sessionRevision = 0;
 
-  AuthService({
-    this.baseUrl = Config.baseUrl,
-    http.Client? client,
-  }) : client = client ?? ApiHttpClient();
+  AuthService({this.baseUrl = Config.baseUrl, http.Client? client})
+    : client = client ?? ApiHttpClient();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email'],
@@ -164,6 +162,7 @@ class AuthService {
     String? email,
     String? username,
     required String password,
+    bool rememberSession = true,
   }) async {
     final response = await client.post(
       Uri.parse('$baseUrl/auth/login'),
@@ -183,6 +182,7 @@ class AuthService {
     await persistSession(
       accessToken: auth.accessToken,
       refreshToken: auth.refreshToken,
+      rememberSession: rememberSession,
     );
 
     return auth;
@@ -193,6 +193,7 @@ class AuthService {
   // =========================
   Future<AuthResponse> loginWithGoogle({
     bool forceAccountSelection = false,
+    bool rememberSession = true,
   }) async {
     if (forceAccountSelection) {
       await _googleSignIn.signOut();
@@ -227,6 +228,7 @@ class AuthService {
     await persistSession(
       accessToken: auth.accessToken,
       refreshToken: auth.refreshToken,
+      rememberSession: rememberSession,
     );
     return auth;
   }
@@ -362,12 +364,14 @@ class AuthService {
         return SessionManager.accessToken;
       }
 
+      final rememberSession = SessionManager.rememberSession;
       SessionManager.setSession(
         accessToken: newAccess,
         refreshToken: newRefresh,
+        rememberSession: rememberSession,
       );
 
-      await AuthStorage.saveTokens(newAccess, newRefresh);
+      if (rememberSession) await AuthStorage.saveTokens(newAccess, newRefresh);
 
       return newAccess;
     } catch (e) {
@@ -401,7 +405,9 @@ class AuthService {
   ) async {
     final revision = _sessionRevision;
     final token = await getValidAccessToken();
-    if (revision != _sessionRevision) throw ApiException(401, 'Session changed');
+    if (revision != _sessionRevision) {
+      throw ApiException(401, 'Session changed');
+    }
     final response = await send();
     if (response.statusCode != 401) return response;
     if (revision != _sessionRevision) return response;
@@ -506,10 +512,7 @@ class AuthService {
     final response = await client.post(
       Uri.parse('$baseUrl/auth/email/verify-code'),
       headers: _jsonHeaders(),
-      body: jsonEncode({
-        'email': email,
-        'code': code,
-      }),
+      body: jsonEncode({'email': email, 'code': code}),
     );
 
     _handleError(response);
@@ -517,16 +520,19 @@ class AuthService {
 
   Future<void> requestEmailChange(String email) async {
     final response = await client.post(
-        Uri.parse('$baseUrl/auth/email/change-code'),
-        headers: await authHeaders(),
-        body: jsonEncode({'email': email}));
+      Uri.parse('$baseUrl/auth/email/change-code'),
+      headers: await authHeaders(),
+      body: jsonEncode({'email': email}),
+    );
     _handleError(response);
   }
 
   Future<void> confirmEmailChange(String email, String code) async {
-    final response = await client.post(Uri.parse('$baseUrl/auth/email/change'),
-        headers: await authHeaders(),
-        body: jsonEncode({'email': email, 'code': code}));
+    final response = await client.post(
+      Uri.parse('$baseUrl/auth/email/change'),
+      headers: await authHeaders(),
+      body: jsonEncode({'email': email, 'code': code}),
+    );
     _handleError(response);
   }
 
@@ -567,19 +573,22 @@ class AuthService {
   Future<void> persistSession({
     required String accessToken,
     String? refreshToken,
+    bool rememberSession = true,
   }) async {
     _sessionRevision++;
     SessionManager.setSession(
       accessToken: accessToken,
       refreshToken: refreshToken,
+      rememberSession: rememberSession,
     );
-    await AuthStorage.saveTokens(accessToken, refreshToken);
+    if (rememberSession) {
+      await AuthStorage.saveTokens(accessToken, refreshToken);
+    } else {
+      await AuthStorage.clear();
+    }
   }
 
-  void restoreSession({
-    required String accessToken,
-    String? refreshToken,
-  }) {
+  void restoreSession({required String accessToken, String? refreshToken}) {
     _sessionRevision++;
     SessionManager.setSession(
       accessToken: accessToken,

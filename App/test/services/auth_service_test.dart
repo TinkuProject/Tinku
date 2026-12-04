@@ -8,6 +8,7 @@ import 'package:tinkuapp/core/app_initializer.dart';
 import 'package:tinkuapp/core/session_manager.dart';
 import 'package:tinkuapp/providers/user_provider.dart';
 import 'package:tinkuapp/services/auth_service.dart';
+import 'package:tinkuapp/services/auth_storage.dart';
 import 'package:tinkuapp/services/push_notification_service.dart';
 import 'package:tinkuapp/services/user_service.dart';
 
@@ -20,6 +21,106 @@ void main() {
   });
 
   tearDown(SessionManager.clear);
+
+  test('remembered sessions remain available after clearing memory', () async {
+    final auth = AuthService();
+    await auth.persistSession(
+      accessToken: 'remembered-access',
+      refreshToken: 'remembered-refresh',
+    );
+    SessionManager.clear();
+    final stored = await AuthStorage.loadTokens();
+    expect(stored['accessToken'], 'remembered-access');
+    expect(stored['refreshToken'], 'remembered-refresh');
+    auth.client.close();
+  });
+
+  test(
+    'temporary sessions erase old saved credentials and stay in memory only',
+    () async {
+      final auth = AuthService();
+      await auth.persistSession(
+        accessToken: 'old-access',
+        refreshToken: 'old-refresh',
+      );
+      await auth.persistSession(
+        accessToken: 'temporary-access',
+        refreshToken: 'temporary-refresh',
+        rememberSession: false,
+      );
+      expect(SessionManager.accessToken, 'temporary-access');
+      expect(SessionManager.rememberSession, false);
+      expect((await AuthStorage.loadTokens()).values, everyElement(isNull));
+      SessionManager.clear();
+      expect(SessionManager.accessToken, isNull);
+      expect((await AuthStorage.loadTokens()).values, everyElement(isNull));
+      auth.client.close();
+    },
+  );
+
+  test(
+    'refreshing a temporary session never persists its rotated tokens',
+    () async {
+      final access = _token(expiresIn: const Duration(hours: 1));
+      final auth = AuthService(
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'session': {
+                'access_token': access,
+                'refresh_token': 'rotated-refresh',
+              },
+            }),
+            200,
+          ),
+        ),
+      );
+      await auth.persistSession(
+        accessToken: _token(expiresIn: const Duration(seconds: -10)),
+        refreshToken: 'temporary-refresh',
+        rememberSession: false,
+      );
+      expect(await auth.getValidAccessToken(), access);
+      expect(SessionManager.refreshToken, 'rotated-refresh');
+      expect(SessionManager.rememberSession, false);
+      expect((await AuthStorage.loadTokens()).values, everyElement(isNull));
+      auth.client.close();
+    },
+  );
+
+  test(
+    'login forwards the selected persistence without changing the API payload',
+    () async {
+      final access = _token(expiresIn: const Duration(hours: 1));
+      final auth = AuthService(
+        client: MockClient((request) async {
+          expect(jsonDecode(request.body), {
+            'username': 'test_user',
+            'password': 'Password1',
+          });
+          return http.Response(
+            jsonEncode({
+              'profile': _profileJson,
+              'session': {
+                'access_token': access,
+                'refresh_token': 'temporary-refresh',
+              },
+            }),
+            200,
+          );
+        }),
+      );
+      await auth.login(
+        username: 'test_user',
+        password: 'Password1',
+        rememberSession: false,
+      );
+      expect(SessionManager.accessToken, access);
+      expect(SessionManager.rememberSession, false);
+      expect((await AuthStorage.loadTokens()).values, everyElement(isNull));
+      auth.client.close();
+    },
+  );
 
   test('creates startup dependencies without remote initialization', () {
     final dependencies = AppInitializer.create();
@@ -70,8 +171,10 @@ void main() {
     var refreshCalls = 0;
     var rejectedRequests = 0;
     final refreshedAccess = _token(expiresIn: const Duration(hours: 1));
-    final oldAccess =
-        _token(expiresIn: const Duration(hours: 1), marker: 'old');
+    final oldAccess = _token(
+      expiresIn: const Duration(hours: 1),
+      marker: 'old',
+    );
     final authService = AuthService(
       baseUrl: 'https://tinku.test',
       client: MockClient((request) async {
@@ -145,10 +248,7 @@ void main() {
   });
 }
 
-String _token({
-  required Duration expiresIn,
-  String marker = 'token',
-}) {
+String _token({required Duration expiresIn, String marker = 'token'}) {
   final expiration =
       DateTime.now().add(expiresIn).millisecondsSinceEpoch ~/ 1000;
   final header = base64Url.encode(utf8.encode(jsonEncode({'alg': 'none'})));

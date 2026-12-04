@@ -16,20 +16,16 @@ import '../buttons/primary_button.dart';
 import '../empty/app_empty.dart';
 import 'main_bottom_navigation.dart';
 
-enum MainNavigationDestination {
-  home,
-  explore,
-  marketplace,
-  activity,
-  account,
-}
+enum MainNavigationDestination { home, explore, marketplace, activity, account }
 
 class MainNavigationShell extends StatefulWidget {
   final MainNavigationDestination initialDestination;
+  final String? initialExploreType;
 
   const MainNavigationShell({
     super.key,
     this.initialDestination = MainNavigationDestination.home,
+    this.initialExploreType,
   });
 
   @override
@@ -53,11 +49,18 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     if (oldWidget.initialDestination != widget.initialDestination) {
       _selectedIndex = widget.initialDestination.index;
     }
+    if (oldWidget.initialExploreType != widget.initialExploreType) {
+      _pages[MainNavigationDestination.explore.index] = null;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserProvider>().user;
+    if (user == null &&
+        _selectedIndex >= MainNavigationDestination.activity.index) {
+      _selectedIndex = MainNavigationDestination.marketplace.index;
+    }
     final userKey = user == null ? null : '${user.id}:${user.role.name}';
     if (_pagesUserKey != userKey) {
       _pagesUserKey = userKey;
@@ -79,6 +82,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       ),
       bottomNavigationBar: MainBottomNavigation(
         selectedIndex: _selectedIndex,
+        isLoggedIn: user != null,
         onDestinationSelected: (index) => _select(index, user != null),
       ),
     );
@@ -87,17 +91,21 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   Widget _buildPage(int index, UserModel? user) {
     final isLoggedIn = user != null;
     return switch (MainNavigationDestination.values[index]) {
-      MainNavigationDestination.home => user != null &&
-              (user.role == UserRole.partner ||
-                  user.role == UserRole.admin ||
-                  user.role == UserRole.master)
-          ? RoleHomeDashboard(user: user)
-          : const HomePage(),
-      MainNavigationDestination.explore => const ExplorePage(),
+      MainNavigationDestination.home =>
+        user != null &&
+                (user.role == UserRole.partner ||
+                    user.role == UserRole.admin ||
+                    user.role == UserRole.master)
+            ? RoleHomeDashboard(user: user)
+            : const HomePage(),
+      MainNavigationDestination.explore => ExplorePage(
+        initialType: widget.initialExploreType,
+      ),
       MainNavigationDestination.marketplace => const MarketplacePage(),
-      MainNavigationDestination.activity => isLoggedIn
-          ? const MyMarketplaceOrdersPage()
-          : const _ActivitySignInRequired(),
+      MainNavigationDestination.activity =>
+        isLoggedIn
+            ? const MyMarketplaceOrdersPage()
+            : const _ActivitySignInRequired(),
       MainNavigationDestination.account =>
         isLoggedIn ? const UserOverviewPage() : const SizedBox.shrink(),
     };
@@ -105,8 +113,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   void _select(int index, bool isLoggedIn) {
     final destination = MainNavigationDestination.values[index];
-    if (destination == MainNavigationDestination.account && !isLoggedIn) {
-      ZoomDrawer.of(context)?.toggle();
+    if (!isLoggedIn &&
+        (destination == MainNavigationDestination.activity ||
+            destination == MainNavigationDestination.account)) {
       return;
     }
 

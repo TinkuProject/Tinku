@@ -31,6 +31,8 @@ if (!process.env.TEST_DATABASE_URL) {
     const app = express();
     app.use(express.json({ limit: '1mb' }));
     app.use('/businesses', require('../dist/routes/businesses.routes').default);
+    app.use('/explore', require('../dist/routes/explore.routes').default);
+    app.use('/marketplace', require('../dist/routes/marketplace.routes').default);
     app.use((err, req, res, _next) => handleError(res, err, req));
     server = await new Promise(resolve => {
       const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
@@ -54,6 +56,41 @@ if (!process.env.TEST_DATABASE_URL) {
     return { status: response.status, data: await response.json() };
   }
   const assertStatus = (result, status) => assert.equal(result.status, status, JSON.stringify(result.data));
+
+  test('guests browse approved businesses and products but cannot purchase or access private lists', async () => {
+    const prefix = `Guest ${randomUUID()}`;
+    const created = await request('', admin, 'POST', input({ name: prefix }), randomUUID());
+    assertStatus(created, 201);
+    const pending = await request('', partner, 'POST', input({ name: `${prefix} pending` }), randomUUID());
+    assertStatus(pending, 201);
+    const id = created.data.id;
+    await query('INSERT INTO business_fulfillment_options(business_id,pickup_in_store) VALUES ($1,true)', [id]);
+    const product = (await query("INSERT INTO products(business_id,category_id,name,tinku_price,stock) VALUES ($1,$2,$3,10,5) RETURNING id", [id, category, prefix])).rows[0].id;
+    const publication = (await query(`INSERT INTO product_publications(product_id,business_id,created_by,published_stock,unit_tinku_price,payment_mode,status)
+      VALUES ($1,$2,$3,5,10,'tinkus','active') RETURNING id`, [product, id, admin.id])).rows[0].id;
+    const feed = await fetch(`${base}/explore/feed?type=business&q=${encodeURIComponent(prefix)}`);
+    assert.equal(feed.status, 200);
+    const feedData = await feed.json();
+    assert.ok(feedData.businesses.some(item => item.id === id));
+    assert.ok(!feedData.businesses.some(item => item.id === pending.data.id));
+    const detail = await request(`/${id}/detail`);
+    assertStatus(detail, 200);
+    assert.ok(detail.data.products.some(item => item.id === product));
+    assertStatus(await request(`/${pending.data.id}/detail`), 404);
+    assertStatus(await request('/mine'), 401);
+    const catalog = await fetch(`${base}/marketplace/publications?q=${encodeURIComponent(prefix)}`);
+    assert.equal(catalog.status, 200);
+    assert.ok((await catalog.json()).some(item => item.id === publication));
+    const before = (await query('SELECT COUNT(*)::int AS total FROM marketplace_orders WHERE pickup_business_id=$1', [id])).rows[0].total;
+    const purchase = await fetch(`${base}/marketplace/orders`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_request_id: randomUUID(), payment_method: 'tinkus',
+        fulfillment: 'pickup', pickup_business_id: id, items: [{ publication_id: publication, quantity: 1 }] }),
+    });
+    assert.equal(purchase.status, 401);
+    assert.equal((await query('SELECT COUNT(*)::int AS total FROM marketplace_orders WHERE pickup_business_id=$1', [id])).rows[0].total, before);
+    assert.equal((await query('SELECT published_stock FROM product_publications WHERE id=$1', [publication])).rows[0].published_stock, 5);
+  });
 
   test('admin JSON create, public reads, partial update and owner delete retain the CRUD contract', async () => {
     const payload = input({ website: 'example.com', nit: null, phone: null, email: null });

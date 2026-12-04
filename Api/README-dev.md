@@ -82,6 +82,39 @@ Migraciones sobre bases existentes:
 npm run db:migrate
 ```
 
+### Datos demo para probar la App y el panel
+
+`npm run seed:local` muestra el destino y el alcance sin escribir datos. Para cargarlos, configurar `NODE_ENV=development`, una `DATABASE_URL` con host `localhost`, `127.0.0.1` o `::1`, y `SEED_LOCAL_PASSWORD` en el `.env` local ignorado por Git. La contraseña debe cumplir las reglas del registro: al menos ocho caracteres, una mayúscula y un número.
+
+```bash
+npm run db:migrate
+npm run seed:local
+npm run seed:local -- --apply
+```
+
+El seed completo es independiente de `npm run seed -- --test-users`; no se ejecuta durante el arranque, CI ni despliegue. Requiere permisos de dueño sobre las tablas locales para suspender y restaurar, dentro de la misma transacción, únicamente el trigger que encola push. No desactiva validaciones económicas ni de integridad. Todos los cambios se confirman juntos o se revierten si hay un error; nunca reconstruye el esquema.
+
+Las cuentas `partner@test.com` y `admin@test.com` quedan activas y verificadas con los roles socio y administrador. También prepara `user@test.com` como comprador y `applicant@tinku.local` para solicitudes de cambio a socio. Las cuatro usan `SEED_LOCAL_PASSWORD`; ejecutar `--apply` vuelve a establecer esa credencial para esas cuentas locales. No cambia contraseñas de otras cuentas. Cada cuenta recibe **20.000 Tinkus una sola vez** mediante un ajuste administrativo registrado. Las compras, reservas, publicaciones y promociones consumen ese saldo normalmente; repetir el seed no lo recarga.
+
+| Apartado | Datos y escenario |
+| --- | --- |
+| Negocios | Seis negocios/servicios con prefijo `[Demo]`: activos, uno pendiente y uno sin dueño para reclamar; horarios, redes, certificación y solicitud de edición. |
+| Productos y marketplace | Siete productos, cinco publicaciones, volúmenes pequeño/mediano/grande, producto agotado e inactivo; diez pedidos pagados, en preparación, listos, entregados o cancelados. |
+| Comprador | `user@test.com` tiene ocho pedidos y reservas; el socio también tiene dos compras de la tienda del administrador. |
+| Almacenes | Tres almacenes, uno pendiente; zonas y estantes, inventario, historial y envíos pendientes, aprobados y enviados. El socio es responsable de los almacenes demo. |
+| Eventos | Seis eventos: uno para validar entradas el día de la carga, futuros gratuitos y de pago, uno de varios días, uno pendiente y otro cancelado. Las reservas del comprador y administrador generan tickets y días mediante RPC. |
+| Turismo y transporte | Tres lugares con tags, favoritos, visitas y reseñas; tres líneas demo con **366 puntos** ordenados entre ida y vuelta, próximas a los negocios y lugares. |
+| Economía y administración | Suscripción demo activa, solicitudes de monedas/suscripción/cambio de rol, retiro pendiente, auditoría, métricas de vistas, etiquetas y reseña reportada. |
+| Otros | Dos puntos de recarga relacionados con almacenes, portadas de muestra y notificaciones con navegación al contenido. |
+
+Los recorridos **Centro - Recoleta**, **Eje Heroinas** y **Prado - Parque** son trazados sintéticos alrededor de Cochabamba; no representan líneas oficiales verificadas. Se ven desde Transporte y desde las relaciones de transporte de negocios, eventos y turismo. En cada sentido, `stop_order` comienza en cero y no tiene huecos. Para los contenidos demo se calculan relaciones cercanas a 1.000 metros sin reemplazar las asociaciones de otros registros.
+
+`scripts/seedLocalData.ts` contiene los controles de entorno y prepara las cuentas. `database/fixtures/local-demo.sql` contiene los escenarios y utiliza funciones temporales, sin agregar tablas o funciones permanentes. Las filas se identifican por nombres, códigos y referencias estables; repetir el comando conserva los estados ya avanzados y evita cobrar dos veces las compras demo. Las fechas se calculan al crear cada evento y no se reprograman al repetir la carga: el escenario de entrada “Feria de hoy” se usa ese día; para fechas posteriores se puede crear otro evento desde el cliente.
+
+Las imágenes públicas de muestra se sirven desde `placehold.co` y requieren Internet. El seed no sube archivos a Firebase, no envía correos ni encola notificaciones push. Las fotos opcionales previas al retiro y los documentos privados se adjuntan desde los formularios habituales. Las solicitudes demo de pago **no tienen comprobante**, por lo que su aprobación debe fallar hasta adjuntar uno válido: para recorrer el flujo completo desde la App, cancelar la solicitud demo correspondiente, iniciar una compra nueva y cargar un comprobante de prueba. La suscripción demo inicial no representa un pago real ni acredita su beneficio económico. Stripe, Google, correo y Storage siguen necesitando sus configuraciones de desarrollo.
+
+Para probar desde un teléfono físico, mantener la API local disponible en la red y configurar la App con la IP LAN del equipo y el puerto de API (`3003` por defecto), no con `localhost`. El seed no cambia los defines de la App ni los dominios productivos.
+
 ## 5. Base De Datos
 
 Scripts actuales:

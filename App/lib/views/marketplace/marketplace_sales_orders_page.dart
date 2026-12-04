@@ -120,39 +120,37 @@ class _MarketplaceSalesOrdersPageState
 
   Future<void> rejectOrder(MarketplaceOrderModel order) async {
     if (saving) return;
-    final controller = TextEditingController();
+    var reasonInput = '';
     final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('No puedo completar el pedido'),
-        content: TextField(
-          controller: controller,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 500,
-          decoration: const InputDecoration(
-            labelText: 'Motivo *',
-            hintText: 'Explica por qué no puedes completar esta venta',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Volver'),
-          ),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: controller,
-            builder: (_, value, __) => FilledButton(
-              onPressed: value.text.trim().length < 10
-                  ? null
-                  : () => Navigator.pop(dialogContext, value.text.trim()),
-              child: const Text('Cancelar y devolver'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('No puedo completar el pedido'),
+          content: TextField(
+            onChanged: (value) => setDialogState(() => reasonInput = value),
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 500,
+            decoration: const InputDecoration(
+              labelText: 'Motivo *',
+              hintText: 'Explica por qué no puedes completar esta venta',
             ),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Volver'),
+            ),
+            FilledButton(
+              onPressed: reasonInput.trim().length < 10
+                  ? null
+                  : () => Navigator.pop(dialogContext, reasonInput.trim()),
+              child: const Text('Cancelar y devolver'),
+            ),
+          ],
+        ),
       ),
     );
-    controller.dispose();
     if (reason == null || !mounted) return;
 
     setState(() => saving = true);
@@ -221,18 +219,18 @@ class _MarketplaceSalesOrdersPageState
     } else {
       code = await askCode();
     }
-    if (code == null || code.trim().isEmpty) return;
+    if (!mounted || code == null || code.trim().isEmpty) return;
     await validate(code);
   }
 
   Future<String?> askCode() async {
-    final controller = TextEditingController();
-    final result = await showDialog<String>(
+    var codeInput = '';
+    return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clave de retiro'),
         content: TextField(
-          controller: controller,
+          onChanged: (value) => codeInput = value,
           autofocus: true,
           textCapitalization: TextCapitalization.characters,
           decoration: const InputDecoration(
@@ -246,14 +244,12 @@ class _MarketplaceSalesOrdersPageState
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, codeInput.trim()),
             child: const Text('Validar'),
           ),
         ],
       ),
     );
-    controller.dispose();
-    return result;
   }
 
   Future<void> validate(String code) async {

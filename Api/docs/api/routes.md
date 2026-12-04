@@ -11,6 +11,17 @@ Convenciones:
 - `Partner`: requiere rol `partner`, salvo que se indique admin/master.
 - Las rutas están montadas sin prefijo global. Ejemplo: `auth.routes.ts` se monta en `/auth`.
 
+Las tablas describen las operaciones montadas en API. Agregar, quitar o modificar una ruta requiere mantener aquí su descripción y acceso, además del resumen funcional y la guía del flujo correspondiente.
+
+## Servidor Y Descarga
+
+| Método | Ruta | Acceso | Uso |
+|---|---|---:|---|
+| GET | `/` | Público | Comprueba que el proceso HTTP responde; no verifica la conexión con PostgreSQL. |
+| GET | `/health/live` | Público | Comprueba la vida del proceso HTTP. |
+| GET | `/health/ready` | Público | Comprueba la preparación del servidor consultando PostgreSQL; devuelve error si la base no responde. |
+| GET | `/downloads/tinku-latest.apk` | Público | Redirige al APK de la release activa después de validar sus metadatos; la ruta estable se obtiene de la configuración de dominios. |
+
 ## Auth
 
 | Método | Ruta | Acceso | Uso |
@@ -102,10 +113,12 @@ El endpoint devuelve únicamente contadores relacionados con el usuario autentic
 | GET | `/financial-transactions/me/latest` | Auth | Devuelve últimas transacciones propias. |
 | GET | `/financial-transactions/:id` | Auth | Obtiene transacción por id. |
 | GET | `/finance/me/activity` | Auth | Devuelve actividad financiera agregada del usuario. |
+| GET | `/finance/me/activity/paginated` | Auth | Devuelve una página de actividad económica propia con sus pagos, solicitudes y movimientos relacionados. |
 | GET | `/coin-packages` | Público | Lista paquetes de compra visibles. |
 | GET | `/coin-packages/basic` | Público | Obtiene paquete/config usado para pago inicial de partner upgrade. |
 | GET | `/coin-packages/:id/active` | Público | Obtiene paquete activo por id. |
 | GET | `/coin-packages/admin` | Admin | Lista paquetes incluyendo inactivos/archivados. |
+| GET | `/coin-packages/admin/:id` | Admin | Obtiene el detalle administrativo de un paquete, incluidos estados no públicos. |
 | GET | `/coin-packages/filters` | Admin | Busca paquetes por filtros administrativos. |
 | GET | `/coin-packages/:id` | Público | Obtiene paquete por id. |
 | POST | `/coin-packages` | Admin | Crea paquete de Tinkus. |
@@ -144,7 +157,10 @@ Flujo manual actual: consultar `/payments/quote` -> crear `/payments` con compro
 | GET | `/businesses/batch` | Público / Admin | Obtiene negocios por ids aplicando la misma visibilidad por rol. |
 | GET | `/businesses/category/:categoryId` | Público / Admin | Lista por categoría aplicando la misma visibilidad por rol. |
 | GET | `/businesses/mine` | Auth | Lista negocios del usuario autenticado. |
+| GET | `/businesses/claimable` | Partner | Lista negocios sin propietario que pueden reclamarse. |
 | GET | `/businesses/status` | Admin | Lista/filtra negocios por estado. |
+| GET | `/businesses/review` | Admin | Lista negocios para revisión administrativa con la información relacionada de la revisión. |
+| GET | `/businesses/:id/detail` | Público / Admin | Obtiene la ficha agregada del negocio y sus relaciones, aplicando visibilidad por usuario. |
 | GET | `/businesses/:id` | Público / Admin | Público: sólo aprobado; admin/máster puede consultar cualquier estado. |
 | POST | `/businesses/system` | Admin | Crea negocio desde administración/sistema. |
 | POST | `/businesses` | Partner/Admin | Crea negocio propio; puede usar cargo en Tinkus. |
@@ -153,8 +169,10 @@ Flujo manual actual: consultar `/payments/quote` -> crear `/payments` con compro
 | PATCH | `/businesses/:id/reject` | Admin | Rechaza negocio. |
 | DELETE | `/businesses/:id` | Partner/Admin | Soft delete/suspensión lógica de negocio. |
 | POST | `/business-claim-requests` | Partner | Solicita propiedad de negocio. |
+| POST | `/business-claim-requests/documents` | Partner | Sube documentación privada que acredita el vínculo con un negocio para presentar un reclamo. |
 | GET | `/business-claim-requests/me` | Partner | Lista claims propios. |
 | GET | `/business-claim-requests/pending` | Admin | Lista claims pendientes. |
+| GET | `/business-claim-requests/review-list` | Admin | Lista reclamos con la información agregada necesaria para la revisión. |
 | PATCH | `/business-claim-requests/:id/review` | Admin | Aprueba/rechaza claim; al aprobar asigna owner, activa/valida el negocio y rechaza otros claims pendientes del mismo negocio. |
 | GET | `/business-claim-requests` | Admin | Lista todos los claims. |
 | GET | `/business-claim-requests/business/:businessId` | Partner/Admin | Admin ve todos; partner sólo ve sus propios claims de ese negocio. |
@@ -167,10 +185,14 @@ Flujo manual actual: consultar `/payments/quote` -> crear `/payments` con compro
 | POST | `/warehouses` | Partner/Admin | Crea almacén propio pendiente y cobra `business_create_cost` a cualquier rol, incluidos admin/master. |
 | PUT | `/warehouses/:id` | Partner/Admin | Actualiza almacén propio o administrado. |
 | PATCH | `/warehouses/:id/status` | Admin | Cambia estado/validación de almacén. |
+| PATCH | `/warehouses/:id/approve` | Admin | Aprueba el almacén y registra la resolución administrativa. |
+| PATCH | `/warehouses/:id/reject` | Admin | Rechaza el almacén con el comentario de revisión requerido. |
 | POST | `/warehouses/stock-requests` | Partner/Admin | Crea solicitud para enviar un producto de un negocio propio a un almacén activo. |
 | GET | `/warehouses/stock-requests/received` | Partner/Admin | Lista solicitudes recibidas por los almacenes propios. Filtro opcional `status`. |
 | GET | `/warehouses/stock-requests/sent` | Partner/Admin | Lista solicitudes enviadas por los negocios propios. Filtro opcional `status`. |
-| PATCH | `/warehouses/stock-requests/:requestId/approve` | Partner/Admin | El dueño del almacén aprueba la solicitud; puede enviar `location_id`, se habilita la relación negocio-almacén, se suma inventario y se escribe historial. |
+| PATCH | `/warehouses/stock-requests/:requestId/approve` | Partner/Admin | El responsable autorizado del almacén aprueba la solicitud de stock. No acredita existencias físicas antes de su recepción. |
+| PATCH | `/warehouses/stock-requests/:requestId/mark-sent` | Partner/Admin | El responsable del negocio confirma el envío de una solicitud de stock aprobada. |
+| PATCH | `/warehouses/stock-requests/:requestId/receive` | Partner/Admin | El responsable del almacén confirma la recepción, asigna ubicación cuando corresponde y acredita inventario e historial. |
 | PATCH | `/warehouses/stock-requests/:requestId/reject` | Partner/Admin | El dueño del almacén rechaza la solicitud con motivo obligatorio. |
 | GET | `/warehouses/:id/locations` | Partner/Admin | Lista ubicaciones internas del almacén propio o administrado. |
 | POST | `/warehouses/:id/locations` | Partner/Admin | Crea una ubicación interna del almacén. |
@@ -250,23 +272,32 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | POST | `/marketplace/orders/sales/:id/reject` | Partner/Admin | Rechaza una venta con motivo obligatorio, devuelve Tinkus y restituye stock. |
 | GET | `/marketplace/orders/:id` | Auth | Obtiene pedido propio; admin/master pueden ver cualquiera. |
 | GET | `/marketplace/businesses/:businessId/view-stats` | Partner/Admin | Muestra métricas agregadas de vistas del negocio propio o administrado. |
+| GET | `/marketplace/businesses/view-stats/batch` | Partner/Admin | Obtiene métricas agregadas de varios negocios propios o administrados en una sola consulta. |
+| POST | `/marketplace/orders/validate-pickup` | Partner/Admin | Valida la clave o el QR de retiro vigente; confirma entrega, liquidación y recompensa logística aplicable una sola vez. |
+| POST | `/marketplace/orders/:id/cancel` | Auth | Cancela un pedido elegible del comprador y devuelve cargos y stock/reservas conforme al flujo. |
 | GET | `/marketplace/admin/publications` | Admin | Lista publicaciones con filtros administrativos. |
 | GET | `/marketplace/admin/orders` | Admin | Lista pedidos con filtro opcional por estado. |
 | PATCH | `/marketplace/admin/orders/:id/status` | Admin | Avanza estados operativos; al marcar listo admite foto opcional con las mismas reglas de evidencia. No finaliza, cancela ni retrocede pedidos. |
 | PATCH | `/marketplace/admin/deliveries/:id/status` | Admin | Avanza la asignacion y transporte; completar entrega requiere validar el codigo de retiro. |
 | GET | `/events` | Público / Admin | Público: sólo eventos activos; admin/máster autenticado: todos los estados. |
+| GET | `/events/paginated` | Público / Admin | Lista eventos por páginas con filtros y visibilidad según el usuario. |
 | GET | `/events/category/:categoryId` | Público / Admin | Lista por categoría aplicando visibilidad por rol. |
 | GET | `/events/business/:businessId` | Público / Admin | Lista por negocio aplicando visibilidad por rol. |
 | GET | `/events/:id/availability` | Público / Admin | Público: sólo eventos activos; admin/máster puede consultar cualquier estado. |
 | GET | `/events/batch` | Público / Admin | Obtiene eventos por ids aplicando visibilidad por rol. |
 | GET | `/events/me` | Auth | Lista eventos creados/relacionados al usuario. |
 | GET | `/events/admin` | Admin | Lista eventos por estado para revisión. |
+| GET | `/events/review` | Admin | Lista eventos con sus relaciones para revisión administrativa. |
+| GET | `/events/:id/detail` | Público / Admin | Devuelve el detalle agregado del evento aplicando visibilidad por usuario. |
 | GET | `/events/:id` | Público / Admin | Público: sólo activo; admin/máster puede consultar cualquier estado. |
 | POST | `/events` | Partner/Admin | Crea evento; puede cobrar Tinkus por creación. |
+| PUT | `/events/:id` | Partner/Admin | Actualiza un evento autorizado, comprobando propiedad y coherencia entre las fechas existentes y enviadas. |
+| PATCH | `/events/:id/finish` | Admin | Finaliza un evento mediante la operación administrativa. |
 | DELETE | `/events/:id` | Partner/Admin | Soft delete/cancelación lógica de evento. |
 | PATCH | `/events/:id/approve` | Admin | Aprueba evento pendiente. |
 | PATCH | `/events/:id/reject` | Admin | Rechaza evento pendiente. |
 | GET | `/discounts` | Público | Lista descuentos visibles. |
+| GET | `/discounts/active` | Público | Lista promociones actualmente activas. |
 | GET | `/discounts/businesses` | Público | Lista descuentos agrupados por varios negocios (`business_ids`, `active=true` opcional). |
 | GET | `/discounts/business/:businessId` | Público | Lista descuentos de un negocio. |
 | GET | `/discounts/business/:businessId/active` | Público | Lista descuentos activos de un negocio. |
@@ -292,6 +323,8 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/reviews/entity/:entityType/:entityId` | Público | Lista reseñas públicas de una entidad. |
 | GET | `/reviews/entities` | Público | Lista reseñas para varias entidades. |
 | GET | `/reviews/my` | Auth | Lista reseñas del usuario autenticado. |
+| GET | `/reviews/managed` | Partner/Admin | Lista reseñas relacionadas con entidades administradas por el usuario. |
+| PATCH | `/reviews/:id/reply` | Partner/Admin | Guarda o actualiza la respuesta autorizada del responsable a una reseña. |
 | POST | `/reviews` | Auth | Crea reseña. |
 | PUT | `/reviews/:id` | Auth | Actualiza reseña propia. |
 | DELETE | `/reviews/:id` | Auth | Oculta/elimina reseña propia. |
@@ -299,6 +332,7 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/reviews/:id` | Admin | Obtiene reseña para moderación. |
 | POST | `/user-visits` | Auth | Registra visita o favorito. |
 | GET | `/user-visits/my` | Auth | Lista visitas/favoritos propios. |
+| GET | `/user-visits/entity-counts` | Auth | Obtiene contadores de interacciones para un conjunto de entidades. |
 | GET | `/user-visits/entity/:entityType/:entityId` | Auth | Consulta interacción del usuario con entidad. |
 | DELETE | `/user-visits/:entityType/:entityId` | Auth | Elimina visita/favorito de entidad. |
 | POST | `/reservations` | Auth | Crea reserva; puede transferir Tinkus si el evento tiene precio. |
@@ -315,8 +349,12 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | POST | `/event-tickets/days/:ticketDayId/qr` | Auth | Emite/rota el QR de un ticket-día del usuario. |
 | POST | `/event-tickets/check-in` | Organizador/Admin | Escanea token QR y confirma asistencia. |
 | GET | `/event-tickets/:id` | Auth | Obtiene ticket por id con sus días. |
-| POST | `/notifications` | Auth | Crea notificación. |
+| POST | `/notifications` | Admin | Crea una notificación manual desde administración. |
 | GET | `/notifications/me` | Auth | Lista notificaciones propias. |
+| GET | `/notifications/me/paginated` | Auth | Lista notificaciones propias por páginas. |
+| POST | `/notifications/device-tokens` | Auth | Registra o actualiza un token de dispositivo para la entrega push del usuario. |
+| POST | `/notifications/device-tokens/remove` | Auth | Desregistra un token de dispositivo del usuario. |
+| DELETE | `/notifications/all` | Auth | Elimina las notificaciones del usuario autenticado. |
 | GET | `/notifications/unread-count` | Auth | Cuenta no leídas. |
 | PATCH | `/notifications/read-all` | Auth | Marca todas como leídas. |
 | POST | `/notifications/broadcast/admins` | Admin | Envía notificación broadcast a admins. |
@@ -330,7 +368,10 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | Método | Ruta | Acceso | Uso |
 |---|---|---:|---|
 | GET | `/nearby` | Público | Busca negocios/eventos/lugares cercanos por lat/lng/radio. |
+| GET | `/explore/feed` | Público | Reúne negocios, servicios, eventos y turismo en el feed paginado de exploración, con búsqueda y filtros. |
 | GET | `/transport-lines` | Público | Lista líneas de transporte. |
+| GET | `/transport-lines/public/active-with-routes` | Público | Lista líneas activas con recorrido de ida suficiente para la visualización pública. |
+| GET | `/transport-lines/admin` | Admin | Lista líneas para gestión, incluidos estados no públicos. |
 | GET | `/transport-lines/batch` | Público | Obtiene líneas por ids. |
 | GET | `/transport-lines/vehicle/:vehicleTypeId` | Público | Lista líneas por tipo de vehículo. |
 | GET | `/transport-lines/:id` | Público | Obtiene línea. |
@@ -340,8 +381,11 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/transport-routes/line/:lineId` | Público | Lista puntos de ruta de una línea. |
 | GET | `/transport-routes/lines` | Público | Lista puntos de ruta agrupados por varias líneas (`line_ids`, `direction` opcional). |
 | GET | `/transport-routes/line/:lineId/:direction` | Público | Lista puntos por línea y dirección. |
+| GET | `/transport-routes/admin/line/:lineId` | Admin | Consulta puntos de una línea para edición sin exigir su visibilidad pública. |
+| GET | `/transport-routes/admin/line/:lineId/:direction` | Admin | Consulta los puntos de una línea y sentido para edición administrativa. |
 | POST | `/transport-routes` | Admin | Crea punto de ruta. |
 | POST | `/transport-routes/bulk` | Admin | Inserción masiva de puntos de ruta. |
+| PATCH | `/transport-routes/:id/order` | Admin | Mueve un punto en la secuencia de su sentido y reordena los puntos relacionados. |
 | DELETE | `/transport-routes/:id` | Admin | Elimina punto de ruta. |
 | GET | `/entity-transport-relations/:entityType/:entityId` | Público | Lista líneas asociadas a entidad. |
 | GET | `/entity-transport-relations/entities` | Público | Lista líneas asociadas agrupadas por varias entidades (`entity_type`, `entity_ids`). |
@@ -355,6 +399,9 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | Método | Ruta | Acceso | Uso |
 |---|---|---:|---|
 | GET | `/tourist-places` | Público | Lista lugares turísticos. |
+| GET | `/tourist-places/list` | Público | Devuelve la lista resumida de lugares turísticos para las vistas de exploración. |
+| GET | `/tourist-places/admin` | Admin | Lista lugares para administración, incluidos estados no públicos. |
+| GET | `/tourist-places/mine` | Admin | Lista lugares turísticos asociados al administrador autenticado. |
 | GET | `/tourist-places/batch` | Público | Obtiene lugares turísticos por lista de ids. |
 | GET | `/tourist-places/category/:categoryId` | Público | Lista lugares por categoría. |
 | GET | `/tourist-places/:id` | Público | Obtiene lugar turístico. |
@@ -372,14 +419,15 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | Método | Ruta | Acceso | Uso |
 |---|---|---:|---|
 | GET | `/subscription-plans` | Público | Lista planes visibles. |
+| GET | `/subscription-plans/admin/all` | Admin | Lista todos los planes para administración. |
 | GET | `/subscription-plans/:id` | Público | Obtiene plan. |
 | POST | `/subscription-plans` | Admin | Crea plan. |
 | PATCH | `/subscription-plans/:id` | Admin | Actualiza plan. |
 | PATCH | `/subscription-plans/:id/archive` | Admin | Archiva plan. |
-| GET | `/user-subscriptions/user/:userId` | Auth | Lista suscripciones de usuario. Revisar service/RLS para alcance. |
-| GET | `/user-subscriptions` | Auth | Lista suscripciones. Recomendado admin. |
+| GET | `/user-subscriptions/user/:userId` | Admin | Lista las suscripciones del usuario indicado para administración. |
+| GET | `/user-subscriptions` | Admin | Lista suscripciones para administración. |
 | GET | `/user-subscriptions/me/current` | Auth | Obtiene suscripción activa del usuario autenticado. |
-| GET | `/user-subscriptions/:id` | Auth | Obtiene suscripción por id. |
+| GET | `/user-subscriptions/:id` | Admin | Obtiene una suscripción por id para administración. |
 | POST | `/user-subscriptions` | Admin | Crea suscripción manualmente. |
 | PATCH | `/user-subscriptions/:id` | Admin | Actualiza suscripción. |
 | PATCH | `/user-subscriptions/:id/cancel` | Admin | Cancela suscripción. |

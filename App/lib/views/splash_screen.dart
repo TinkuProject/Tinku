@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../controllers/shared/notification/notification_controller.dart';
 import '../providers/user_provider.dart';
+import '../core/navigation.dart';
 import '../ui/themes/colors.dart';
 import 'package:flutter_zoom_drawer/flutter_zoom_drawer.dart';
 
@@ -53,13 +54,7 @@ class _SplashScreenPageState extends State<SplashScreen> {
   }
 
   void _handleStart() {
-    final user = context.read<UserProvider>().user;
-
-    if (user != null) {
-      Navigator.pushNamed(context, '/home');
-    } else {
-      ZoomDrawer.of(context)?.toggle();
-    }
+    goToHome(context);
   }
 
   @override
@@ -91,32 +86,38 @@ class _SplashScreenPageState extends State<SplashScreen> {
 
           body: isLoading
               ? const Center(
-            child: CircularProgressIndicator(color: AppColors.pureWhite),
-          )
+                  child: CircularProgressIndicator(color: AppColors.pureWhite),
+                )
               : AnimatedOpacity(
-            duration: const Duration(milliseconds: 500),
-            opacity: _showButton ? 1.0 : 0.0,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 220),
-                child: ElevatedButton(
-                  onPressed: _handleStart,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.pureWhite,
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  duration: const Duration(milliseconds: 500),
+                  opacity: _showButton ? 1.0 : 0.0,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 220,
+                      ),
+                      child: ElevatedButton(
+                        onPressed: _showButton ? _handleStart : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.pureWhite,
+                          minimumSize: const Size(double.infinity, 50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          "Comenzar aventura",
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: AppColors.navyBlue,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  child: const Text(
-                    "Comenzar aventura",
-                    style: TextStyle(fontSize: 16, color: AppColors.navyBlue),
-                  ),
                 ),
-              ),
-            ),
-          ),
         ),
       ],
     );

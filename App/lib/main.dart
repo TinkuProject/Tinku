@@ -65,9 +65,7 @@ void main() {
         Provider<NotificationService>(
           create: (context) => NotificationService(context.read<AuthService>()),
         ),
-        ChangeNotifierProvider<UserProvider>.value(
-          value: deps.userProvider,
-        ),
+        ChangeNotifierProvider<UserProvider>.value(value: deps.userProvider),
         ChangeNotifierProvider<NetworkStatusService>.value(
           value: deps.networkStatusService,
         ),
@@ -90,9 +88,7 @@ void main() {
               NotificationController(context.read<NotificationService>()),
         ),
       ],
-      child: const OverlaySupport.global(
-        child: MyApp(),
-      ),
+      child: const OverlaySupport.global(child: MyApp()),
     ),
   );
 
@@ -105,9 +101,8 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      builder: (context, child) => NetworkConnectionGate(
-        child: child ?? const SizedBox.shrink(),
-      ),
+      builder: (context, child) =>
+          NetworkConnectionGate(child: child ?? const SizedBox.shrink()),
       navigatorObservers: [routeObserver],
       navigatorKey: navigatorKey,
       scaffoldMessengerKey: rootMessengerKey,
@@ -133,10 +128,7 @@ class MyApp extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
           focusedBorder: OutlineInputBorder(
-            borderSide: const BorderSide(
-              color: AppColors.darkBlue,
-              width: 1.4,
-            ),
+            borderSide: const BorderSide(color: AppColors.darkBlue, width: 1.4),
             borderRadius: BorderRadius.circular(14),
           ),
         ),
@@ -201,10 +193,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       locale: const Locale('es'),
-      supportedLocales: const [
-        Locale('es'),
-        Locale('en'),
-      ],
+      supportedLocales: const [Locale('es'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -218,26 +207,30 @@ class MyApp extends StatelessWidget {
         '/register': (context) => const MenuZoom(mainScreen: RegisterPage()),
         '/changePassword': (_) => const ChangePasswordPage(),
 
-        '/home': (context) => const MenuZoom(
-              mainScreen: MainNavigationShell(),
-            ),
+        '/home': (context) => const MenuZoom(mainScreen: MainNavigationShell()),
         '/search': (context) => const MenuZoom(
-              mainScreen: MainNavigationShell(
-                initialDestination: MainNavigationDestination.explore,
-              ),
-            ),
+          mainScreen: MainNavigationShell(
+            initialDestination: MainNavigationDestination.explore,
+          ),
+        ),
+        '/businesses': (context) => const MenuZoom(
+          mainScreen: MainNavigationShell(
+            initialDestination: MainNavigationDestination.explore,
+            initialExploreType: 'business',
+          ),
+        ),
         '/transportRoutes': (context) =>
             const MenuZoom(mainScreen: PublicTransportRoutesPage()),
         '/marketplace': (context) => const MenuZoom(
-              mainScreen: MainNavigationShell(
-                initialDestination: MainNavigationDestination.marketplace,
-              ),
-            ),
+          mainScreen: MainNavigationShell(
+            initialDestination: MainNavigationDestination.marketplace,
+          ),
+        ),
         '/myMarketplaceOrders': (context) => const MenuZoom(
-              mainScreen: MainNavigationShell(
-                initialDestination: MainNavigationDestination.activity,
-              ),
-            ),
+          mainScreen: MainNavigationShell(
+            initialDestination: MainNavigationDestination.activity,
+          ),
+        ),
         '/touristPlaces': (context) =>
             const MenuZoom(mainScreen: TouristPlaces()),
 
@@ -254,10 +247,10 @@ class MyApp extends StatelessWidget {
         '/adminPendingWarehouses': (context) =>
             const MenuZoom(mainScreen: AdminPendingWarehousesPage()),
         '/profile': (context) => const MenuZoom(
-              mainScreen: MainNavigationShell(
-                initialDestination: MainNavigationDestination.account,
-              ),
-            ),
+          mainScreen: MainNavigationShell(
+            initialDestination: MainNavigationDestination.account,
+          ),
+        ),
         '/favourites': (context) =>
             const MenuZoom(mainScreen: FavoriteBusinessesPage()),
 

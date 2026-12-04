@@ -13,6 +13,7 @@
     "security:seed-accounts": "ts-node scripts/secureSeedAccounts.ts",
     "start": "npm run db:migrate && node dist/index.js",
     "seed": "ts-node scripts/seedUsers.ts",
+    "seed:local": "tsx scripts/seedLocalData.ts",
     "db:init": "ts-node scripts/initDb.ts",
     "db:migrate": "ts-node scripts/runMigrations.ts"
   },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_zoom_drawer/flutter_zoom_drawer.dart';
 import 'package:provider/provider.dart';
 import '../core/enums.dart';
+import '../core/navigation.dart';
 import '../helpers/role_utils.dart';
 import '../ui/themes/colors.dart';
 import '../providers/user_provider.dart';
@@ -47,8 +48,9 @@ class _DrawerMenuState extends State<DrawerMenu> {
     _ensureUnreadLoaded(user?.id);
 
     // ✔ obtenemos el número de notificaciones no leídas
-    final unread =
-        isLogged ? context.watch<NotificationProvider>().unreadCount : 0;
+    final unread = isLogged
+        ? context.watch<NotificationProvider>().unreadCount
+        : 0;
 
     return Scaffold(
       backgroundColor: AppColors.darkBlue,
@@ -58,8 +60,10 @@ class _DrawerMenuState extends State<DrawerMenu> {
           children: [
             // HEADER
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 10,
+              ),
               child: Row(
                 children: [
                   const UserAvatar(radius: 26),
@@ -86,7 +90,9 @@ class _DrawerMenuState extends State<DrawerMenu> {
                         Container(
                           margin: const EdgeInsets.only(top: 4),
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
@@ -113,9 +119,25 @@ class _DrawerMenuState extends State<DrawerMenu> {
               child: Text('Descubrir', style: TextStyle(color: Colors.white70)),
             ),
             DrawerItem(
-                icon: Icons.route,
-                title: 'Rutas y líneas',
-                onTap: () => _navigate(context, '/transportRoutes')),
+              icon: Icons.home_outlined,
+              title: 'Inicio',
+              onTap: () => _navigate(context, '/home'),
+            ),
+            DrawerItem(
+              icon: Icons.storefront_outlined,
+              title: 'Negocios',
+              onTap: () => _navigate(context, '/businesses'),
+            ),
+            DrawerItem(
+              icon: Icons.shopping_bag_outlined,
+              title: 'Marketplace',
+              onTap: () => _navigate(context, '/marketplace'),
+            ),
+            DrawerItem(
+              icon: Icons.route,
+              title: 'Rutas y líneas',
+              onTap: () => _navigate(context, '/transportRoutes'),
+            ),
 
             const Divider(color: Colors.white24),
 
@@ -123,8 +145,10 @@ class _DrawerMenuState extends State<DrawerMenu> {
             if (isLogged) ...[
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.0),
-                child:
-                    Text('Mi cuenta', style: TextStyle(color: Colors.white70)),
+                child: Text(
+                  'Mi cuenta',
+                  style: TextStyle(color: Colors.white70),
+                ),
               ),
               if (isRegularUser)
                 DrawerItem(
@@ -157,8 +181,10 @@ class _DrawerMenuState extends State<DrawerMenu> {
               const Divider(color: Colors.white24),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.0),
-                child: Text('Mi billetera',
-                    style: TextStyle(color: Colors.white70)),
+                child: Text(
+                  'Mi billetera',
+                  style: TextStyle(color: Colors.white70),
+                ),
               ),
               DrawerItem(
                 icon: Icons.account_balance_wallet,
@@ -179,13 +205,15 @@ class _DrawerMenuState extends State<DrawerMenu> {
               child: Text('Soporte', style: TextStyle(color: Colors.white70)),
             ),
             DrawerItem(
-                icon: Icons.help_outline,
-                title: 'Ayuda',
-                onTap: () => _navigate(context, '/help')),
+              icon: Icons.help_outline,
+              title: 'Ayuda',
+              onTap: () => _navigate(context, '/help'),
+            ),
             DrawerItem(
-                icon: Icons.info_outline,
-                title: 'Acerca de',
-                onTap: () => _navigate(context, '/about')),
+              icon: Icons.info_outline,
+              title: 'Acerca de',
+              onTap: () => _navigate(context, '/about'),
+            ),
 
             const Divider(color: Colors.white24),
 
@@ -224,7 +252,12 @@ class _DrawerMenuState extends State<DrawerMenu> {
 
     zoomDrawer?.close();
     Future.delayed(const Duration(milliseconds: 300), () {
-      navigator.pushNamed(route);
+      if (!mounted || !context.mounted || !navigator.mounted) return;
+      if (route == '/home') {
+        goToHome(context);
+      } else {
+        navigator.pushNamed(route);
+      }
     });
   }
 }

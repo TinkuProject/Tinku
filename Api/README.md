@@ -1,5 +1,7 @@
 # Tinku API
 
+El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) incluye los flujos, permisos, límites y el inventario de las operaciones HTTP en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de API.
+
 API backend de Tinku, construida con Express, TypeScript, PostgreSQL y Firebase Admin.
 
 Tinku integra negocios, eventos, turismo, transporte, contenido multimedia, reservas e interacciones de usuarios con una economía interna basada en la moneda virtual Tinku.
@@ -82,6 +84,8 @@ npm run seed
 ```
 
 Este comando crea el revisor Stripe sin password interactiva. Los fixtures locales requieren `npm run seed -- --test-users`, `NODE_ENV=development` y `SEED_TEST_PASSWORD` propia de al menos 12 caracteres. Las passwords existentes no se restablecen.
+
+Para una base local con escenarios completos de App y administración, usar `npm run seed:local` (vista previa) y `npm run seed:local -- --apply`. Requiere `NODE_ENV=development/test`, PostgreSQL en loopback y `SEED_LOCAL_PASSWORD` con las reglas del registro. Prepara las cuentas socio/admin/comprador, saldo inicial único, contenido, pedidos, reservas y trazados demo de ida/vuelta. No se ejecuta en despliegues. Ver [alcance, cuentas y adjuntos](README-dev.md#datos-demo-para-probar-la-app-y-el-panel).
 
 Migraciones para bases existentes:
 

@@ -24,6 +24,7 @@ void main() {
           body: const SizedBox.expand(),
           bottomNavigationBar: MainBottomNavigation(
             selectedIndex: selected,
+            isLoggedIn: true,
             onDestinationSelected: (index) => selected = index,
           ),
         ),
@@ -34,6 +35,33 @@ void main() {
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(tester.takeException(), isNull);
 
+    await tester.tap(find.byTooltip('Marketplace'));
+    await tester.pump();
+    expect(selected, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('invitados ven solo Inicio, Explorar y Marketplace', (
+    tester,
+  ) async {
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: MainBottomNavigation(
+            selectedIndex: selected,
+            isLoggedIn: false,
+            onDestinationSelected: (index) => selected = index,
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    expect(find.text('Inicio'), findsOneWidget);
+    expect(find.text('Explorar'), findsOneWidget);
+    expect(find.text('Marketplace'), findsOneWidget);
+    expect(find.text('Actividad'), findsNothing);
+    expect(find.text('Cuenta'), findsNothing);
     await tester.tap(find.byTooltip('Marketplace'));
     await tester.pump();
     expect(selected, 2);

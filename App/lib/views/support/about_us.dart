@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../ui/themes/colors.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
 import 'package:flutter/services.dart';
+import '../../config/legal_links.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -10,7 +11,7 @@ class AboutPage extends StatelessWidget {
   static const String _appVersion = '1.0.0';
   static const String _appName = 'Tinku';
   static const String _contactEmail = 'soporte@tinku.app';
-  static const String _termsUrl = 'https://umaunivalle.wordpress.com/2025/06/26/terminos-y-condiciones-de-uso-de-tinku/';
+  static const String _termsUrl = LegalLinks.terms;
 
   Future<void> _openUrl(String url) async {
     final uri = Uri.parse(url);

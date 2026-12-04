@@ -1,14 +1,18 @@
 # Tinku App
 
+El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) describe las funciones, flujos, roles y diferencias entre App, Web y API en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de Flutter.
+
 Los formularios, compras y servicios REST conservan la estructura interna de Flutter. Las operaciones de negocio y cobro se resuelven en API. Los documentos de reclamos utilizan enlaces privados y FCM se desregistra al cerrar sesión. Ver [despliegue de API y seguridad](../Api/docs/09-security-rollout.md).
 
 Aplicacion movil de Tinku construida con Flutter. Consume la API de Tinku, usa autenticacion propia con JWT, Google Maps para mapas y ubicacion, y servicios nativos para camara, archivos, geolocalizacion y almacenamiento seguro.
+
+Para probar con contenido y trazados locales, cargar `npm run seed:local -- --apply` desde `Api/` después de configurar `SEED_LOCAL_PASSWORD`. La [guía de datos demo](../Api/README-dev.md#datos-demo-para-probar-la-app-y-el-panel) detalla las cuentas socio/admin/comprador, pedidos, eventos, inventario y rutas disponibles. Desde un celular físico la App debe apuntar a la IP LAN y al puerto de la API local.
 
 ## Que Contiene
 
 La app cubre estos modulos principales:
 
-- Autenticacion: login, registro con verificacion por correo, recuperacion y cambio de password, Google Sign-In y sesion persistente.
+- Autenticacion: login, registro con verificacion por correo, recuperacion y cambio de password, Google Sign-In y sesion persistente opcional mediante Recordarme.
 - Home y exploracion: negocios, servicios, eventos, lugares turisticos, categorias, boosts, favoritos y busqueda.
 - Negocios: creacion, administracion, productos, promociones, certificaciones, horarios, redes sociales, transporte y multimedia.
 - Eventos: listado publico, gestion propia, calendario, detalle, reservas/asistencia.
@@ -20,6 +24,26 @@ La app cubre estos modulos principales:
 - Socio: publicaciones, pedidos recibidos, preparación y validación de entregas.
 - Monedero: compra, suscripciones, historial y solicitudes de retiro de Tinkus.
 - Administración: aprobaciones y revisión manual de solicitudes de retiro.
+
+## Acceso público y navegación
+
+Desde la bienvenida, **Comenzar aventura** abre el inicio sin exigir una cuenta. El login incluye el botón **Inicio** y la opción **Explorar sin iniciar sesión**. El menú lateral ofrece **Inicio**, **Negocios** y **Marketplace** a invitados y usuarios autenticados. Volver a Inicio limpia las pantallas anteriores; la navegación inferior permite alternar Inicio, Explorar y Marketplace.
+
+Los invitados ven únicamente **Inicio**, **Explorar** y **Marketplace** en la navegación inferior. **Actividad** y **Cuenta** aparecen al iniciar sesión y se ocultan al cerrarla. Si una sección privada queda seleccionada sin sesión, se muestra el catálogo público de Marketplace.
+
+El acceso **Negocios** abre Explorar filtrado por negocios. Los visitantes pueden consultar negocios activos y aprobados, sus detalles y productos, y las publicaciones públicas del marketplace. Comprar, consultar actividad personal, guardar favoritos y realizar otras acciones de cuenta requiere iniciar sesión. La API conserva la autenticación de escrituras y compras, y excluye el contenido pendiente o inactivo de las consultas públicas.
+
+Inicio consulta automáticamente la activación de ubicación una sola vez por instalación. `lib/services/location_preferences.dart` guarda que la consulta ya se realizó, incluso si se rechaza o se cierra el aviso; esa preferencia no se borra al cerrar sesión. Volver a Inicio o regresar a la app solo comprueba el estado sin repetir avisos ni abrir ajustes. **Activar**, en la tarjeta de ubicación, permite solicitar el permiso o abrir los ajustes cuando sea necesario. Si el usuario abre los ajustes de GPS desde el aviso, la activación continúa al regresar. La autorización real siempre depende del permiso del sistema operativo; la preferencia no guarda coordenadas.
+
+## Inicio de sesión y registro
+
+Ambas pantallas comparten el diseño de `lib/widgets/auth/auth_design.dart`: fondo con ondas superiores discretas, marca Tinku, campos redondeados, acciones con degradado, acceso con Google y navegación a Inicio. Los colores de marca se toman de `AppColors` en `lib/ui/themes/colors.dart`, con azules para botones, enlaces y controles, y tonos suaves para el fondo. Los formularios se desplazan con el teclado y se adaptan a pantallas pequeñas y texto ampliado. La contraseña permanece oculta hasta que el usuario solicita verla; las acciones se bloquean durante el envío para evitar solicitudes simultáneas.
+
+El login acepta email o nombre de usuario. **Recordarme** está activo por defecto para conservar el comportamiento anterior: access y refresh token se guardan en almacenamiento seguro. Al desactivarlo, se eliminan las credenciales guardadas y la sesión vive únicamente en memoria durante el proceso de la app. Renovar el token respeta esa elección; la verificación por correo también la conserva. Las contraseñas no se guardan. Recuperación de acceso y exploración sin iniciar sesión continúan disponibles.
+
+El registro conserva la validación de usuario, email, contraseña y confirmación, y continúa con la verificación por correo. Antes del registro manual o con Google, el usuario debe marcar la aceptación. Los enlaces **Términos** y **Política de privacidad** abren el documento actual utilizado por Tinku; `lib/config/legal_links.dart` centraliza su dirección y también alimenta Acerca de. La casilla es un requisito de la interfaz; no agrega un registro legal versionado en API.
+
+`lib/helpers/auth_navigation_helper.dart` comparte la aplicación de la sesión y el regreso al inicio para login y registro con Google. Un fallo al consultar notificaciones no bloquea una sesión válida. La API mantiene la autenticación y autorización existentes; este diseño no requiere migraciones.
 
 ## Tecnologias
 
@@ -117,7 +141,7 @@ los proveedores:
 
 - **Transporte:** la compilación Android release sólo acepta HTTPS. HTTP queda
   disponible exclusivamente en debug para desarrollo local.
-- **Sesión:** access y refresh tokens se guardan con `flutter_secure_storage`.
+- **Sesión:** cuando Recordarme está activo, access y refresh tokens se guardan con `flutter_secure_storage`; si está desactivado, permanecen únicamente en memoria.
   La App comparte una sola renovación de token entre requests simultáneos y
   elimina la sesión local al confirmar credenciales inválidas, no ante un fallo
   temporal de red.
@@ -279,6 +303,7 @@ Algunas rutas publicas usan llamadas sin token en servicios especificos.
 - `BusinessFormController` compone los controladores de media, horarios, redes y transporte. En creación envía los adjuntos y datos relacionados admitidos a través de `BaseService.createDataWithFiles`.
 - `CreationRequest` conserva una clave por borrador durante la vida del formulario. `UploadPreparation` prepara archivos con las herramientas de Flutter usando la política generada desde `contracts/media/policy.json`; API vuelve a validar su contenido y límites.
 - `PurchaseCheckoutController` comparte el envío de comprobantes, consulta de condiciones, estado de envío y referencias de reintento entre monedas, suscripciones y alta de socio. Sus intentos no se recuperan después de cerrar o reiniciar la App.
+- En Pedidos recibidos y Retiros del almacén, cancelar el ingreso de la clave solo cierra el diálogo y no solicita validar la entrega. Los campos de clave y motivo de rechazo usan el controlador interno de `TextField`, cuyo ciclo de vida incluye la animación de cierre del diálogo.
 - `models/finance_contract.dart` se genera desde `contracts/finance/openapi.json`. Se modifica la fuente del contrato y se ejecuta `npm run contracts:generate` desde la raíz.
 - `models/business_contract.dart` contiene el DTO de entrada, el enum de tipo de negocio y las validaciones/etiquetas generadas desde `contracts/business/openapi.json`. Los widgets de negocio y `BusinessFormController` los consumen; `BusinessModel` conserva la lectura compatible de respuestas y usa el DTO generado para serializar los campos de entrada.
 - Los controles visuales permanecen en vistas/widgets, con su orden, temas y separación actuales. Agregar un campo nuevo requiere conectar su valor y su ubicación; el generador no construye layouts. Ver [contratos compartidos](../contracts/README.md).

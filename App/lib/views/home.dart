@@ -19,6 +19,7 @@ import '../services/boost_service.dart';
 import '../services/business_service.dart';
 import '../services/discount_service.dart';
 import '../services/event_service.dart';
+import '../services/location_preferences.dart';
 import '../services/media_service.dart';
 import '../services/product_service.dart';
 import '../services/review_service.dart';
@@ -48,10 +49,12 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with RouteAware {
+class _HomePageState extends State<HomePage>
+    with RouteAware, WidgetsBindingObserver {
   StreamSubscription<ServiceStatus>? _serviceStatusSub;
   bool _locationFlowRunning = false;
   bool _isVisible = false;
+  bool _locationActivationPending = false;
 
   late final BoostController boostsC;
   late final NearbyController nearbyC;
@@ -73,31 +76,32 @@ class _HomePageState extends State<HomePage> with RouteAware {
       'key': 'business',
       'label': 'Negocios',
       'icon': Icons.storefront,
-      'color': AppColors.darkBlue
+      'color': AppColors.darkBlue,
     },
     {
       'key': 'tourist_place',
       'label': 'Turismo',
       'icon': Icons.place,
-      'color': AppColors.emerald
+      'color': AppColors.emerald,
     },
     {
       'key': 'event',
       'label': 'Eventos',
       'icon': Icons.event,
-      'color': AppColors.mustard
+      'color': AppColors.mustard,
     },
     {
       'key': 'service',
       'label': 'Servicios',
       'icon': Icons.handyman,
-      'color': AppColors.electricBlue
+      'color': AppColors.electricBlue,
     },
   ];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     final auth = context.read<UserProvider>().authService;
     final mediaService = MediaService(auth);
@@ -111,9 +115,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
     final discountService = DiscountService(auth);
     final nearbyService = NearbyService(auth);
 
-    nearbyC = NearbyController(
-      nearbyService: nearbyService,
-    );
+    nearbyC = NearbyController(nearbyService: nearbyService);
 
     boostsC = BoostController(
       boostService: boostService,
@@ -142,13 +144,11 @@ class _HomePageState extends State<HomePage> with RouteAware {
     _serviceStatusSub = Geolocator.getServiceStatusStream().listen((status) {
       if (!mounted || !_isVisible) return;
 
-      if (status == ServiceStatus.enabled) {
-        Future.delayed(const Duration(milliseconds: 400), () {
-          if (mounted && _isVisible) {
-            _initLocationFlow();
-          }
-        });
-      }
+      Future.delayed(const Duration(milliseconds: 400), () {
+        if (mounted && _isVisible) {
+          _initLocationFlow();
+        }
+      });
     });
   }
 
@@ -163,7 +163,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
     _isVisible = true;
     Future.delayed(const Duration(milliseconds: 300), () {
       if (mounted && _isVisible) {
-        _initLocationFlow();
+        _initLocationFlow(initialVisit: true);
       }
     });
   }
@@ -186,6 +186,14 @@ class _HomePageState extends State<HomePage> with RouteAware {
   @override
   void didPop() {
     _isVisible = false;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_isVisible) return;
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted && _isVisible) _initLocationFlow();
+    });
   }
 
   Future<bool> _showLocationDisabledDialog() async {
@@ -229,7 +237,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Debes activar la ubicación para mostrar lugares cercanos y calcular rutas disponibles.',
+                  'Activa la ubicación para ver lugares cercanos y calcular rutas, o continúa explorando sin ella.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
@@ -251,7 +259,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text('Cancelar'),
+                        child: const Text('Ahora no'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -260,10 +268,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                         onPressed: () {
                           Navigator.pop(context, true);
                         },
-                        icon: const Icon(
-                          Icons.settings_rounded,
-                          size: 18,
-                        ),
+                        icon: const Icon(Icons.settings_rounded, size: 18),
                         label: const Text('Abrir ajustes'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.darkBlue,
@@ -293,7 +298,10 @@ class _HomePageState extends State<HomePage> with RouteAware {
     userLocationText = null;
   }
 
-  Future<void> _initLocationFlow() async {
+  Future<void> _initLocationFlow({
+    bool initialVisit = false,
+    bool userInitiated = false,
+  }) async {
     if (!_isVisible) return;
     if (_locationFlowRunning) return;
 
@@ -309,17 +317,28 @@ class _HomePageState extends State<HomePage> with RouteAware {
     });
 
     try {
+      final initialPromptAvailable = initialVisit || userInitiated
+          ? await LocationPreferences.claimInitialPrompt()
+          : false;
+      final mayPrompt = userInitiated || initialPromptAvailable;
+      if (!mounted || !_isVisible) return;
+
       final enabled = await Geolocator.isLocationServiceEnabled();
 
       if (!mounted || !_isVisible) return;
 
       if (!enabled) {
-        final shouldOpen = await _showLocationDisabledDialog();
+        _locationActivationPending = false;
+        if (mayPrompt) {
+          final shouldOpen = await _showLocationDisabledDialog();
 
-        if (!mounted || !_isVisible) return;
+          if (!mounted || !_isVisible) return;
 
-        if (shouldOpen) {
-          await Geolocator.openLocationSettings();
+          if (shouldOpen) {
+            // Continue the explicit activation after returning from settings.
+            _locationActivationPending =
+                await Geolocator.openLocationSettings();
+          }
         }
 
         locationEnabled = false;
@@ -327,22 +346,30 @@ class _HomePageState extends State<HomePage> with RouteAware {
         return;
       }
 
+      final continueActivation = _locationActivationPending;
+      _locationActivationPending = false;
       var permission = await Geolocator.checkPermission();
 
-      if (permission == LocationPermission.denied) {
+      if (!mounted || !_isVisible) return;
+
+      if (permission == LocationPermission.denied &&
+          (mayPrompt || continueActivation)) {
         permission = await Geolocator.requestPermission();
       }
 
       if (!mounted || !_isVisible) return;
 
       if (permission == LocationPermission.deniedForever) {
-        await Geolocator.openAppSettings();
+        if (userInitiated || continueActivation) {
+          await Geolocator.openAppSettings();
+        }
         locationEnabled = false;
         await _clearNearbyState();
         return;
       }
 
-      if (permission == LocationPermission.denied) {
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
         locationEnabled = false;
         await _clearNearbyState();
         return;
@@ -352,10 +379,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
 
       if (!mounted || !_isVisible) return;
 
-      await nearbyC.loadNearby(
-        lat: pos.latitude,
-        lng: pos.longitude,
-      );
+      await nearbyC.loadNearby(lat: pos.latitude, lng: pos.longitude);
 
       await _resolveLocationName(pos.latitude, pos.longitude);
 
@@ -383,8 +407,10 @@ class _HomePageState extends State<HomePage> with RouteAware {
         final city = p.locality ?? p.subAdministrativeArea ?? '';
         final country = p.country ?? '';
 
-        userLocationText =
-            [city, country].where((e) => e.trim().isNotEmpty).join(', ');
+        userLocationText = [
+          city,
+          country,
+        ].where((e) => e.trim().isNotEmpty).join(', ');
 
         if (userLocationText!.trim().isEmpty) {
           userLocationText = null;
@@ -405,9 +431,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
   void _openType(String typeKey) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ExplorePage(initialType: typeKey),
-      ),
+      MaterialPageRoute(builder: (_) => ExplorePage(initialType: typeKey)),
     );
   }
 
@@ -508,7 +532,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
             SliverToBoxAdapter(
               child: LocationStatusCard(
                 enabled: locationEnabled,
-                onTap: _initLocationFlow,
+                onTap: () => _initLocationFlow(userInitiated: true),
               ),
             ),
             _title("Explorar"),
@@ -543,16 +567,16 @@ class _HomePageState extends State<HomePage> with RouteAware {
                 onTapItem: (item) async {
                   switch (item.entityType) {
                     case VisitEntity.business:
-                      final business =
-                          await businessService.getById(item.entityId);
+                      final business = await businessService.getById(
+                        item.entityId,
+                      );
                       if (business == null || !context.mounted) return;
 
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => BusinessDetailPage(
-                            business: business,
-                          ),
+                          builder: (_) =>
+                              BusinessDetailPage(business: business),
                         ),
                       );
                       break;
@@ -564,24 +588,21 @@ class _HomePageState extends State<HomePage> with RouteAware {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => EventDetailPage(
-                            event: event,
-                          ),
+                          builder: (_) => EventDetailPage(event: event),
                         ),
                       );
                       break;
 
                     case VisitEntity.tourist_place:
-                      final place =
-                          await touristPlaceService.getById(item.entityId);
+                      final place = await touristPlaceService.getById(
+                        item.entityId,
+                      );
                       if (place == null || !context.mounted) return;
 
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => TouristPlaceDetail(
-                            place: place,
-                          ),
+                          builder: (_) => TouristPlaceDetail(place: place),
                         ),
                       );
                       break;
@@ -635,14 +656,13 @@ class _HomePageState extends State<HomePage> with RouteAware {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => BusinessDetailPage(business: business),
-      ),
+      MaterialPageRoute(builder: (_) => BusinessDetailPage(business: business)),
     );
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     routeObserver.unsubscribe(this);
     _serviceStatusSub?.cancel();
     boostsC.dispose();

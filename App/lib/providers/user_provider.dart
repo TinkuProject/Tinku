@@ -45,12 +45,14 @@ class UserProvider extends ChangeNotifier {
     required UserModel user,
     required String accessToken,
     String? refreshToken,
+    bool rememberSession = true,
   }) async {
     _user = user;
 
     await authService.persistSession(
       accessToken: accessToken,
       refreshToken: refreshToken,
+      rememberSession: rememberSession,
     );
     _sessionRestoreFailed = false;
 
@@ -101,10 +103,7 @@ class UserProvider extends ChangeNotifier {
         return;
       }
 
-      authService.restoreSession(
-        accessToken: access,
-        refreshToken: refresh,
-      );
+      authService.restoreSession(accessToken: access, refreshToken: refresh);
 
       final validToken = await authService.getValidAccessToken();
 

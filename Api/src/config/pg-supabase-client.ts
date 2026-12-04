@@ -420,6 +420,19 @@ class PgQueryBuilder {
         )`;
       }
 
+      if (
+        this.table === "transport_routes" &&
+        filter.column === "transport_lines.status" &&
+        filter.operator === "="
+      ) {
+        values.push(filter.value);
+        return `EXISTS (
+          SELECT 1 FROM transport_lines
+          WHERE transport_lines.id = transport_routes.transport_line_id
+            AND transport_lines.status = $${values.length}
+        )`;
+      }
+
       values.push(filter.value);
       return `${quotePath(filter.column)} ${filter.operator} $${values.length}`;
     });
@@ -660,7 +673,7 @@ class PgQueryBuilder {
     if (ids.length === 0) return rows;
 
     const result = await query(
-      `SELECT id, transport_line_id
+      `SELECT id, transport_line_id, direction, stop_order
        FROM transport_routes
        WHERE transport_line_id = ANY($1)
        ORDER BY stop_order ASC`,

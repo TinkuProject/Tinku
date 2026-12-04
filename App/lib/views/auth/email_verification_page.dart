@@ -17,11 +17,13 @@ class EmailVerificationPage extends StatefulWidget {
     required this.email,
     required this.password,
     this.deliverySent = true,
+    this.rememberSession = true,
   });
 
   final String email;
   final String password;
   final bool deliverySent;
+  final bool rememberSession;
 
   @override
   State<EmailVerificationPage> createState() => _EmailVerificationPageState();
@@ -68,14 +70,16 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       final session = await auth.login(
         email: widget.email,
         password: widget.password,
+        rememberSession: widget.rememberSession,
       );
 
       if (!mounted) return;
       await context.read<UserProvider>().setSession(
-            user: session.profile,
-            accessToken: session.accessToken,
-            refreshToken: session.refreshToken,
-          );
+        user: session.profile,
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        rememberSession: widget.rememberSession,
+      );
       if (!mounted) return;
       final notifications = context.read<NotificationProvider>();
       notifications.reset();
@@ -94,9 +98,9 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
   Future<void> _resend() async {
     setState(() => _resending = true);
     try {
-      await context
-          .read<AuthService>()
-          .requestEmailVerificationCode(email: widget.email);
+      await context.read<AuthService>().requestEmailVerificationCode(
+        email: widget.email,
+      );
       if (!mounted) return;
       _startCountdown();
       showSnackbar('Te enviamos un código nuevo');
@@ -186,14 +190,15 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed:
-                        _resending || _resendSeconds > 0 ? null : _resend,
+                    onPressed: _resending || _resendSeconds > 0
+                        ? null
+                        : _resend,
                     child: Text(
                       _resending
                           ? 'Enviando...'
                           : _resendSeconds > 0
-                              ? 'Reenviar en $_resendSeconds s'
-                              : 'Reenviar código',
+                          ? 'Reenviar en $_resendSeconds s'
+                          : 'Reenviar código',
                     ),
                   ),
                 ],

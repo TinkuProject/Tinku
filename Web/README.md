@@ -1,5 +1,7 @@
 # Tinku Web
 
+El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) detalla los módulos, las páginas del panel por rol y las diferencias con App/API en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de Web.
+
 Landing pública y panel administrativo de Tinku, construidos con Next.js Pages Router, React y Tailwind CSS. Web consume la API del monorepo; los permisos, cobros y escrituras de base se validan en el servidor.
 
 ## Desarrollo
