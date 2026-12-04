@@ -25,6 +25,12 @@ La app cubre estos modulos principales:
 - Monedero: compra, suscripciones, historial y solicitudes de retiro de Tinkus.
 - Administración: aprobaciones y revisión manual de solicitudes de retiro.
 
+## Monedero y validación de retiros
+
+La tarjeta de saldo de `lib/views/wallet/balance.dart` tiene una altura mínima y crece con el texto y las etiquetas de nombre/rol. Respeta el tamaño de texto del sistema; el importe se ajusta al ancho disponible cuando es necesario.
+
+Tienda y almacén comparten `MarketplaceSalesOrdersPage` para validar entregas por QR o clave. El diálogo `lib/widgets/marketplace/marketplace_pickup_code_dialog.dart` mantiene su controlador y foco hasta que se desmonta. Cancelar no envía solicitudes; una clave vacía no se puede confirmar. El flujo bloquea aperturas simultáneas y espera a que se retiren las pantallas de selección, escaneo o clave antes de continuar y recargar los pedidos. La API sigue resolviendo la validez de la clave y la entrega.
+
 ## Acceso público y navegación
 
 Desde la bienvenida, **Comenzar aventura** abre el inicio sin exigir una cuenta. El login incluye el botón **Inicio** y la opción **Explorar sin iniciar sesión**. El menú lateral ofrece **Inicio**, **Negocios** y **Marketplace** a invitados y usuarios autenticados. Volver a Inicio limpia las pantallas anteriores; la navegación inferior permite alternar Inicio, Explorar y Marketplace.

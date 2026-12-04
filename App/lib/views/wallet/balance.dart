@@ -371,11 +371,12 @@ class _WalletBalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final balanceText =
-        balance == null ? 'Cargando...' : 'T. ${balance!.toStringAsFixed(1)}';
+    final balanceText = balance == null
+        ? 'Cargando...'
+        : 'T. ${balance!.toStringAsFixed(1)}';
 
     return Container(
-      height: 188,
+      constraints: const BoxConstraints(minHeight: 188),
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -398,6 +399,7 @@ class _WalletBalanceCard extends StatelessWidget {
         ],
       ),
       child: Stack(
+        fit: StackFit.passthrough,
         children: [
           Positioned(
             right: -18,
@@ -425,46 +427,60 @@ class _WalletBalanceCard extends StatelessWidget {
             ),
           ),
           Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Tu saldo Tinku',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                balanceText,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 40,
-                  fontWeight: FontWeight.w900,
-                  height: 1,
-                ),
-              ),
-              const Spacer(),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  InfoChip(
-                    icon: Icons.person,
-                    text: displayName,
-                    backgroundColor: Colors.white.withValues(alpha: 0.92),
-                    textColor: AppColors.textPrimary,
-                    iconColor: AppColors.textSecondary,
+                  const Text(
+                    'Tu saldo Tinku',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  InfoChip(
-                    icon: Icons.verified_user,
-                    text: 'Usuario: $role',
-                    backgroundColor: Colors.white.withValues(alpha: 0.92),
-                    textColor: AppColors.textPrimary,
-                    iconColor: AppColors.textSecondary,
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      balanceText,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 40,
+                        fontWeight: FontWeight.w900,
+                        height: 1,
+                      ),
+                    ),
                   ),
                 ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    InfoChip(
+                      icon: Icons.person,
+                      text: displayName,
+                      backgroundColor: Colors.white.withValues(alpha: 0.92),
+                      textColor: AppColors.textPrimary,
+                      iconColor: AppColors.textSecondary,
+                    ),
+                    InfoChip(
+                      icon: Icons.verified_user,
+                      text: 'Usuario: $role',
+                      backgroundColor: Colors.white.withValues(alpha: 0.92),
+                      textColor: AppColors.textPrimary,
+                      iconColor: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

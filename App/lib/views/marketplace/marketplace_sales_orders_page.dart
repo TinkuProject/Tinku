@@ -10,6 +10,7 @@ import '../../ui/themes/colors.dart';
 import '../../widgets/common/empty/app_empty.dart';
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
+import '../../widgets/marketplace/marketplace_pickup_code_dialog.dart';
 import '../../widgets/marketplace/marketplace_pickup_scanner_page.dart';
 import '../../widgets/marketplace/order_condition_photo.dart';
 
@@ -28,6 +29,7 @@ class _MarketplaceSalesOrdersPageState
   final List<MarketplaceOrderModel> orders = [];
   bool loading = true;
   bool saving = false;
+  bool validationOpen = false;
   bool readySheetOpen = false;
   bool loadingMore = false;
   bool hasMore = true;
@@ -42,7 +44,7 @@ class _MarketplaceSalesOrdersPageState
   }
 
   Future<void> load({bool reset = true}) async {
-    if (loadingMore) return;
+    if (!mounted || loadingMore) return;
     setState(() {
       if (reset) {
         loading = true;
@@ -76,7 +78,7 @@ class _MarketplaceSalesOrdersPageState
   }
 
   Future<void> changeStatus(MarketplaceOrderModel order, String status) async {
-    if (saving) return;
+    if (saving || validationOpen) return;
     setState(() => saving = true);
     try {
       if (status == 'ready_for_pickup') {
@@ -119,7 +121,7 @@ class _MarketplaceSalesOrdersPageState
   }
 
   Future<void> rejectOrder(MarketplaceOrderModel order) async {
-    if (saving) return;
+    if (saving || validationOpen) return;
     var reasonInput = '';
     final reason = await showDialog<String>(
       context: context,
@@ -166,93 +168,103 @@ class _MarketplaceSalesOrdersPageState
   }
 
   Future<void> openValidation() async {
-    if (saving) return;
+    if (!mounted || saving || validationOpen) return;
+    setState(() => validationOpen = true);
+    try {
+      final mode = await chooseValidationMode();
+      if (!mounted || mode == null) return;
+
+      String? code;
+      if (mode == 'scan') {
+        final route = MaterialPageRoute<String>(
+          builder: (_) => const MarketplacePickupScannerPage(),
+        );
+        code = await Navigator.of(context).push(route);
+        await route.completed;
+      } else {
+        code = await askCode();
+      }
+      if (!mounted || code == null || code.trim().isEmpty) return;
+      await validate(code);
+    } finally {
+      if (mounted) setState(() => validationOpen = false);
+    }
+  }
+
+  Future<String?> chooseValidationMode() async {
+    ModalRoute<String>? sheetRoute;
+    var selected = false;
     final mode = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       backgroundColor: AppColors.surface,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Validar entrega',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Escanea el QR o ingresa la clave que muestra el comprador.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => Navigator.pop(context, 'scan'),
-                icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Escanear QR'),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.pop(context, 'code'),
-                icon: const Icon(Icons.password_outlined),
-                label: const Text('Ingresar clave'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!mounted || mode == null) return;
+      builder: (sheetContext) {
+        sheetRoute = ModalRoute.of<String>(sheetContext);
+        void selectMode(String mode) {
+          if (selected || sheetRoute?.isCurrent != true) return;
+          selected = true;
+          Navigator.of(sheetContext).pop(mode);
+        }
 
-    String? code;
-    if (mode == 'scan') {
-      code = await Navigator.push<String>(
-        context,
-        MaterialPageRoute(builder: (_) => const MarketplacePickupScannerPage()),
-      );
-    } else {
-      code = await askCode();
-    }
-    if (!mounted || code == null || code.trim().isEmpty) return;
-    await validate(code);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Validar entrega',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Escanea el QR o ingresa la clave que muestra el comprador.',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => selectMode('scan'),
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Escanear QR'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => selectMode('code'),
+                  icon: const Icon(Icons.password_outlined),
+                  label: const Text('Ingresar clave'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    // A popped route can still have widgets mounted during its exit animation.
+    await sheetRoute?.completed;
+    return mode;
   }
 
   Future<String?> askCode() async {
-    var codeInput = '';
-    return showDialog<String>(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Clave de retiro'),
-        content: TextField(
-          onChanged: (value) => codeInput = value,
-          autofocus: true,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Clave',
-            hintText: 'TK-XXXXXXXX',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, codeInput.trim()),
-            child: const Text('Validar'),
-          ),
-        ],
-      ),
+      traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      builder: (_) => const MarketplacePickupCodeDialog(),
     );
+    final code = await navigator.push(route);
+    // Wait for the field and focus to be unmounted before refreshing orders.
+    await route.completed;
+    return code;
   }
 
   Future<void> validate(String code) async {
+    if (!mounted || saving) return;
     setState(() => saving = true);
     try {
       await service.validatePickupCode(code);
@@ -296,7 +308,7 @@ class _MarketplaceSalesOrdersPageState
         actions: [
           IconButton(
             tooltip: 'Validar retiro',
-            onPressed: saving ? null : openValidation,
+            onPressed: saving || validationOpen ? null : openValidation,
             icon: const Icon(Icons.qr_code_scanner),
           ),
         ],
