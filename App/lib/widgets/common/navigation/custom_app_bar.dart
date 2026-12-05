@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_zoom_drawer/flutter_zoom_drawer.dart';
 
 import '../../../ui/themes/colors.dart';
+import '../../guides/guide_widgets.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -10,6 +11,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final bool centerTitle;
   final double height;
+  final String? guideScreen;
 
   const CustomAppBar({
     super.key,
@@ -18,6 +20,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.centerTitle = false,
     this.height = 80,
+    this.guideScreen,
   });
 
   @override
@@ -57,14 +60,17 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                    GuideTarget(
+                      id: '${guideScreen ?? 'other'}.header',
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                     if (subtitle != null)
@@ -82,6 +88,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
 
               /// 🎯 ACTIONS CON ESTILO
+              if (guideScreen != null) GuideHelpButton(screen: guideScreen!),
               if (actions != null)
                 ...actions!.map(
                   (w) => Padding(

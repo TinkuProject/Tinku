@@ -74,7 +74,7 @@ export default function ReviewPanel() {
                         Centro de Revisiones
                     </h1>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div data-guide="tabs" className="flex flex-wrap items-center gap-2">
                         <TabBtn
                             id="business"
                             icon={FaStore}

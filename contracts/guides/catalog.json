@@ -1,0 +1,958 @@
+{
+  "schemaVersion": 1,
+  "guides": [
+    {
+      "id": "first-steps",
+      "version": 1,
+      "title": "Primeros pasos en Tinku",
+      "summary": "Conoce la navegación y encuentra lo que necesitas.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "guest",
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "welcome",
+              "screen": "home",
+              "target": "header",
+              "title": "Tu punto de partida",
+              "body": "Inicio reúne accesos para descubrir Tinku. Con una cuenta de socio o administración también muestra tu resumen de trabajo."
+            },
+            {
+              "id": "explore",
+              "screen": "explore",
+              "target": "search",
+              "title": "Descubre lugares",
+              "body": "Busca negocios, servicios, eventos y lugares turísticos. Puedes explorar sin iniciar sesión.",
+              "interactive": true
+            },
+            {
+              "id": "catalog",
+              "screen": "marketplace",
+              "target": "search",
+              "title": "Encuentra productos",
+              "body": "El catálogo es público. Para comprar y seguir pedidos necesitas una cuenta.",
+              "interactive": true
+            },
+            {
+              "id": "activity",
+              "screen": "orders",
+              "target": "header",
+              "title": "Tus compras",
+              "body": "Actividad muestra el seguimiento de tus pedidos. El QR o la clave aparecen cuando el pedido está listo y vigente.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            },
+            {
+              "id": "account",
+              "screen": "account",
+              "target": "header",
+              "title": "Tu cuenta y herramientas",
+              "body": "Desde Cuenta puedes gestionar tu perfil y acceder a las herramientas que corresponden a tu rol.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            },
+            {
+              "id": "help",
+              "screen": "home",
+              "target": "guide-help",
+              "title": "Vuelve cuando quieras",
+              "body": "El botón de guía y el menú Recorridos de Tinku permiten repetir esta introducción o elegir un módulo."
+            }
+          ]
+        },
+        "web": {
+          "roles": [
+            "guest",
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "welcome",
+              "screen": "home",
+              "target": "header",
+              "title": "Bienvenido a Tinku",
+              "body": "La Web presenta el proyecto y permite descargar Android. El panel de gestión requiere una cuenta con los permisos correspondientes."
+            },
+            {
+              "id": "navigation",
+              "screen": "home",
+              "target": "navigation",
+              "title": "Encuentra tus secciones",
+              "body": "El menú del panel muestra únicamente las secciones habilitadas para tu rol.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            },
+            {
+              "id": "summary",
+              "screen": "home",
+              "target": "content",
+              "title": "Tu espacio de trabajo",
+              "body": "Socios y administradores ven un resumen de actividad. Las cuentas de usuario encuentran los accesos disponibles para ellas."
+            },
+            {
+              "id": "help",
+              "screen": "home",
+              "target": "guide-help",
+              "title": "Recorridos siempre disponibles",
+              "body": "Usa Recorridos de Tinku o Ver guía para repetir un recorrido o continuar uno pendiente."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "explore",
+      "version": 1,
+      "title": "Explorar negocios y lugares",
+      "summary": "Búsqueda, tipos, mapa y resultados.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "guest",
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "search",
+              "screen": "explore",
+              "target": "search",
+              "title": "Busca lo que necesitas",
+              "body": "Escribe un nombre o una palabra y realiza la búsqueda. Los resultados y el mapa reflejan los filtros actuales.",
+              "interactive": true
+            },
+            {
+              "id": "types",
+              "screen": "explore",
+              "target": "filters",
+              "title": "Elige qué descubrir",
+              "body": "Cambia entre negocios, lugares, eventos y servicios; luego acota por categoría."
+            },
+            {
+              "id": "map",
+              "screen": "explore",
+              "target": "map",
+              "title": "Explora el mapa",
+              "body": "Los marcadores representan los resultados disponibles. La ubicación es opcional y se activa por decisión tuya."
+            },
+            {
+              "id": "results",
+              "screen": "explore",
+              "target": "results",
+              "title": "Abre un detalle",
+              "body": "Las fichas permiten consultar información, contacto y opciones disponibles. Si la búsqueda no devuelve resultados, cambia los filtros."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "transport",
+      "version": 1,
+      "title": "Rutas y líneas",
+      "summary": "Selección de líneas, recorridos y paradas.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "guest",
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "overview",
+              "screen": "transport",
+              "target": "header",
+              "title": "Consulta el transporte",
+              "body": "Aquí puedes consultar las líneas registradas y sus recorridos. El mapa no representa vehículos moviéndose en tiempo real."
+            },
+            {
+              "id": "lines",
+              "screen": "transport",
+              "target": "lines",
+              "title": "Selecciona líneas",
+              "body": "Abre Ver líneas o Agregar para buscar y seleccionar una o varias líneas."
+            },
+            {
+              "id": "map",
+              "screen": "transport",
+              "target": "map",
+              "title": "Interpreta el trazado",
+              "body": "Cada línea usa un color. Sus puntos ordenados permiten visualizar ida y vuelta según los datos registrados."
+            },
+            {
+              "id": "detail",
+              "screen": "transport",
+              "target": "header",
+              "title": "Revisa las paradas",
+              "body": "Con una línea seleccionada, Ver detalles abre su recorrido y paradas. Sin líneas disponibles puedes volver más tarde."
+            }
+          ]
+        },
+        "web": {
+          "roles": [
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "types",
+              "screen": "transport",
+              "target": "content",
+              "title": "Tipos de vehículo",
+              "body": "El módulo reúne tipos de vehículo, líneas y sus recorridos."
+            },
+            {
+              "id": "lines",
+              "screen": "transport",
+              "target": "tabs",
+              "title": "Líneas de transporte",
+              "body": "Cambia de pestaña para consultar o gestionar las líneas disponibles."
+            },
+            {
+              "id": "points",
+              "screen": "transport",
+              "target": "header",
+              "title": "Puntos de ida y vuelta",
+              "body": "La edición de recorridos mantiene el orden de los puntos. El recorrido guiado no guarda ni elimina trazados."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "events-attendee",
+      "version": 1,
+      "title": "Participar en eventos",
+      "summary": "Descubrimiento, reservas, calendario y QR.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "guest",
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "discover",
+              "screen": "events",
+              "target": "header",
+              "title": "Encuentra un evento",
+              "body": "Consulta los eventos disponibles y abre una ficha para revisar fecha, lugar, costo y cupos."
+            },
+            {
+              "id": "reserve",
+              "screen": "events",
+              "target": "content",
+              "title": "Antes de reservar",
+              "body": "Una reserva puede ser gratuita o consumir Tinkus. Revisa los datos antes de confirmar; esta guía no realiza reservas."
+            },
+            {
+              "id": "calendar",
+              "screen": "calendar",
+              "target": "header",
+              "title": "Tu calendario",
+              "body": "Aquí se reúnen los eventos a los que asistirás y los que organizas.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            },
+            {
+              "id": "ticket",
+              "screen": "calendar",
+              "target": "content",
+              "title": "Presenta tu entrada",
+              "body": "Desde una asistencia confirmada puedes generar el QR válido para el día del evento. Cada entrada se valida según sus condiciones.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "events-organizer",
+      "version": 1,
+      "title": "Organizar eventos",
+      "summary": "Publicación, revisión y control de asistentes.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "list",
+              "screen": "organizer",
+              "target": "header",
+              "title": "Tus eventos",
+              "body": "Consulta los eventos que administras y sus estados."
+            },
+            {
+              "id": "create",
+              "screen": "organizer",
+              "target": "create",
+              "title": "Prepara la publicación",
+              "body": "El formulario solicita información, ubicación, fechas, capacidad e imágenes. La aprobación depende del flujo vigente."
+            },
+            {
+              "id": "attendees",
+              "screen": "organizer",
+              "target": "content",
+              "title": "Reservas y asistencia",
+              "body": "Desde el evento correspondiente puedes gestionar asistentes y validar entradas con QR. La guía no valida entradas ni modifica eventos."
+            }
+          ]
+        },
+        "web": {
+          "roles": [
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "list",
+              "screen": "events",
+              "target": "header",
+              "title": "Gestión de eventos",
+              "body": "Consulta eventos, sus estados y la información de cada publicación."
+            },
+            {
+              "id": "create",
+              "screen": "events",
+              "target": "create",
+              "title": "Crear y editar",
+              "body": "Revisa fechas, cupos, costos y ubicación antes de guardar. Las acciones reales quedan fuera del recorrido."
+            },
+            {
+              "id": "review",
+              "screen": "reviews",
+              "target": "content",
+              "title": "Revisión de publicaciones",
+              "body": "El panel de revisión concentra solicitudes pendientes según sus tipos y permisos."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "business",
+      "version": 1,
+      "title": "Gestionar negocios",
+      "summary": "Datos, imágenes, productos y revisión.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "list",
+              "screen": "business",
+              "target": "header",
+              "title": "Tus negocios y servicios",
+              "body": "Desde aquí gestionas los negocios que tienes autorizados."
+            },
+            {
+              "id": "create",
+              "screen": "business",
+              "target": "create",
+              "title": "Crear un negocio",
+              "body": "Completa la información y adjunta imágenes si corresponde. La API valida datos, archivos y duplicados antes de crear."
+            },
+            {
+              "id": "details",
+              "screen": "business",
+              "target": "content",
+              "title": "Mantén la ficha actualizada",
+              "body": "Cada negocio agrupa productos, horarios, redes, promociones y certificaciones según las herramientas disponibles."
+            },
+            {
+              "id": "permissions",
+              "screen": "account",
+              "target": "header",
+              "title": "Tus herramientas",
+              "body": "Gestionar Servicios reúne los accesos comerciales. Los cambios y revisiones conservan sus permisos normales."
+            }
+          ]
+        },
+        "web": {
+          "roles": [
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "list",
+              "screen": "business",
+              "target": "header",
+              "title": "Negocios disponibles",
+              "body": "El listado y las acciones se ajustan a tu rol y a los negocios autorizados."
+            },
+            {
+              "id": "search",
+              "screen": "business",
+              "target": "search",
+              "title": "Busca y filtra",
+              "body": "Usa la búsqueda para localizar un negocio antes de consultar sus datos o editarlo.",
+              "interactive": true
+            },
+            {
+              "id": "create",
+              "screen": "business",
+              "target": "create",
+              "title": "Crear un negocio",
+              "body": "El formulario mantiene las reglas compartidas de datos e imágenes. Esta guía no envía el formulario."
+            },
+            {
+              "id": "cards",
+              "screen": "business",
+              "target": "content",
+              "title": "Consultar y administrar",
+              "body": "Las fichas ofrecen las operaciones habilitadas para cada negocio y su estado."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "marketplace",
+      "version": 1,
+      "title": "Comprar y retirar",
+      "summary": "Catálogo, modalidades y seguimiento de compras.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "guest",
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "search",
+              "screen": "marketplace",
+              "target": "search",
+              "title": "Busca productos",
+              "body": "Encuentra productos por su nombre o por el negocio que los publica.",
+              "interactive": true
+            },
+            {
+              "id": "filters",
+              "screen": "marketplace",
+              "target": "filters",
+              "title": "Acota los resultados",
+              "body": "Los filtros permiten elegir disponibilidad, volumen y rango de Tinkus."
+            },
+            {
+              "id": "checkout",
+              "screen": "marketplace",
+              "target": "header",
+              "title": "Antes de comprar",
+              "body": "En el detalle de un producto puedes revisar cantidad, total y opciones de retiro en tienda o almacén. La compra necesita sesión y confirmación expresa."
+            },
+            {
+              "id": "tracking",
+              "screen": "orders",
+              "target": "header",
+              "title": "Sigue tu pedido",
+              "body": "Revisa estados y notificaciones desde Mis compras. Esta guía solo consulta tus pedidos existentes.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            },
+            {
+              "id": "pickup",
+              "screen": "orders",
+              "target": "content",
+              "title": "Retiro con QR o clave",
+              "body": "Cuando esté listo y vigente, presenta el código del pedido. Puedes consultar la foto del estado del producto si el responsable adjuntó una.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sales",
+      "version": 1,
+      "title": "Publicar y entregar ventas",
+      "summary": "Stock, preparación, constancia y retiro.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "publications",
+              "screen": "sales",
+              "target": "header",
+              "title": "Publicaciones y ventas",
+              "body": "Tus publicaciones indican stock, precio y estado. Los cargos se informan antes de confirmar una operación real."
+            },
+            {
+              "id": "publish",
+              "screen": "sales",
+              "target": "create",
+              "title": "Publica tu catálogo",
+              "body": "Selecciona un producto de un negocio autorizado y revisa las condiciones antes de publicar."
+            },
+            {
+              "id": "orders",
+              "screen": "sales-orders",
+              "target": "header",
+              "title": "Pedidos recibidos",
+              "body": "Aquí aparecen las compras de tus publicaciones. Cada pedido indica su estado y las acciones disponibles para prepararlo."
+            },
+            {
+              "id": "prepare",
+              "screen": "sales-orders",
+              "target": "header",
+              "title": "Preparación y entrega",
+              "body": "Los responsables avanzan sus ventas desde Pedidos recibidos. Al marcar listo pueden adjuntar una foto opcional, que queda como constancia."
+            },
+            {
+              "id": "validate",
+              "screen": "sales-orders",
+              "target": "content",
+              "title": "Confirmación del retiro",
+              "body": "El responsable valida el QR o la clave que presenta el comprador. Solo la operación real confirmada completa la entrega y su liquidación."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "warehouses",
+      "version": 1,
+      "title": "Operar almacenes",
+      "summary": "Solicitudes, inventario y entregas.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "overview",
+              "screen": "warehouses",
+              "target": "header",
+              "title": "Almacenes y modalidades",
+              "body": "Consulta tus almacenes y la configuración de retiro de los negocios autorizados."
+            },
+            {
+              "id": "requests",
+              "screen": "warehouses",
+              "target": "requests",
+              "title": "Solicitudes de stock",
+              "body": "El negocio solicita enviar productos; el almacén acepta o rechaza según corresponda."
+            },
+            {
+              "id": "inventory",
+              "screen": "warehouses",
+              "target": "content",
+              "title": "Envío, recepción e inventario",
+              "body": "Después de aceptar, el negocio confirma el envío y el almacén registra la recepción. Las ubicaciones identifican zonas y estantes."
+            },
+            {
+              "id": "pickup",
+              "screen": "warehouses",
+              "target": "pickup",
+              "title": "Pedidos para retirar",
+              "body": "El encargado marca pedidos listos, puede adjuntar una foto y valida el retiro. Las herramientas de cada almacén dependen de su titularidad; aquí no se modifican existencias ni estados."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wallet",
+      "version": 1,
+      "title": "Entender el monedero",
+      "summary": "Saldo, movimientos, recargas y suscripciones.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "balance",
+              "screen": "wallet",
+              "target": "balance",
+              "title": "Tu saldo Tinku",
+              "body": "La tarjeta muestra el saldo de la cuenta y su identificación. Los movimientos y cobros se validan en la API."
+            },
+            {
+              "id": "actions",
+              "screen": "wallet",
+              "target": "actions",
+              "title": "Recargas y suscripciones",
+              "body": "Desde estos accesos puedes consultar paquetes, transacciones y planes. Una guía no genera pagos."
+            },
+            {
+              "id": "activity",
+              "screen": "wallet",
+              "target": "content",
+              "title": "Revisa tus movimientos",
+              "body": "El historial permite consultar cargos, compras, devoluciones y otras operaciones disponibles."
+            },
+            {
+              "id": "cashout",
+              "screen": "wallet",
+              "target": "cashout",
+              "title": "Solicitar un retiro",
+              "body": "Revisa requisitos y condiciones antes de solicitar un cashout. Su revisión y pago externo siguen el proceso administrativo vigente."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "account",
+      "version": 1,
+      "title": "Cuenta y notificaciones",
+      "summary": "Perfil, favoritos y avisos.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "profile",
+              "screen": "account",
+              "target": "header",
+              "title": "Tu cuenta",
+              "body": "Aquí puedes editar tus datos y acceder a las herramientas de tu perfil."
+            },
+            {
+              "id": "tools",
+              "screen": "account",
+              "target": "content",
+              "title": "Accesos según tu rol",
+              "body": "Usuarios, socios y administradores tienen herramientas diferentes. La guía respeta esos accesos."
+            },
+            {
+              "id": "notifications",
+              "screen": "notifications",
+              "target": "header",
+              "title": "Tus notificaciones",
+              "body": "Consulta avisos y abre su contenido relacionado. Cerrar el recorrido no elimina ni marca avisos por sí mismo."
+            }
+          ]
+        },
+        "web": {
+          "roles": [
+            "user",
+            "partner",
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "profile",
+              "screen": "account",
+              "target": "header",
+              "title": "Tu perfil",
+              "body": "Consulta tus datos y las opciones de edición disponibles."
+            },
+            {
+              "id": "identity",
+              "screen": "account",
+              "target": "content",
+              "title": "Revisa antes de guardar",
+              "body": "Los cambios de identidad y de cuenta siguen sus verificaciones normales. El recorrido no envía cambios."
+            },
+            {
+              "id": "help",
+              "screen": "account",
+              "target": "guide-help",
+              "title": "Ayuda permanente",
+              "body": "Vuelve al centro de recorridos para aprender otra sección o repetir una guía."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "administration",
+      "version": 1,
+      "title": "Revisar y administrar",
+      "summary": "Pendientes y permisos administrativos.",
+      "platforms": {
+        "app": {
+          "roles": [
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "summary",
+              "screen": "home",
+              "target": "header",
+              "title": "Resumen administrativo",
+              "body": "Inicio reúne los indicadores y tareas pendientes disponibles para tu cuenta."
+            },
+            {
+              "id": "tools",
+              "screen": "account",
+              "target": "content",
+              "title": "Herramientas de administración",
+              "body": "Desde Gestionar Servicios puedes revisar contenido, almacenes, reclamos y retiros según tus permisos."
+            },
+            {
+              "id": "review",
+              "screen": "account",
+              "target": "header",
+              "title": "Revisar con contexto",
+              "body": "Abre cada solicitud y comprueba sus datos y adjuntos antes de decidir. Las guías no aprueban ni rechazan solicitudes."
+            }
+          ]
+        },
+        "web": {
+          "roles": [
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "summary",
+              "screen": "home",
+              "target": "content",
+              "title": "Indicadores y pendientes",
+              "body": "El Dashboard reúne actividad, pendientes e indicadores dentro de tu alcance autorizado."
+            },
+            {
+              "id": "review",
+              "screen": "reviews",
+              "target": "tabs",
+              "title": "Selecciona qué revisar",
+              "body": "Las pestañas agrupan las revisiones. Elige un tipo para consultar sus solicitudes."
+            },
+            {
+              "id": "requests",
+              "screen": "reviews",
+              "target": "content",
+              "title": "Revisa las solicitudes",
+              "body": "Abre una solicitud para comprobar datos y adjuntos. La aprobación o el rechazo requieren tu decisión fuera de la guía."
+            },
+            {
+              "id": "changes",
+              "screen": "updates",
+              "target": "content",
+              "title": "Solicitudes de actualización",
+              "body": "Este apartado permite revisar cambios propuestos al contenido."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "tourism",
+      "version": 1,
+      "title": "Administrar lugares turísticos",
+      "summary": "Listado, datos y publicación de lugares.",
+      "platforms": {
+        "web": {
+          "roles": [
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "list",
+              "screen": "tourism",
+              "target": "header",
+              "title": "Lugares turísticos",
+              "body": "Consulta los lugares registrados y su información."
+            },
+            {
+              "id": "create",
+              "screen": "tourism",
+              "target": "create",
+              "title": "Crear y mantener fichas",
+              "body": "El formulario reúne ubicación, categorías, etiquetas e imágenes según las opciones actuales."
+            },
+            {
+              "id": "content",
+              "screen": "tourism",
+              "target": "content",
+              "title": "Consulta las fichas",
+              "body": "Revisa los datos antes de editar o cambiar estados. El recorrido no publica ni elimina lugares."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "economy",
+      "version": 1,
+      "title": "Gestión económica",
+      "summary": "Paquetes, planes y operaciones disponibles.",
+      "platforms": {
+        "web": {
+          "roles": [
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "overview",
+              "screen": "economy",
+              "target": "header",
+              "title": "Gestión Tinku",
+              "body": "Este módulo reúne las herramientas económicas habilitadas para máster."
+            },
+            {
+              "id": "catalogs",
+              "screen": "economy",
+              "target": "tabs",
+              "title": "Catálogos y operaciones",
+              "body": "Selecciona la sección correspondiente para consultar paquetes, planes y herramientas disponibles."
+            },
+            {
+              "id": "confirm",
+              "screen": "economy",
+              "target": "content",
+              "title": "Revisa las condiciones",
+              "body": "Los cambios de precios y condiciones afectan operaciones futuras según las reglas de API. Esta guía no realiza ajustes ni pagos."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "users",
+      "version": 1,
+      "title": "Administrar usuarios",
+      "summary": "Cuentas, roles y alcance de los accesos.",
+      "platforms": {
+        "web": {
+          "roles": [
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "list",
+              "screen": "users",
+              "target": "header",
+              "title": "Usuarios",
+              "body": "El listado y las herramientas de usuarios están reservados a máster."
+            },
+            {
+              "id": "search",
+              "screen": "users",
+              "target": "search",
+              "title": "Localiza una cuenta",
+              "body": "Busca la cuenta correcta antes de revisar sus datos.",
+              "interactive": true
+            },
+            {
+              "id": "roles",
+              "screen": "users",
+              "target": "content",
+              "title": "Roles y estados",
+              "body": "Los cambios de rol o estado requieren una decisión expresa. El recorrido no modifica cuentas ni permisos."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings",
+      "version": 1,
+      "title": "Configuración y categorías",
+      "summary": "Organización del contenido y opciones del sistema.",
+      "platforms": {
+        "web": {
+          "roles": [
+            "admin",
+            "master"
+          ],
+          "steps": [
+            {
+              "id": "categories",
+              "screen": "categories",
+              "target": "header",
+              "title": "Categorías",
+              "body": "Organizan los contenidos que los usuarios encuentran al explorar."
+            },
+            {
+              "id": "content",
+              "screen": "categories",
+              "target": "content",
+              "title": "Gestiona con contexto",
+              "body": "Consulta las categorías y sus relaciones antes de aplicar cambios."
+            },
+            {
+              "id": "settings",
+              "screen": "settings",
+              "target": "content",
+              "title": "Configuraciones del sistema",
+              "body": "Revisa las opciones y sus efectos antes de guardar. La guía no altera la configuración."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

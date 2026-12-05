@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tinkuapp/extensions/user_extension.dart';
@@ -87,9 +88,9 @@ class _WalletPageState extends State<WalletPage> {
     final user = up.user;
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Monedero'),
+      appBar: const CustomAppBar(guideScreen: 'wallet', title: 'Monedero'),
       backgroundColor: AppColors.pureWhite,
-      body: SafeArea(
+      body: GuideTarget(id: 'wallet.content', child: SafeArea(
         child: user == null
             ? const AppLoader(message: 'Cargando monedero...')
             : (_walletFuture == null || _activityFuture == null)
@@ -124,11 +125,11 @@ class _WalletPageState extends State<WalletPage> {
                               builder: (context, snap) {
                                 final balance = snap.data?.balance;
 
-                                return _WalletBalanceCard(
+                                return GuideTarget(id: 'wallet.balance', child: _WalletBalanceCard(
                                   balance: balance,
                                   displayName: user.displayName,
                                   role: getRoleLabel(user.role),
-                                );
+                                ));
                               },
                             ),
                           ),
@@ -136,7 +137,7 @@ class _WalletPageState extends State<WalletPage> {
                         SliverToBoxAdapter(
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                            child: Row(
+                            child: GuideTarget(id: 'wallet.actions', child: Row(
                               children: [
                                 Expanded(
                                   child: _WalletActionButton(
@@ -195,7 +196,7 @@ class _WalletPageState extends State<WalletPage> {
                                   ),
                                 ),
                               ],
-                            ),
+                            )),
                           ),
                         ),
                         SliverToBoxAdapter(
@@ -203,7 +204,7 @@ class _WalletPageState extends State<WalletPage> {
                             padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
                             child: SizedBox(
                               width: double.infinity,
-                              child: OutlinedButton.icon(
+                              child: GuideTarget(id: 'wallet.cashout', child: OutlinedButton.icon(
                                 onPressed: () async {
                                   await Navigator.push(
                                     context,
@@ -215,7 +216,7 @@ class _WalletPageState extends State<WalletPage> {
                                 },
                                 icon: const Icon(Icons.currency_exchange),
                                 label: const Text('Retirar Tinkus'),
-                              ),
+                              )),
                             ),
                           ),
                         ),
@@ -303,7 +304,7 @@ class _WalletPageState extends State<WalletPage> {
                       ],
                     ),
                   ),
-      ),
+      )),
     );
   }
 

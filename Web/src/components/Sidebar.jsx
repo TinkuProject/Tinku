@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useUser } from '../context/UserContext';
 import { PANEL_ROUTES } from '@/config/panelNavigation';
+import { useGuides } from '@/components/guides/GuidesProvider';
 import {
   FaStore,
   FaSignOutAlt,
@@ -35,6 +36,7 @@ const ICONS = {
 };
 
 const Sidebar = () => {
+  const guides = useGuides();
   const { user: currentUser, logout } = useUser();
   const router = useRouter();
 
@@ -138,7 +140,8 @@ const Sidebar = () => {
       </div>
 
       {/* MENÚ */}
-      <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 pb-5 pt-2">
+      <nav data-guide="navigation" className="flex-1 space-y-1.5 overflow-y-auto px-3 pb-5 pt-2">
+        {guides && <button type="button" onClick={() => guides.openCenter()} className="w-full rounded-xl px-3.5 py-3 text-left text-sm font-semibold text-[#0077B6] hover:bg-sky-50">Recorridos de Tinku</button>}
         {allowedItems.length === 0 ? (
           <div className="mx-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-sm leading-relaxed text-slate-500">

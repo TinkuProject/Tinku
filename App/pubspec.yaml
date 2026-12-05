@@ -24,6 +24,7 @@ dependencies:
   hidden_drawer_menu: ^3.0.0
   flutter_zoom_drawer: ^2.1.1
   shared_preferences: ^2.2.2
+  showcaseview: 5.1.0
   provider: ^6.1.1
   image_picker: ^1.0.4
   cached_network_image: ^3.3.1

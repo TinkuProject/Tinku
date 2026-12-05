@@ -735,7 +735,7 @@ export default function EventManager() {
                             type="button"
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-white font-semibold"
                             style={{ background: UI.primary }}
-                            onClick={handleOpenCreate}
+                            data-guide="create" onClick={handleOpenCreate}
                         >
                             <FaPlus />
                             Nuevo evento
@@ -748,7 +748,7 @@ export default function EventManager() {
                         <div className="relative">
                             <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
 
-                            <input
+                            <input data-guide="search"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 className="w-full pl-10 pr-3 py-2 text-sm rounded-lg border bg-white outline-none

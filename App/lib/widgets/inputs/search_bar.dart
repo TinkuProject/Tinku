@@ -5,12 +5,14 @@ class SearchBarWidget extends StatefulWidget {
   final String hintText;
   final ValueChanged<String> onChanged;
   final String initialValue;
+  final ValueChanged<String>? onSubmitted;
 
   const SearchBarWidget({
     super.key,
     required this.hintText,
     required this.onChanged,
     this.initialValue = '',
+    this.onSubmitted,
   });
 
   @override
@@ -49,6 +51,8 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
 
     return TextField(
       controller: _controller,
+      textInputAction: TextInputAction.search,
+      onSubmitted: widget.onSubmitted,
       decoration: InputDecoration(
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
         hintText: widget.hintText,

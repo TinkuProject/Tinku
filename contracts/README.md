@@ -9,6 +9,7 @@ Los contratos definen datos y restricciones que consumen API, App y Web. Cada pr
 | `finance/openapi.json` | Esquemas/tipos TypeScript, modelos Dart y utilidades JavaScript. | Enums financieros, condiciones de compra y presentación de estados. |
 | `business/openapi.json` | Esquemas Zod para API, entrada de negocio y validadores Dart, validación ligera y metadatos JavaScript. | Creación/edición de negocios, categorías, coordenadas, restricciones y etiquetas de los campos existentes. |
 | `media/policy.json` | Constantes TypeScript, Dart y JavaScript. | Preparación de adjuntos, límites de carga, compresión y selectores de archivos. |
+| `guides/catalog.json` | Catálogos Dart y JavaScript. | Recorridos por módulos, textos, variantes por plataforma/rol e identificadores de pasos. |
 
 ## Generación
 
@@ -52,6 +53,10 @@ Para cambiar una longitud, obligatoriedad, etiqueta o límite de adjuntos existe
 Un campo nuevo todavía requiere conectar su valor, ubicar su control en las interfaces correspondientes y actualizar persistencia/migración cuando aplique. Los contratos actuales no generan layouts, todos los modelos de respuesta ni todos los clientes REST. Las diferencias de usuario y administrador se conservan y API valida los permisos. Las aplicaciones instaladas requieren compatibilidad con el contrato anterior y una actualización cuando corresponda.
 
 La documentación funcional se actualiza junto con cada cambio; Git y CI conservan el historial y los resultados de las ejecuciones. Ver la [arquitectura del monorepo](../Api/docs/01-architecture.md#formularios-y-mantenimiento-en-el-monorepo) y las [operaciones financieras](../Api/docs/10-finance-foundation.md).
+
+## Recorridos interactivos
+
+`guides/catalog.json` centraliza los textos, versiones, roles de presentación y secuencias de los recorridos. Las pantallas y los objetivos son identificadores semánticos; sus rutas, claves Flutter y selectores HTML se conectan en cada cliente. El generador valida los identificadores y emite `App/lib/models/guides_catalog.dart` y `Web/src/generated/guides-catalog.js`. El catálogo presenta contenido; la API conserva la autorización. Ver [arquitectura y mantenimiento de las guías](../docs/guided-tours.md).
 
 ## Pruebas de regresión
 

@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -162,12 +163,12 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(
+      appBar: const CustomAppBar(guideScreen: 'orders',
         title: 'Mis compras',
         subtitle: 'Pedidos y retiros del marketplace',
       ),
       backgroundColor: AppColors.background,
-      body: Stack(
+      body: GuideTarget(id: 'orders.content', child: Stack(
         children: [
           if (error != null)
             const Center(
@@ -216,7 +217,7 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
             ),
           if (loading) const AppLoader(message: 'Cargando compras...'),
         ],
-      ),
+      )),
     );
   }
 }

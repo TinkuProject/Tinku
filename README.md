@@ -37,6 +37,7 @@ El [catálogo funcional completo en PDF](docs/Tinku-functional-catalog.pdf) desc
 | Notificaciones | Listado, contador, lectura/borrado, navegación al contenido, tokens de dispositivo y cola/reintentos push mediante FCM. | App y API; requiere proveedor/permisos para push. |
 | Administración y permisos | Usuarios, roles, permisos, etiquetas/asignaciones, categorías, planes, paquetes, puntos de recarga, configuración y revisión de contenido. | API por política RBAC; el panel Web reserva Usuarios y Gestión Tinku a máster. |
 | Ayuda y documentos | FAQ con búsqueda/temas, contacto, Acerca de, versión mostrada y documento legal enlazado desde el registro. | App; la aceptación visual no constituye un registro legal versionado. |
+| Recorridos interactivos | Introducción opcional y guías por módulos, con burbujas, progreso local, pausa/reanudación y repetición. | App y Web; acceso permanente y contenido según rol/plataforma. |
 | Plataforma y operación | Adjuntos por contexto, contratos compartidos, migraciones, mantenimiento, healthchecks y distribución del APK. | API, tooling y workflows del monorepo. |
 
 La **App** concentra la experiencia de exploración, compra y operación de socios y almacenes. La **Web** ofrece la landing, la descarga del APK y el panel de gestión. La **API** centraliza datos, validaciones, permisos, cobros y transiciones de los flujos; cada cliente conserva su interfaz. Los detalles por plataforma se encuentran en [App](App/README.md), [Web](Web/README.md) y [API](Api/README.md).
@@ -47,7 +48,7 @@ La ubicación es opcional: Inicio realiza una sola consulta automática y recuer
 
 La barra inferior muestra **Inicio**, **Explorar** y **Marketplace** para invitados; agrega **Actividad** y **Cuenta** cuando hay una sesión iniciada.
 
-La emisión de facturas fiscales y la integración fiscal con el banco están pendientes. También quedan fuera del alcance actual el desembolso bancario automático de cashout, la conciliación bancaria automática, el tour guiado por burbujas y el seguimiento de vehículos en vivo. El [catálogo PDF](docs/Tinku-functional-catalog.pdf) precisa estos límites; el alcance de pagos y suscripciones se desarrolla en la [guía financiera](Api/docs/10-finance-foundation.md).
+La emisión de facturas fiscales y la integración fiscal con el banco están pendientes. También quedan fuera del alcance actual el desembolso bancario automático de cashout, la conciliación bancaria automática y el seguimiento de vehículos en vivo. Los [recorridos interactivos](docs/guided-tours.md) tienen catálogo compartido y progreso por dispositivo. El catálogo PDF es una edición anterior a la incorporación de estas guías; el alcance de pagos y suscripciones se desarrolla en la [guía financiera](Api/docs/10-finance-foundation.md).
 
 ## Componentes
 

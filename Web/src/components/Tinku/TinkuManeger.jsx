@@ -40,7 +40,7 @@ export default function TinkuManager() {
       </h1>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div data-guide="tabs" className="flex flex-wrap gap-2 mb-6">
         {tabBtn('subsPlans', 'Suscripciones')}
 
         {tabBtn('coins', 'Paquetes de Monedas')}

@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tinkuapp/services/reservation_service.dart';
@@ -96,8 +97,8 @@ class _MyCalendarPageState extends State<MyCalendarPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const CustomAppBar(title: 'Calendario'),
-      body: c.loading
+      appBar: const CustomAppBar(guideScreen: 'calendar', title: 'Calendario'),
+      body: GuideTarget(id: 'calendar.content', child: c.loading
           ? const AppLoader(message: 'Cargando calendario...')
           : RefreshIndicator(
               onRefresh: _onRefresh,
@@ -157,7 +158,7 @@ class _MyCalendarPageState extends State<MyCalendarPage> {
                   ),
                 ],
               ),
-            ),
+            )),
     );
   }
 }

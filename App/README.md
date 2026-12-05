@@ -25,6 +25,12 @@ La app cubre estos modulos principales:
 - Monedero: compra, suscripciones, historial y solicitudes de retiro de Tinkus.
 - Administración: aprobaciones y revisión manual de solicitudes de retiro.
 
+## Recorridos interactivos
+
+**Recorridos de Tinku** está disponible en el menú y en Ayuda, también para invitados. **Ver guía** dentro de los módulos abre el centro con los recorridos relevantes primero. Inicio ofrece una introducción una sola vez; se puede ignorar y abrir después. Las 12 guías se filtran por rol y permiten salir, continuar y repetir, conservando progreso local por cuenta/rol y versión.
+
+El catálogo se genera desde `../contracts/guides/catalog.json`. ShowCaseView resalta los controles; las guías permiten búsquedas de consulta y explican las operaciones que guardan o cobran sin ejecutarlas. No requieren cambios de API ni migraciones. Ver [arquitectura y mantenimiento](../docs/guided-tours.md).
+
 ## Monedero y validación de retiros
 
 La tarjeta de saldo de `lib/views/wallet/balance.dart` tiene una altura mínima y crece con el texto y las etiquetas de nombre/rol. Respeta el tamaño de texto del sistema; el importe se ajusta al ancho disponible cuando es necesario.

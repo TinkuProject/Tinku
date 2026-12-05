@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -298,7 +299,7 @@ class _MarketplaceSalesOrdersPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(
+      appBar: CustomAppBar(guideScreen: 'sales-orders',
         title: widget.warehouseOrders
             ? 'Retiros del almacén'
             : 'Pedidos recibidos',
@@ -314,7 +315,7 @@ class _MarketplaceSalesOrdersPageState
         ],
       ),
       backgroundColor: AppColors.background,
-      body: Stack(
+      body: GuideTarget(id: 'sales-orders.content', child: Stack(
         children: [
           if (error != null && orders.isEmpty)
             Center(
@@ -369,7 +370,7 @@ class _MarketplaceSalesOrdersPageState
                   : 'Cargando pedidos...',
             ),
         ],
-      ),
+      )),
     );
   }
 }

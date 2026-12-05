@@ -119,7 +119,7 @@ export default function User() {
         <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="relative">
             <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input
+            <input data-guide="search"
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}

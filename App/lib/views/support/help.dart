@@ -190,6 +190,15 @@ class _HelpPageState extends State<HelpPage> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.explore_outlined),
+              title: const Text('Recorridos de Tinku'),
+              subtitle: const Text('Aprende por módulos y continúa cuando quieras'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).pushNamed('/guides'),
+            ),
+          ),
           // HERO
           Container(
             height: 180,

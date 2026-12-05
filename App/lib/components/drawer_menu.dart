@@ -200,6 +200,11 @@ class _DrawerMenuState extends State<DrawerMenu> {
             ],
 
             // SOPORTE
+            DrawerItem(
+              icon: Icons.explore_outlined,
+              title: 'Recorridos de Tinku',
+              onTap: () => _navigate(context, '/guides'),
+            ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.0),
               child: Text('Soporte', style: TextStyle(color: Colors.white70)),

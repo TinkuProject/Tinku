@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -262,7 +263,7 @@ class _MyMarketplacePageState extends State<MyMarketplacePage> {
     final visibleMine = c.visibleMine;
 
     return Scaffold(
-      appBar: CustomAppBar(
+      appBar: CustomAppBar(guideScreen: 'sales',
         title: 'Ventas',
         subtitle: 'Publicaciones del marketplace',
         actions: [
@@ -274,15 +275,15 @@ class _MyMarketplacePageState extends State<MyMarketplacePage> {
               '/marketplaceSalesOrders',
             ),
           ),
-          IconButton(
+          GuideTarget(id: 'sales.create', child: IconButton(
             tooltip: 'Publicar producto',
             icon: const Icon(Icons.add),
             onPressed: _openPublishSheet,
-          ),
+          )),
         ],
       ),
       backgroundColor: AppColors.background,
-      body: Stack(
+      body: GuideTarget(id: 'sales.content', child: Stack(
         children: [
           c.error != null
               ? Center(
@@ -350,7 +351,7 @@ class _MyMarketplacePageState extends State<MyMarketplacePage> {
           if (c.loading || c.saving)
             const AppLoader(message: 'Actualizando ventas...'),
         ],
-      ),
+      )),
     );
   }
 }

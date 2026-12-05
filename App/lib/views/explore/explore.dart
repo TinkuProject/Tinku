@@ -1,3 +1,5 @@
+import '../../widgets/guides/guide_widgets.dart';
+import '../../controllers/guides/guide_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -98,11 +100,11 @@ class _ExploreViewState extends State<_ExploreView> {
             businesses.length + touristPlaces.length + events.length;
 
         return Scaffold(
-          appBar: const CustomAppBar(title: 'Explorar'),
-          body: Column(
+          appBar: const CustomAppBar(guideScreen: 'explore', title: 'Explorar'),
+          body: GuideTarget(id: 'explore.content', child: Column(
             children: [
               /// HEADER
-              _ExploreFilters(controller: controller),
+              GuideTarget(id: 'explore.filters', child: _ExploreFilters(controller: controller)),
 
               /// 📜 CONTENIDO SCROLLEABLE
               Expanded(
@@ -113,15 +115,15 @@ class _ExploreViewState extends State<_ExploreView> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       /// 🔎 SEARCH
-                      _SearchSection(controller: controller),
+                      GuideTarget(id: 'explore.search', child: _SearchSection(controller: controller)),
 
                       /// MAPA
-                      ExploreMap(markers: controller.markers),
+                      GuideTarget(id: 'explore.map', child: ExploreMap(markers: controller.markers)),
 
                       const SizedBox(height: 20),
 
                       /// HEADER RESULTADOS
-                      _ResultsHeader(total: totalResults),
+                      GuideTarget(id: 'explore.results', child: _ResultsHeader(total: totalResults)),
 
                       const SizedBox(height: 10),
 
@@ -182,7 +184,7 @@ class _ExploreViewState extends State<_ExploreView> {
                 ),
               ),
             ],
-          ),
+          )),
         );
       },
     );
@@ -264,6 +266,7 @@ class _SearchSection extends StatelessWidget {
         hintText: "Buscar lugares...",
         initialValue: controller.query,
         onChanged: (v) => controller.searchCtrl.text = v,
+        onSubmitted: (_) => context.read<GuideController?>()?.action('explore.search'),
       ),
     );
   }

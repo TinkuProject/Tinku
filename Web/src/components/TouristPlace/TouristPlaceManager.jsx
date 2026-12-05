@@ -592,7 +592,7 @@ export default function TouristPlaceManager() {
 
             {view === 'places' ? (
               <button
-                onClick={() => setIsOpen(true)}
+                data-guide="create" onClick={() => setIsOpen(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-white transition"
                 style={{ background: UI.primary }}
               >
@@ -617,7 +617,7 @@ export default function TouristPlaceManager() {
             <div className="flex-1 min-w-[220px]">
               <div className="relative">
                 <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
+                <input data-guide="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border bg-white outline-none

@@ -4,6 +4,12 @@ El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) detalla lo
 
 Landing pública y panel administrativo de Tinku, construidos con Next.js Pages Router, React y Tailwind CSS. Web consume la API del monorepo; los permisos, cobros y escrituras de base se validan en el servidor.
 
+## Recorridos interactivos
+
+La entrada **Recorridos de Tinku** permanece disponible en la landing y el panel. El menú y **Ver guía** de cada sección abren el centro. Hay una introducción opcional y 10 guías con variantes por rol; se pueden pausar, continuar tras recargar y repetir. El progreso usa localStorage separado por cuenta/rol y versión.
+
+`GuidesProvider` y `useGuidedTour` integran Driver.js con Pages Router. Los textos provienen de `../contracts/guides/catalog.json`, y los controles se identifican con `data-guide`. Las búsquedas permiten interacción; las guías no envían operaciones comerciales ni administrativas. Ver [arquitectura y mantenimiento](../docs/guided-tours.md).
+
 ## Desarrollo
 
 Requisitos: Node.js 22 y npm. Desde `Web/`:

@@ -1,3 +1,5 @@
+import '../../widgets/guides/guide_widgets.dart';
+import '../../controllers/guides/guide_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -221,20 +223,23 @@ class _MarketplacePageState extends State<MarketplacePage> {
     final currentUserId = context.watch<UserProvider>().user?.id;
 
     return Scaffold(
-      appBar: const CustomAppBar(
+      appBar: const CustomAppBar(guideScreen: 'marketplace',
         title: 'Marketplace',
         subtitle: 'Productos publicados en Tinku',
       ),
       backgroundColor: AppColors.background,
-      body: Stack(
+      body: GuideTarget(id: 'marketplace.content', child: Stack(
         children: [
           Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: TextField(
+                child: GuideTarget(id: 'marketplace.search', child: TextField(
                   onChanged: c.setSearch,
-                  onSubmitted: (_) => _search(),
+                  onSubmitted: (_) {
+                    _search();
+                    context.read<GuideController?>()?.action('marketplace.search');
+                  },
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: 'Buscar productos o negocios',
@@ -254,19 +259,19 @@ class _MarketplacePageState extends State<MarketplacePage> {
                       borderSide: const BorderSide(color: AppColors.border),
                     ),
                   ),
-                ),
+                )),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
+                  child: GuideTarget(id: 'marketplace.filters', child: OutlinedButton.icon(
                     onPressed: _openFilters,
                     icon: Icon(
                         c.hasPublicFilters ? Icons.filter_alt : Icons.tune),
                     label: Text(
                         c.hasPublicFilters ? 'Filtros activos' : 'Filtros'),
-                  ),
+                  )),
                 ),
               ),
               Expanded(
@@ -326,7 +331,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
           ),
           if (c.loading) const AppLoader(message: 'Cargando marketplace...'),
         ],
-      ),
+      )),
     );
   }
 }

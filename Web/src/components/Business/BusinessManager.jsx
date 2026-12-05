@@ -437,7 +437,7 @@ export default function BusinessPage() {
             <div className="relative">
               <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
 
-              <input
+              <input data-guide="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="w-full pl-10 pr-3 py-2 text-sm rounded-lg border bg-white outline-none
@@ -474,7 +474,7 @@ export default function BusinessPage() {
             </button>
 
             <button
-              onClick={() => setIsCreateOpen(true)}
+              data-guide="create" onClick={() => setIsCreateOpen(true)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-white disabled:opacity-60 transition"
               style={{ background: UI.primary }}
               disabled={userLoading || !userId || !token}

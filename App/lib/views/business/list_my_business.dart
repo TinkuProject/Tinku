@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -146,8 +147,8 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
     final isFilteredEmpty = list.isEmpty && hasData;
 
     return Scaffold(
-      appBar: CustomAppBar(title: title),
-      body: Stack(
+      appBar: CustomAppBar(guideScreen: 'business', title: title),
+      body: GuideTarget(id: 'business.content', child: Stack(
         children: [
           // 👇 contenido SIEMPRE presente
           Column(
@@ -193,7 +194,7 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
                                   });
                                 },
                               )
-                            : InitialEmptyState(
+                            : GuideTarget(id: 'business.create', child: InitialEmptyState(
                                 icon: emptyIcon,
                                 title: emptyText,
                                 description: emptyDesc,
@@ -211,7 +212,7 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
                                   if (!context.mounted) return;
                                   c.load();
                                 },
-                              )
+                              ))
                         : RefreshIndicator(
                             onRefresh: c.load,
                             child: ListView.builder(
@@ -303,10 +304,10 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
                   : "Cargando tus negocios...",
             ),
         ],
-      ),
+      )),
       floatingActionButton: list.isEmpty
           ? null
-          : AppFAB(
+          : GuideTarget(id: 'business.create', child: AppFAB(
               icon: FontAwesomeIcons.plus,
               label: isService ? 'Agregar servicio' : 'Agregar negocio',
               onPressed: () async {
@@ -319,7 +320,7 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
                 if (!context.mounted) return;
                 c.load();
               },
-            ),
+            )),
     );
   }
 }

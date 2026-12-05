@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -77,8 +78,8 @@ class _AllEventsPageState extends State<AllEventsPage> {
     final events = c.events;
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Eventos Disponibles'),
-      body: loading
+      appBar: const CustomAppBar(guideScreen: 'events', title: 'Eventos Disponibles'),
+      body: GuideTarget(id: 'events.content', child: loading
           ? const AppLoader(message: 'Cargando eventos...')
           : error != null && events.isEmpty
               ? Center(
@@ -211,7 +212,7 @@ class _AllEventsPageState extends State<AllEventsPage> {
                           );
                         },
                       ),
-                    ),
+                    )),
     );
   }
 }

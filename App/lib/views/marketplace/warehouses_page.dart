@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -497,11 +498,11 @@ class _WarehousesPageState extends State<WarehousesPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(
+      appBar: CustomAppBar(guideScreen: 'warehouses',
         title: 'Almacenes',
         subtitle: _isAdmin ? 'Panel administrativo' : 'Logística de productos',
         actions: [
-          IconButton(
+          GuideTarget(id: 'warehouses.pickup', child: IconButton(
             tooltip: 'Pedidos para retirar',
             icon: const Icon(Icons.local_shipping_outlined),
             onPressed: () => Navigator.of(context).push(
@@ -510,7 +511,7 @@ class _WarehousesPageState extends State<WarehousesPage>
                     const MarketplaceSalesOrdersPage(warehouseOrders: true),
               ),
             ),
-          ),
+          )),
           IconButton(
             tooltip: 'Crear almacén',
             icon: const Icon(Icons.add),
@@ -519,7 +520,7 @@ class _WarehousesPageState extends State<WarehousesPage>
         ],
       ),
       backgroundColor: AppColors.background,
-      body: AnimatedBuilder(
+      body: GuideTarget(id: 'warehouses.content', child: AnimatedBuilder(
         animation: c,
         builder: (context, _) {
           final list = c.warehouses;
@@ -548,11 +549,11 @@ class _WarehousesPageState extends State<WarehousesPage>
                     ),
                   ),
                   Expanded(
-                    child: AppTabs(
+                    child: GuideTarget(id: 'warehouses.requests', child: AppTabs(
                       controller: _tabController,
                       tabs: const ['Almacenes', 'Solicitudes'],
                       children: [_warehousesTab(list), _requestsTab()],
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -561,7 +562,7 @@ class _WarehousesPageState extends State<WarehousesPage>
             ],
           );
         },
-      ),
+      )),
     );
   }
 

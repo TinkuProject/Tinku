@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -264,8 +265,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final sections = order.where(groups.containsKey).toList();
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Notificaciones'),
-      body: _loading
+      appBar: const CustomAppBar(guideScreen: 'notifications', title: 'Notificaciones'),
+      body: GuideTarget(id: 'notifications.content', child: _loading
           ? const AppLoader(message: 'Cargando notificaciones...')
           : RefreshIndicator(
               onRefresh: _refresh,
@@ -376,7 +377,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           ),
                       ],
                     ),
-            ),
+            )),
     );
   }
 }

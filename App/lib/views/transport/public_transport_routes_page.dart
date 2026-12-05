@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -249,7 +250,7 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
 
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: CustomAppBar(
+          appBar: CustomAppBar(guideScreen: 'transport',
             title: 'Rutas y líneas',
             actions: [
               if (_controller.selectedLineIds.isNotEmpty)
@@ -263,12 +264,12 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
                 ),
             ],
           ),
-          body: Row(
+          body: GuideTarget(id: 'transport.content', child: Row(
             children: [
               Expanded(
                 child: Stack(
                   children: [
-                    GoogleMap(
+                    GuideTarget(id: 'transport.map', child: GoogleMap(
                       initialCameraPosition: const CameraPosition(
                         target: _initialCenter,
                         zoom: 13,
@@ -286,7 +287,7 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
                       onMapCreated: (controller) {
                         _mapController = controller;
                       },
-                    ),
+                    )),
                     Positioned(
                       right: 16,
                       top: 16,
@@ -308,7 +309,7 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
                       ),
                     ),
                     if (!isWide)
-                      Align(
+                      GuideTarget(id: 'transport.lines', child: Align(
                         alignment: Alignment.bottomCenter,
                         child: _controller.selectedLineIds.isEmpty
                             ? _InitialBottomPanel(
@@ -321,7 +322,7 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
                                 onOpenSelector: _openLineSelector,
                                 onDetails: _openDetails,
                               ),
-                      ),
+                      )),
                   ],
                 ),
               ),
@@ -335,11 +336,11 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
                   ),
                   child: SizedBox(
                     width: 390,
-                    child: panel,
+                    child: GuideTarget(id: 'transport.lines', child: panel),
                   ),
                 ),
             ],
-          ),
+          )),
           floatingActionButton: null,
         );
       },

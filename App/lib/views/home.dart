@@ -1,3 +1,4 @@
+import '../widgets/guides/guide_widgets.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -441,11 +442,12 @@ class _HomePageState extends State<HomePage>
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const CustomAppBar(title: 'Inicio'),
-      body: SafeArea(
+      appBar: const CustomAppBar(guideScreen: 'home', title: 'Inicio'),
+      body: GuideTarget(id: 'home.content', child: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
+            const SliverToBoxAdapter(child: GuideWelcomeCard()),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -630,7 +632,7 @@ class _HomePageState extends State<HomePage>
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
         ),
-      ),
+      )),
     );
   }
 

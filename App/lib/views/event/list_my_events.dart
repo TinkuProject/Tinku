@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -93,8 +94,8 @@ class _EventsListPageState extends State<EventsListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Eventos'),
-      body: Stack(
+      appBar: const CustomAppBar(guideScreen: 'organizer', title: 'Eventos'),
+      body: GuideTarget(id: 'organizer.content', child: Stack(
         children: [
           // 👇 CONTENIDO SIEMPRE VISIBLE
           Builder(
@@ -124,7 +125,7 @@ class _EventsListPageState extends State<EventsListPage> {
               }
 
               if (c.all.isEmpty) {
-                return InitialEmptyState(
+                return GuideTarget(id: 'organizer.create', child: InitialEmptyState(
                   icon: FontAwesomeIcons.calendarCheck,
                   title: "Aún no tienes eventos creados",
                   description:
@@ -135,7 +136,7 @@ class _EventsListPageState extends State<EventsListPage> {
                     await Navigator.pushNamed(context, '/addEvent');
                     if (result == true) c.refresh();
                   },
-                );
+                ));
               }
 
               final events = c.filtered;
@@ -255,10 +256,10 @@ class _EventsListPageState extends State<EventsListPage> {
               message: "Cargando tus eventos...",
             ),
         ],
-      ),
+      )),
       floatingActionButton: c.all.isEmpty
           ? null
-          : AppFAB(
+          : GuideTarget(id: 'organizer.create', child: AppFAB(
         icon: FontAwesomeIcons.plus,
         label: 'Agregar evento',
         onPressed: () async {
@@ -266,7 +267,7 @@ class _EventsListPageState extends State<EventsListPage> {
           await Navigator.pushNamed(context, '/addEvent');
           if (result == true) c.refresh();
         },
-      ),
+      )),
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -40,8 +41,8 @@ class _RoleHomeDashboardView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const CustomAppBar(title: 'Inicio'),
-      body: summary == null && controller.loading
+      appBar: const CustomAppBar(guideScreen: 'home', title: 'Inicio'),
+      body: GuideTarget(id: 'home.content', child: summary == null && controller.loading
           ? const AppLoader(message: 'Preparando tu resumen...')
           : summary == null
               ? _InitialError(onRetry: () => controller.load())
@@ -51,6 +52,7 @@ class _RoleHomeDashboardView extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                     children: [
+                      const GuideWelcomeCard(),
                       _WelcomeHeader(
                         username: user.username,
                         isAdmin: summary.mode == 'admin',
@@ -72,7 +74,7 @@ class _RoleHomeDashboardView extends StatelessWidget {
                       ],
                     ],
                   ),
-                ),
+                )),
     );
   }
 }

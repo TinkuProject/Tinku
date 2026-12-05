@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/enums.dart';
@@ -37,10 +38,10 @@ class _UserOverviewPageState extends State<UserOverviewPage> {
     final displayName = fullName.isEmpty ? (user.username) : fullName;
 
     return Scaffold(
-      appBar: CustomAppBar(
+      appBar: CustomAppBar(guideScreen: 'account',
         title: isRegularUser ? 'Mi Perfil' : 'Gestionar Servicios',
       ),
-      body: ListView(
+      body: GuideTarget(id: 'account.content', child: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
@@ -279,7 +280,7 @@ class _UserOverviewPageState extends State<UserOverviewPage> {
             ],
           ],
         ],
-      ),
+      )),
     );
   }
 

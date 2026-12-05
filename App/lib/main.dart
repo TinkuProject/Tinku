@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'controllers/guides/guide_controller.dart';
+import 'widgets/guides/guide_widgets.dart';
+import 'views/support/guides_page.dart';
 
 import 'package:flutter/material.dart';
 import 'core/app_initializer.dart';
@@ -61,6 +64,7 @@ void main() {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => GuideController()),
         Provider<AuthService>.value(value: deps.authService),
         Provider<NotificationService>(
           create: (context) => NotificationService(context.read<AuthService>()),
@@ -101,9 +105,13 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      builder: (context, child) =>
-          NetworkConnectionGate(child: child ?? const SizedBox.shrink()),
-      navigatorObservers: [routeObserver],
+      builder: (context, child) => GuideHost(
+        child: NetworkConnectionGate(child: child ?? const SizedBox.shrink()),
+      ),
+      navigatorObservers: [
+        routeObserver,
+        if (context.read<GuideController?>() case final guides?) guides.observer,
+      ],
       navigatorKey: navigatorKey,
       scaffoldMessengerKey: rootMessengerKey,
       title: 'Tinku',
@@ -202,6 +210,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialRoute: '/',
       routes: {
+        '/guides': (_) => const GuidesPage(),
         '/': (context) => const MenuZoom(mainScreen: SplashScreen()),
         '/login': (context) => const MenuZoom(mainScreen: LoginPage()),
         '/register': (context) => const MenuZoom(mainScreen: RegisterPage()),

@@ -54,7 +54,7 @@ export default function TransportationLines() {
         Gestión de Transporte
       </h1>
 
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div data-guide="tabs" className="flex flex-wrap gap-2 mb-6">
         {renderTabButton('vehicle-types', 'Tipos de vehículos')}
         {renderTabButton('lines', 'Líneas de transporte')}
         {renderTabButton('route-mapping', 'Trazador de rutas')}
