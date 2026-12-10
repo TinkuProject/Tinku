@@ -142,6 +142,10 @@ class GuideTooltip extends StatelessWidget {
         label: 'Recorrido de Tinku',
         child: Material(
           color: AppColors.pureWhite,
+          textStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+            color: AppColors.textPrimary,
+            height: 1.5,
+          ),
           borderRadius: BorderRadius.circular(18),
           elevation: 8,
           child: SizedBox(
@@ -173,15 +177,26 @@ class GuideTooltip extends StatelessWidget {
                               Text(
                                 step?.title ?? '',
                                 style: const TextStyle(
+                                  color: AppColors.textPrimary,
                                   fontSize: 19,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(step?.body ?? ''),
+                              Text(
+                                step?.body ?? '',
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
                               if (controller.fallbackMessage != null) ...[
                                 const SizedBox(height: 8),
-                                Text(controller.fallbackMessage!),
+                                Text(
+                                  controller.fallbackMessage!,
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
                               ],
                             ],
                           ),
@@ -277,44 +292,51 @@ class _GuideWelcomeCardState extends State<GuideWelcomeCard> {
       padding: const EdgeInsets.all(16),
       child: Card(
         color: AppColors.surfaceSoft,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Conoce Tinku a tu ritmo',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Un recorrido breve para comenzar. Después puedes elegir guías por módulo desde el menú.',
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  FilledButton(
-                    onPressed: () {
-                      if (!_visible) return;
-                      setState(() => _visible = false);
-                      final controller = context.read<GuideController>();
-                      unawaited(
-                        controller.start(
-                          controller.available.firstWhere(
-                            (g) => g.id == 'first-steps',
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(color: AppColors.textPrimary, height: 1.5),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Conoce Tinku a tu ritmo',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Un recorrido breve para comenzar. Después puedes elegir guías por módulo desde el menú.',
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    FilledButton(
+                      onPressed: () {
+                        if (!_visible) return;
+                        setState(() => _visible = false);
+                        final controller = context.read<GuideController>();
+                        unawaited(
+                          controller.start(
+                            controller.available.firstWhere(
+                              (g) => g.id == 'first-steps',
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    child: const Text('Comenzar'),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => _visible = false),
-                    child: const Text('Ahora no'),
-                  ),
-                ],
-              ),
-            ],
+                        );
+                      },
+                      child: const Text('Comenzar'),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() => _visible = false),
+                      child: const Text('Ahora no'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

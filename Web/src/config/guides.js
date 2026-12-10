@@ -8,12 +8,12 @@ const routes = {
   categories: '/categorias', account: '/perfil',
 };
 export function guideRoute(screen, role) {
-  const route = screen === 'home' ? (role === 'guest' ? '/' : getDefaultRoute(role)) : routes[screen];
-  if (!route || (route !== '/' && !getAllowedRoles(route).includes(role))) return null;
+  const route = screen === 'home' ? getDefaultRoute(role) : routes[screen];
+  if (!route || !getAllowedRoles(route).includes(role)) return null;
   return route;
 }
 export function guideScreen(pathname) {
-  return Object.keys(routes).find(key => routes[key] === pathname) || (['/', '/dashboard', '/inicio'].includes(pathname) ? 'home' : null);
+  return Object.keys(routes).find(key => routes[key] === pathname) || (['/dashboard', '/inicio'].includes(pathname) ? 'home' : null);
 }
 export function availableGuides(role) {
   return GUIDE_CATALOG.guides.filter(guide => guide.platforms.web?.roles.includes(role));

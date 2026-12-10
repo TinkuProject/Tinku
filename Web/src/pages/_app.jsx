@@ -49,10 +49,11 @@ function ProtectedRoute({ children }) {
 export default function App({ Component, pageProps }) {
   return (
     <UserProvider>
-      <GuidesProvider>
       {Component.auth ? (
         <ProtectedRoute>
-          <Component {...pageProps} />
+          <GuidesProvider>
+            <Component {...pageProps} />
+          </GuidesProvider>
         </ProtectedRoute>
       ) : (
         <Component {...pageProps} />
@@ -72,7 +73,6 @@ export default function App({ Component, pageProps }) {
           },
         }}
       />
-      </GuidesProvider>
     </UserProvider>
   );
 }

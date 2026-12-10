@@ -79,7 +79,6 @@ final guidesCatalogData = jsonDecode(r'''{
         },
         "web": {
           "roles": [
-            "guest",
             "user",
             "partner",
             "admin",
@@ -91,7 +90,7 @@ final guidesCatalogData = jsonDecode(r'''{
               "screen": "home",
               "target": "header",
               "title": "Bienvenido a Tinku",
-              "body": "La Web presenta el proyecto y permite descargar Android. El panel de gestión requiere una cuenta con los permisos correspondientes."
+              "body": "El panel reúne las herramientas de tu cuenta. Las secciones y los datos disponibles dependen de los permisos de tu rol."
             },
             {
               "id": "navigation",

@@ -4,13 +4,13 @@ Tinku incluye un centro de recorridos disponible en cualquier momento. La App of
 
 ## Acceso y alcance
 
-En App se accede desde **Menú → Recorridos de Tinku**, **Ayuda** y **Ver guía** en los módulos conectados. En Web hay una entrada permanente, un acceso en el menú del panel y **Ver guía** dentro de cada sección. El centro prioriza las guías de la sección desde la que se abrió.
+En App se accede desde **Menú → Recorridos de Tinku**, **Ayuda** y **Ver guía** en los módulos conectados. En Web los recorridos se habilitan únicamente en las páginas del panel después de iniciar sesión: hay una entrada permanente, un acceso en el menú y **Ver guía** dentro de cada sección. La landing y las demás páginas públicas no muestran los recorridos, incluso con una sesión abierta. El centro prioriza las guías de la sección desde la que se abrió.
 
-Inicio ofrece una introducción una vez por cuenta/rol y plataforma. Los invitados tienen un ámbito propio por instalación/navegador. **Ahora no** o abandonar Inicio no completa el recorrido ni repite la invitación. La introducción sigue disponible en el centro.
+Inicio ofrece una introducción una vez por cuenta/rol y plataforma. En App, los invitados tienen un ámbito propio por instalación; en Web se requiere una sesión. Visitar la landing no consume la invitación del panel. **Ahora no** o abandonar Inicio no completa el recorrido ni repite la invitación. La introducción sigue disponible en el centro.
 
 | App | Web |
 |---|---|
-| Primeros pasos, Explorar, transporte y participación en eventos. | Primeros pasos en la landing/panel según la sesión. |
+| Primeros pasos, Explorar, transporte y participación en eventos. | Primeros pasos en el panel según el rol de la sesión. |
 | Organización de eventos, negocios, compras/retiros, publicaciones/ventas y almacenes. | Negocios, eventos, transporte y turismo según los accesos existentes. |
 | Monedero, cuenta/notificaciones y administración. | Cuenta, revisiones/actualizaciones, categorías/configuración; usuarios y economía para máster. |
 
@@ -18,7 +18,7 @@ Las búsquedas resaltadas admiten interacción; confirmar con el teclado puede a
 
 Los negocios y almacenes conservan las restricciones de titularidad y los permisos de API. Si falta un control por datos, estado o permisos, el motor espera y luego presenta una explicación sobre la cabecera. Si la pantalla no puede abrirse, pausa el recorrido. Cambiar de cuenta o navegar fuera del recorrido también lo pausa.
 
-Las burbujas admiten texto ampliado y mantienen sus botones fuera del área de texto desplazable. En App anuncian el recorrido al lector de pantalla y los pasos informativos excluyen del árbol accesible las acciones de fondo. Web mantiene foco visible, cierre por teclado y respeta la preferencia de movimiento reducido.
+Las burbujas admiten texto ampliado y mantienen sus botones fuera del área de texto desplazable. El texto, las superficies claras y los controles del recorrido tienen colores explícitos para conservar el contraste; la invitación de Web no hereda el texto claro del modo oscuro del navegador. En App anuncian el recorrido al lector de pantalla y los pasos informativos excluyen del árbol accesible las acciones de fondo. Web mantiene foco visible, cierre por teclado y respeta la preferencia de movimiento reducido.
 
 ## Arquitectura
 
@@ -26,7 +26,7 @@ Las burbujas admiten texto ampliado y mantienen sus botones fuera del área de t
 
 En Flutter, `GuideController` coordina las pantallas, anclas, ShowCaseView y avance. `GuideTarget` relaciona el objetivo semántico con su widget y mantiene separadas la clave del elemento renderizado y la del motor. Si una recarga desmonta temporalmente el objetivo, el controlador espera su nueva instancia y restaura la burbuja sin reiniciar la pantalla. `GuideHost` registra el motor y sincroniza la identidad. El centro está en `views/support/guides_page.dart`. `guideRoutes` mantiene las rutas locales. La navegación conserva las pantallas previas y retira únicamente las pantallas abiertas por el recorrido al salir o terminar, evitando acumularlas al repetirlo.
 
-En Web, `useGuidedTour` coordina Driver.js, Next.js y la cancelación de pasos pendientes. `GuidesProvider` ofrece el centro, la invitación y los accesos. `config/guides.js` traduce pantallas a rutas autorizadas y objetivos a atributos `data-guide`. Driver.js se importa al iniciar una guía en el navegador y sus estilos se incluyen en `_app.jsx`. Los textos se escapan antes de pasarlos al HTML de la burbuja.
+En Web, `useGuidedTour` coordina Driver.js, Next.js y la cancelación de pasos pendientes. `GuidesProvider` ofrece el centro, la invitación y los accesos, y se monta dentro de `ProtectedRoute` solo para páginas con `Component.auth`. Salir a una página pública o cerrar sesión desmonta el motor; el paso ya guardado queda disponible para continuar al regresar al panel. `config/guides.js` traduce pantallas a rutas autorizadas y objetivos a atributos `data-guide`. Driver.js se importa al iniciar una guía en el navegador y sus estilos se incluyen en `_app.jsx`. Los textos se escapan antes de pasarlos al HTML de la burbuja.
 
 Web bloquea el inicio de un recorrido que cambiaría de sección si hay un formulario editado o un diálogo de formulario abierto. Una búsqueda de consulta no se considera un borrador. Los eventos de edición marcan el formulario y un reset elimina esa marca; cerrar/desmontar el formulario también la descarta. Los roles del catálogo sirven para presentar contenido. La autorización de las operaciones y los datos sigue perteneciendo a la API.
 

@@ -6,7 +6,7 @@ Landing pública y panel administrativo de Tinku, construidos con Next.js Pages 
 
 ## Recorridos interactivos
 
-La entrada **Recorridos de Tinku** permanece disponible en la landing y el panel. El menú y **Ver guía** de cada sección abren el centro. Hay una introducción opcional y 10 guías con variantes por rol; se pueden pausar, continuar tras recargar y repetir. El progreso usa localStorage separado por cuenta/rol y versión.
+Los recorridos están disponibles únicamente en el panel tras iniciar sesión. La landing, el login y las demás páginas públicas no muestran invitaciones, botones flotantes ni el centro de recorridos, incluso si ya hay una sesión abierta. En el panel, el menú, la entrada **Recorridos de Tinku** y **Ver guía** de cada sección abren el centro. Hay una introducción opcional y 10 guías con variantes por rol; se pueden pausar, continuar tras recargar y repetir. El progreso usa localStorage separado por cuenta/rol y versión.
 
 `GuidesProvider` y `useGuidedTour` integran Driver.js con Pages Router. Los textos provienen de `../contracts/guides/catalog.json`, y los controles se identifican con `data-guide`. Las búsquedas permiten interacción; las guías no envían operaciones comerciales ni administrativas. Ver [arquitectura y mantenimiento](../docs/guided-tours.md).
 
