@@ -30,6 +30,7 @@ class DiscountController extends ChangeNotifier {
   List<BusinessModel> businesses = [];
 
   bool loading = false;
+  bool _disposed = false;
 
   int? selectedBusinessId;
   int _filterOrder = 0;
@@ -68,9 +69,12 @@ class DiscountController extends ChangeNotifier {
   }
 
   Future<void> _loadBusinessesForDiscounts(
-      List<DiscountModel> discounts) async {
-    final ids =
-        discounts.map((discount) => discount.businessId).toSet().toList();
+    List<DiscountModel> discounts,
+  ) async {
+    final ids = discounts
+        .map((discount) => discount.businessId)
+        .toSet()
+        .toList();
     if (ids.isEmpty) return;
 
     final loaded = await businessService.getByIds(ids);
@@ -103,14 +107,16 @@ class DiscountController extends ChangeNotifier {
   }
 
   Future<void> loadDiscountCreateCost() async {
+    if (_disposed) return;
     discountCreateCost = await systemConfigService.getDiscountCreateCost();
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   // =========================
   // LOAD INITIAL (MANAGEMENT)
   // =========================
   Future<void> loadMine() async {
+    if (_disposed) return;
     loading = true;
     _clearMineData();
     notifyListeners();
@@ -126,8 +132,11 @@ class DiscountController extends ChangeNotifier {
         }
       }
 
+      if (_disposed) return;
       businesses = await businessService.getMine();
+      if (_disposed) return;
       allDiscounts = await discountService.getMine();
+      if (_disposed) return;
 
       _cache.clear();
       if (allDiscounts.isNotEmpty) {
@@ -151,7 +160,7 @@ class DiscountController extends ChangeNotifier {
       _clearMineData();
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -159,6 +168,7 @@ class DiscountController extends ChangeNotifier {
   // LOAD BY BUSINESS
   // =========================
   Future<void> loadAllByBusiness(int businessId) async {
+    if (_disposed) return;
     if (businessId == 0) {
       await loadMine();
       return;
@@ -174,7 +184,7 @@ class DiscountController extends ChangeNotifier {
       allDiscounts = [];
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -182,6 +192,7 @@ class DiscountController extends ChangeNotifier {
   // LOAD ACTIVE (USER VIEW)
   // =========================
   Future<void> loadActiveByBusiness(int businessId) async {
+    if (_disposed) return;
     if (businessId == 0) {
       selectedBusinessId = 0;
       loading = true;
@@ -189,17 +200,20 @@ class DiscountController extends ChangeNotifier {
 
       try {
         activeDiscounts = await discountService.getActive();
+        if (_disposed) return;
         await _loadBusinessesForDiscounts(activeDiscounts);
+        if (_disposed) return;
 
         _cache.clear();
         for (final discount in activeDiscounts) {
+          if (_disposed) return;
           _cache[discount.id] = await _buildCardDataInternal(discount);
         }
       } catch (_) {
         activeDiscounts = [];
       } finally {
         loading = false;
-        notifyListeners();
+        if (!_disposed) notifyListeners();
       }
       return;
     }
@@ -210,17 +224,20 @@ class DiscountController extends ChangeNotifier {
     try {
       selectedBusinessId = businessId;
       activeDiscounts = await discountService.getActiveByBusiness(businessId);
+      if (_disposed) return;
       await _loadBusinessesForDiscounts(activeDiscounts);
+      if (_disposed) return;
 
       _cache.clear();
       for (final discount in activeDiscounts) {
+        if (_disposed) return;
         _cache[discount.id] = await _buildCardDataInternal(discount);
       }
     } catch (_) {
       activeDiscounts = [];
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -235,16 +252,14 @@ class DiscountController extends ChangeNotifier {
       return discountService.createDiscount(data);
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
-  Future<void> updateDiscount(
-    int id,
-    Map<String, dynamic> updates,
-  ) async {
+  Future<void> updateDiscount(int id, Map<String, dynamic> updates) async {
     try {
       final updated = await discountService.updateDiscount(id, updates);
+      if (_disposed) return;
 
       _replaceInList(activeDiscounts, updated);
       _replaceInList(allDiscounts, updated);
@@ -258,6 +273,7 @@ class DiscountController extends ChangeNotifier {
   Future<void> softDelete(int id) async {
     try {
       final updated = await discountService.softDelete(id);
+      if (_disposed) return;
 
       _replaceInList(activeDiscounts, updated);
       _replaceInList(allDiscounts, updated);
@@ -304,10 +320,7 @@ class DiscountController extends ChangeNotifier {
   // SELECTOR
   // =========================
   Map<int, String> get businessSelectorItems {
-    return {
-      0: "Todos mis negocios",
-      for (final b in businesses) b.id: b.name,
-    };
+    return {0: "Todos mis negocios", for (final b in businesses) b.id: b.name};
   }
 
   Set<int> get disabledBusinessSelectorIds {
@@ -378,5 +391,11 @@ class DiscountController extends ChangeNotifier {
     _filterOrder = 0;
     loading = false;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

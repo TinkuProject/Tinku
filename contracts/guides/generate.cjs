@@ -4,15 +4,19 @@ const { writeOutputs } = require('../lib/output.cjs');
 const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, 'catalog.json'), 'utf8'));
 const roles = new Set(['guest', 'user', 'partner', 'admin', 'master']);
 const screens = new Set(['home', 'explore', 'transport', 'events', 'organizer', 'business', 'marketplace', 'orders', 'sales', 'sales-orders', 'warehouses', 'wallet', 'account', 'calendar', 'notifications', 'administration', 'tourism', 'reviews', 'updates', 'users', 'economy', 'settings', 'categories']);
+for (const screen of ['business-form', 'event-form', 'event-detail', 'event-manage', 'product-detail', 'checkout', 'warehouse-orders', 'admin-businesses']) screens.add(screen);
 if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.guides)) throw Error('Invalid guides catalog');
 const ids = new Set();
 for (const guide of catalog.guides) {
   if (!/^[a-z][a-z0-9-]+$/.test(guide.id) || ids.has(guide.id) || !Number.isInteger(guide.version) || guide.version < 1 || !guide.title || !guide.summary) throw Error('Invalid guide: ' + guide.id);
   ids.add(guide.id);
   for (const [platform, variant] of Object.entries(guide.platforms)) {
+    if (variant.entryScreens !== undefined && (!Array.isArray(variant.entryScreens) || !variant.entryScreens.length || variant.entryScreens.some(screen => !screens.has(screen)))) throw Error('Invalid entry screens: ' + guide.id);
+    if (variant.version !== undefined && (!Number.isInteger(variant.version) || variant.version < 1)) throw Error('Invalid platform version: ' + guide.id);
     if (!['app', 'web'].includes(platform) || !variant.roles?.length || variant.roles.some(role => !roles.has(role)) || !variant.steps?.length) throw Error('Invalid guide platform: ' + guide.id);
     const stepIds = new Set();
     for (const step of variant.steps) {
+      if (step.unavailableBody !== undefined && (typeof step.unavailableBody !== 'string' || !step.unavailableBody.trim())) throw Error('Invalid unavailable explanation: ' + guide.id + '/' + step.id);
       if (!step.id || stepIds.has(step.id) || !screens.has(step.screen) || !/^[a-z][a-z0-9-]*$/.test(step.target) || !step.title || !step.body || (step.roles && step.roles.some(role => !roles.has(role)))) throw Error('Invalid step: ' + guide.id + '/' + step.id);
       stepIds.add(step.id);
       if (step.interactive !== undefined && (typeof step.interactive !== 'boolean' || (step.interactive && step.target !== 'search'))) throw Error('Only search targets may allow interaction: ' + guide.id);

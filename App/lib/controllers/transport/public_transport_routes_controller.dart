@@ -16,8 +16,8 @@ class PublicTransportRoutesController extends ChangeNotifier {
   PublicTransportRoutesController({
     required TransportLineService lineService,
     required TransportRouteService routeService,
-  })  : _lineService = lineService,
-        _routeService = routeService;
+  }) : _lineService = lineService,
+       _routeService = routeService;
 
   static const int maxVisibleLines = 6;
 
@@ -31,6 +31,7 @@ class PublicTransportRoutesController extends ChangeNotifier {
 
   List<TransportLineModel> _lines = [];
   bool loadingLines = false;
+  bool _disposed = false;
   String? linesError;
   final ValueNotifier<String> queryChanges = ValueNotifier('');
   String get query => queryChanges.value;
@@ -61,18 +62,20 @@ class PublicTransportRoutesController extends ChangeNotifier {
   }
 
   Future<void> loadLines() async {
+    if (_disposed) return;
     loadingLines = true;
     linesError = null;
     notifyListeners();
 
     try {
       final result = await _lineService.getActiveWithRoutes();
+      if (_disposed) return;
       _lines = result..sort((a, b) => a.name.compareTo(b.name));
     } catch (_) {
       linesError = 'No se pudieron cargar las líneas';
     } finally {
       loadingLines = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -82,6 +85,7 @@ class PublicTransportRoutesController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     queryChanges.dispose();
     super.dispose();
   }
@@ -98,6 +102,7 @@ class PublicTransportRoutesController extends ChangeNotifier {
   }
 
   Future<String?> toggleLine(TransportLineModel line) async {
+    if (_disposed) return null;
     if (_selectedLineIds.contains(line.id)) {
       removeLine(line.id);
       return null;
@@ -115,7 +120,9 @@ class PublicTransportRoutesController extends ChangeNotifier {
   }
 
   Future<void> ensureRouteLoaded(int lineId) async {
-    if (_routeCache.containsKey(lineId) || _loadingRouteIds.contains(lineId)) {
+    if (_disposed ||
+        _routeCache.containsKey(lineId) ||
+        _loadingRouteIds.contains(lineId)) {
       return;
     }
 
@@ -125,6 +132,7 @@ class PublicTransportRoutesController extends ChangeNotifier {
 
     try {
       final routes = await _routeService.getByLine(lineId);
+      if (_disposed) return;
       routes.sort((a, b) {
         final dir = a.direction.index.compareTo(b.direction.index);
         if (dir != 0) return dir;
@@ -140,7 +148,7 @@ class PublicTransportRoutesController extends ChangeNotifier {
       _routeErrors[lineId] = 'No se pudo cargar la ruta';
     } finally {
       _loadingRouteIds.remove(lineId);
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 

@@ -43,14 +43,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
   void initState() {
     super.initState();
 
-    _refreshTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) {
-        if (mounted) {
-          _loadNotifications(reset: true);
-        }
-      },
-    );
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) {
+        _loadNotifications(reset: true);
+      }
+    });
   }
 
   @override
@@ -265,119 +262,128 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final sections = order.where(groups.containsKey).toList();
 
     return Scaffold(
-      appBar: const CustomAppBar(guideScreen: 'notifications', title: 'Notificaciones'),
-      body: GuideTarget(id: 'notifications.content', child: _loading
-          ? const AppLoader(message: 'Cargando notificaciones...')
-          : RefreshIndicator(
-              onRefresh: _refresh,
-              child: _notifications.isEmpty
-                  ? ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                      children: [
-                        _HeroHeader(
-                          total: _total,
-                          unreadCount: unreadCount,
-                          onClearAll: () => _deleteAll(all),
-                          clearing: _clearingAll,
-                        ),
-                        const SizedBox(height: 12),
-                        const SizedBox(height: 32),
-                        _EmptyState(
-                          title: _query.isEmpty
-                              ? 'No hay notificaciones'
-                              : 'Sin resultados',
-                          subtitle: _query.isEmpty
-                              ? 'Cuando tengas actividad, aparecerá aquí.'
-                              : 'Prueba buscar con otras palabras.',
-                          onRefresh: _refresh,
-                        ),
-                      ],
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                      children: [
-                        _HeroHeader(
-                          total: _total,
-                          unreadCount: unreadCount,
-                          onClearAll: () => _deleteAll(all),
-                          clearing: _clearingAll,
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _searchCtrl,
-                          onChanged: (value) => setState(
-                            () => _query = value.trim().toLowerCase(),
+      appBar: const CustomAppBar(
+        guideScreen: 'notifications',
+        title: 'Notificaciones',
+      ),
+      body: GuideTarget(
+        id: 'notifications.content',
+        child: _loading
+            ? const AppLoader(message: 'Cargando notificaciones...')
+            : RefreshIndicator(
+                onRefresh: _refresh,
+                child: _notifications.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                        children: [
+                          _HeroHeader(
+                            total: _total,
+                            unreadCount: unreadCount,
+                            onClearAll: () => _deleteAll(all),
+                            clearing: _clearingAll,
                           ),
-                          decoration: InputDecoration(
-                            hintText: 'Buscar notificaciones',
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: _query.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Limpiar búsqueda',
-                                    onPressed: () {
-                                      _searchCtrl.clear();
-                                      setState(() => _query = '');
-                                    },
-                                    icon: const Icon(Icons.close),
-                                  ),
+                          const SizedBox(height: 12),
+                          const SizedBox(height: 32),
+                          _EmptyState(
+                            title: _query.isEmpty
+                                ? 'No hay notificaciones'
+                                : 'Sin resultados',
+                            subtitle: _query.isEmpty
+                                ? 'Cuando tengas actividad, aparecerá aquí.'
+                                : 'Prueba buscar con otras palabras.',
+                            onRefresh: _refresh,
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        for (final section in sections) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-                            child: Text(
-                              section.label,
-                              style: TextStyle(
-                                color: Colors.grey.shade700,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: .2,
+                        ],
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                        children: [
+                          _HeroHeader(
+                            total: _total,
+                            unreadCount: unreadCount,
+                            onClearAll: () => _deleteAll(all),
+                            clearing: _clearingAll,
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _searchCtrl,
+                            onChanged: (value) => setState(
+                              () => _query = value.trim().toLowerCase(),
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Buscar notificaciones',
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _query.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Limpiar búsqueda',
+                                      onPressed: () {
+                                        _searchCtrl.clear();
+                                        setState(() => _query = '');
+                                      },
+                                      icon: const Icon(Icons.close),
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          for (final section in sections) ...[
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+                              child: Text(
+                                section.label,
+                                style: TextStyle(
+                                  color: Colors.grey.shade700,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: .2,
+                                ),
                               ),
                             ),
-                          ),
-                          for (final n in groups[section]!)
-                            _NotificationTile(
-                              notif: n,
-                              relativeTime: _relativeTime(n.createdAt),
-                              icon: _pickIcon(n.message),
-                              softBg: _softBgForIcon(_pickIcon(n.message)),
-                              onDelete: () => _deleteOne(n.id),
-                              onRead: () => _markAsRead(n),
-                              action: role == null
-                                  ? null
-                                  : NotificationHistoryHelper.actionFor(
-                                      n,
-                                      role,
-                                    ),
-                              onAction: (action) async {
-                                if (!n.read) await _markAsRead(n);
-                                if (!context.mounted) return;
-                                Navigator.pushNamed(context, action.route);
-                              },
+                            for (final n in groups[section]!)
+                              GuideTarget(
+                                id: 'notifications.list',
+                                child: _NotificationTile(
+                                  notif: n,
+                                  relativeTime: _relativeTime(n.createdAt),
+                                  icon: _pickIcon(n.message),
+                                  softBg: _softBgForIcon(_pickIcon(n.message)),
+                                  onDelete: () => _deleteOne(n.id),
+                                  onRead: () => _markAsRead(n),
+                                  action: role == null
+                                      ? null
+                                      : NotificationHistoryHelper.actionFor(
+                                          n,
+                                          role,
+                                        ),
+                                  onAction: (action) async {
+                                    if (!n.read) await _markAsRead(n);
+                                    if (!context.mounted) return;
+                                    Navigator.pushNamed(context, action.route);
+                                  },
+                                ),
+                              ),
+                          ],
+                          if (_hasMore || _error != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: _loadingMore
+                                    ? const CircularProgressIndicator()
+                                    : TextButton(
+                                        onPressed: () => _loadNotifications(),
+                                        child: Text(
+                                          _error == null
+                                              ? 'Cargar más'
+                                              : 'Reintentar',
+                                        ),
+                                      ),
+                              ),
                             ),
                         ],
-                        if (_hasMore || _error != null)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Center(
-                              child: _loadingMore
-                                  ? const CircularProgressIndicator()
-                                  : TextButton(
-                                      onPressed: () => _loadNotifications(),
-                                      child: Text(
-                                        _error == null
-                                            ? 'Cargar más'
-                                            : 'Reintentar',
-                                      ),
-                                    ),
-                            ),
-                          ),
-                      ],
-                    ),
-            )),
+                      ),
+              ),
+      ),
     );
   }
 }
@@ -595,8 +601,9 @@ class _NotificationTile extends StatelessWidget {
                         notif.message,
                         style: TextStyle(
                           color: Colors.black87,
-                          fontWeight:
-                              isRead ? FontWeight.w500 : FontWeight.w700,
+                          fontWeight: isRead
+                              ? FontWeight.w500
+                              : FontWeight.w700,
                           fontSize: 15,
                           height: 1.3,
                         ),
@@ -607,8 +614,9 @@ class _NotificationTile extends StatelessWidget {
                         style: TextStyle(
                           color: Colors.grey.shade600,
                           fontSize: 12,
-                          fontStyle:
-                              isRead ? FontStyle.italic : FontStyle.normal,
+                          fontStyle: isRead
+                              ? FontStyle.italic
+                              : FontStyle.normal,
                         ),
                       ),
                     ],

@@ -1,3 +1,4 @@
+import '../../guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -55,86 +56,102 @@ class EventFormLayout extends StatelessWidget {
           const SizedBox(height: 20),
 
           AppFormSection(
-              title: "Información básica",
-              child: Column(
+            title: "Información básica",
+            child: Column(
               children: [
-                EventTextFieldsSection(controller: c),
+                GuideTarget(
+                  id: 'event-form.basics',
+                  child: EventTextFieldsSection(controller: c),
+                ),
                 const SizedBox(height: 12),
                 EventCategoryField(controller: c),
                 const SizedBox(height: 12),
                 EventBusinessField(controller: c),
               ],
-            )
+            ),
           ),
 
           AppFormSection(
             title: "Fechas *",
-            child: EventDateSection(
-              start: c.startAt,
-              end: c.endAt,
-              onPickStart: onPickStart,
-              onPickEnd: onPickEnd,
-            )
+            child: GuideTarget(
+              id: 'event-form.dates',
+              child: EventDateSection(
+                start: c.startAt,
+                end: c.endAt,
+                onPickStart: onPickStart,
+                onPickEnd: onPickEnd,
+              ),
+            ),
           ),
 
           AppFormSection(
             title: "Ubicación *",
             child: Column(
               children: [
-                LocationPickerSection(
-                  locC: locC,
-                  defaultCenter: const LatLng(-17.3936, -66.1570),
-                  polylines: c.transportC.polylines,
-                  mapError: mapError,
-                  onTap: (pos) async {
-                    await locC.onTap(pos);
-                    setMapError(false);
-                  },
+                GuideTarget(
+                  id: 'event-form.location',
+                  child: LocationPickerSection(
+                    locC: locC,
+                    defaultCenter: const LatLng(-17.3936, -66.1570),
+                    polylines: c.transportC.polylines,
+                    mapError: mapError,
+                    onTap: (pos) async {
+                      await locC.onTap(pos);
+                      setMapError(false);
+                    },
+                  ),
                 ),
               ],
-            )
+            ),
           ),
 
           AppFormSection(
             title: "Imágenes",
-            child: MediaPickerSection(
-              images: c.media.items,
-              onAdd: () => c.media.pickFiles(context),
-              onRemove: c.media.removeItem,
+            child: GuideTarget(
+              id: 'event-form.media',
+              child: MediaPickerSection(
+                images: c.media.items,
+                onAdd: () => c.media.pickFiles(context),
+                onRemove: c.media.removeItem,
+              ),
             ),
           ),
 
           const SizedBox(height: 30),
 
-          SubmitButton(
-            loading: c.loading,
-            text: isEdit ? "Guardar Cambios" : "Crear Evento",
-            onPressed: () async {
-              if (locC.selected == null) {
-                setMapError(true);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  tinkuSnackBar("Seleccione una ubicación.", isError: true),
+          GuideTarget(
+            id: 'event-form.submit',
+            child: SubmitButton(
+              loading: c.loading,
+              text: isEdit ? "Guardar Cambios" : "Crear Evento",
+              onPressed: () async {
+                if (locC.selected == null) {
+                  setMapError(true);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    tinkuSnackBar("Seleccione una ubicación.", isError: true),
+                  );
+                  return;
+                }
+
+                final res = await c.submit(
+                  context: context,
+                  formKey: formKey,
+                  address: locC.address,
+                  lat: locC.selected!.latitude,
+                  lng: locC.selected!.longitude,
+                  editing: isEdit,
+                  eventId: eventId,
                 );
-                return;
-              }
 
-              final res = await c.submit(
-                context: context,
-                formKey: formKey,
-                address: locC.address,
-                lat: locC.selected!.latitude,
-                lng: locC.selected!.longitude,
-                editing: isEdit,
-                eventId: eventId,
-              );
+                if (!context.mounted) return;
 
-              if (!context.mounted) return;
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(tinkuSnackBar(res.message, isError: !res.ok));
 
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(tinkuSnackBar(res.message, isError: !res.ok));
-
-              if (res.ok) Navigator.pop(context, true);
-            },
+                if (res.ok) Navigator.pop(context, true);
+              },
+            ),
           ),
         ],
       ),

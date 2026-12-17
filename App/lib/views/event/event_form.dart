@@ -31,11 +31,7 @@ class EventFormPage extends StatefulWidget {
   final bool editing;
   final EventModel? event;
 
-  const EventFormPage({
-    super.key,
-    this.editing = false,
-    this.event,
-  });
+  const EventFormPage({super.key, this.editing = false, this.event});
 
   @override
   State<EventFormPage> createState() => _EventFormPageState();
@@ -64,10 +60,7 @@ class _EventFormPageState extends State<EventFormPage> {
       TransportRouteService(auth),
     );
 
-    final mediaC = MediaController(
-      StorageService(auth),
-      MediaService(auth),
-    );
+    final mediaC = MediaController(StorageService(auth), MediaService(auth));
 
     c = EventFormController(
       EventService(auth),
@@ -81,9 +74,7 @@ class _EventFormPageState extends State<EventFormPage> {
 
     locC = LocationController();
 
-    notifC = NotificationController(
-      NotificationService(auth),
-    );
+    notifC = NotificationController(NotificationService(auth));
 
     c.addListener(_rebuild);
     locC.addListener(_rebuild);
@@ -122,21 +113,18 @@ class _EventFormPageState extends State<EventFormPage> {
 
     return Scaffold(
       appBar: CustomAppBar(
+        guideScreen: 'event-form',
         title: isEdit ? "Editar Evento" : "Crear Evento",
       ),
       body: Stack(
         children: [
           // Fondo limpio moderno
-          Positioned.fill(
-            child: Container(color: Colors.white),
-          ),
+          Positioned.fill(child: Container(color: Colors.white)),
 
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             child: _initialLoading
-                ? const AppLoader(
-              message: "Preparando formulario...",
-            )
+                ? const AppLoader(message: "Preparando formulario...")
                 : _buildContent(isEdit),
           ),
         ],
@@ -203,10 +191,7 @@ class _EventFormPageState extends State<EventFormPage> {
     if (c.startAt == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(
-          "Selecciona primero la fecha de inicio.",
-          isError: true,
-        ),
+        tinkuSnackBar("Selecciona primero la fecha de inicio.", isError: true),
       );
       return;
     }
@@ -222,8 +207,8 @@ class _EventFormPageState extends State<EventFormPage> {
     final currentEndDate = c.endAt;
     final initialEndDate =
         currentEndDate != null && currentEndDate.isAfter(firstEndDate)
-            ? currentEndDate
-            : firstEndDate;
+        ? currentEndDate
+        : firstEndDate;
 
     final pickedDate = await showDatePicker(
       context: context,

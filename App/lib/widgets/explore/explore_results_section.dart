@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../guides/guide_widgets.dart';
 
 import '../../models/business_model.dart';
 import '../../models/tourist_place_model.dart';
@@ -44,33 +45,43 @@ class ExploreResultsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
+    final cards = <Widget>[];
+    void add(Widget card) {
+      cards.add(
+        cards.isEmpty ? GuideTarget(id: 'explore.results', child: card) : card,
+      );
+    }
 
-        /// 🏢 BUSINESSES
-        ...businesses.map((b) => BusinessCardCompact(
+    for (final b in businesses) {
+      add(
+        BusinessCardCompact(
           business: b,
           imageUrl: getBusinessImage(b.id),
           rating: getRating(b.id),
           price: getPrice(b.id),
           category: getCategory(b.categoryId),
           onTap: () => onBusinessTap(b),
-        )),
-
-        /// 📍 TOURIST
-        ...touristPlaces.map((p) => TouristPlaceCardCompact(
+        ),
+      );
+    }
+    for (final p in touristPlaces) {
+      add(
+        TouristPlaceCardCompact(
           place: p,
           imageUrl: getTouristImage(p.id),
           onTap: () => onTouristTap(p),
-        )),
-
-        /// 🎉 EVENTS
-        ...events.map((e) => EventCardCompact(
+        ),
+      );
+    }
+    for (final e in events) {
+      add(
+        EventCardCompact(
           event: e,
           imageUrl: getEventImage(e.id),
           onTap: () => onEventTap(e),
-        )),
-      ],
-    );
+        ),
+      );
+    }
+    return Column(children: cards);
   }
 }

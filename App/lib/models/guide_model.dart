@@ -7,9 +7,11 @@ class GuideStep {
       target = data['target'] as String,
       title = data['title'] as String,
       body = data['body'] as String,
+      unavailableBody = data['unavailableBody'] as String?,
       roles = (data['roles'] as List?)?.cast<String>(),
       interactive = data['interactive'] == true;
   final String id, screen, target, title, body;
+  final String? unavailableBody;
   final List<String>? roles;
   final bool interactive;
   String get targetId => '$screen.$target';
@@ -18,16 +20,21 @@ class GuideStep {
 class GuideDefinition {
   GuideDefinition(Map<String, dynamic> data)
     : id = data['id'] as String,
-      version = data['version'] as int,
+      version = (data['platforms']['app']['version'] ?? data['version']) as int,
       title = data['title'] as String,
       summary = data['summary'] as String,
       roles = (data['platforms']['app']['roles'] as List).cast<String>(),
+      entryScreens =
+          ((data['platforms']['app']['entryScreens'] as List?) ??
+                  [data['platforms']['app']['steps'][0]['screen']])
+              .cast<String>(),
       steps = (data['platforms']['app']['steps'] as List)
           .map((step) => GuideStep(Map<String, dynamic>.from(step)))
           .toList(growable: false);
   final String id, title, summary;
   final int version;
   final List<String> roles;
+  final List<String> entryScreens;
   final List<GuideStep> steps;
   List<GuideStep> stepsFor(String role) => steps
       .where((step) => step.roles == null || step.roles!.contains(role))

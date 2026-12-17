@@ -498,20 +498,24 @@ class _WarehousesPageState extends State<WarehousesPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(guideScreen: 'warehouses',
+      appBar: CustomAppBar(
+        guideScreen: 'warehouses',
         title: 'Almacenes',
         subtitle: _isAdmin ? 'Panel administrativo' : 'Logística de productos',
         actions: [
-          GuideTarget(id: 'warehouses.pickup', child: IconButton(
-            tooltip: 'Pedidos para retirar',
-            icon: const Icon(Icons.local_shipping_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    const MarketplaceSalesOrdersPage(warehouseOrders: true),
+          GuideTarget(
+            id: 'warehouses.pickup',
+            child: IconButton(
+              tooltip: 'Pedidos para retirar',
+              icon: const Icon(Icons.local_shipping_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const MarketplaceSalesOrdersPage(warehouseOrders: true),
+                ),
               ),
             ),
-          )),
+          ),
           IconButton(
             tooltip: 'Crear almacén',
             icon: const Icon(Icons.add),
@@ -520,49 +524,60 @@ class _WarehousesPageState extends State<WarehousesPage>
         ],
       ),
       backgroundColor: AppColors.background,
-      body: GuideTarget(id: 'warehouses.content', child: AnimatedBuilder(
-        animation: c,
-        builder: (context, _) {
-          final list = c.warehouses;
-          return Stack(
-            children: [
-              Column(
+      body: GuidePreparation(
+        screen: 'warehouses',
+        prepare: (step) async {
+          _tabController.index = step.target == 'requests' ? 1 : 0;
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        },
+        child: GuideTarget(
+          id: 'warehouses.content',
+          child: AnimatedBuilder(
+            animation: c,
+            builder: (context, _) {
+              final list = c.warehouses;
+              return Stack(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.local_shipping_outlined),
-                        title: const Text('Pedidos para retirar'),
-                        subtitle: const Text(
-                          'Preparar pedidos, registrar estado y validar la entrega',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const MarketplaceSalesOrdersPage(
-                              warehouseOrders: true,
+                  Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.local_shipping_outlined),
+                            title: const Text('Pedidos para retirar'),
+                            subtitle: const Text(
+                              'Preparar pedidos, registrar estado y validar la entrega',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    const MarketplaceSalesOrdersPage(
+                                      warehouseOrders: true,
+                                    ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                      Expanded(
+                        child: AppTabs(
+                          controller: _tabController,
+                          tabs: const ['Almacenes', 'Solicitudes'],
+                          children: [_warehousesTab(list), _requestsTab()],
+                        ),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: GuideTarget(id: 'warehouses.requests', child: AppTabs(
-                      controller: _tabController,
-                      tabs: const ['Almacenes', 'Solicitudes'],
-                      children: [_warehousesTab(list), _requestsTab()],
-                    )),
-                  ),
+                  if (c.loading || c.saving)
+                    const AppLoader(message: 'Cargando almacenes...'),
                 ],
-              ),
-              if (c.loading || c.saving)
-                const AppLoader(message: 'Cargando almacenes...'),
-            ],
-          );
-        },
-      )),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 
@@ -636,7 +651,10 @@ class _WarehousesPageState extends State<WarehousesPage>
             ),
             const SizedBox(height: 18),
           ],
-          const _SectionTitle('Solicitudes recibidas'),
+          const GuideTarget(
+            id: 'warehouses.requests',
+            child: _SectionTitle('Solicitudes recibidas'),
+          ),
           if (c.receivedRequests.isEmpty)
             const _InlineEmpty(
               icon: Icons.inbox_outlined,

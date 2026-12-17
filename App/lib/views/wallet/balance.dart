@@ -53,10 +53,7 @@ class _WalletPageState extends State<WalletPage> {
   Future<void> _refreshWalletAfterPayment() async {
     _refreshWallet();
 
-    for (final delay in const [
-      Duration(seconds: 2),
-      Duration(seconds: 4),
-    ]) {
+    for (final delay in const [Duration(seconds: 2), Duration(seconds: 4)]) {
       await Future.delayed(delay);
       if (!mounted) return;
       _refreshWallet();
@@ -90,54 +87,66 @@ class _WalletPageState extends State<WalletPage> {
     return Scaffold(
       appBar: const CustomAppBar(guideScreen: 'wallet', title: 'Monedero'),
       backgroundColor: AppColors.pureWhite,
-      body: GuideTarget(id: 'wallet.content', child: SafeArea(
-        child: user == null
-            ? const AppLoader(message: 'Cargando monedero...')
-            : (_walletFuture == null || _activityFuture == null)
-                ? const AppLoader(message: 'Cargando monedero...')
-                : RefreshIndicator(
-                    onRefresh: () async {
-                      _refreshWallet();
-                    },
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: FutureBuilder<String>(
-                                future: _planFuture,
-                                builder: (context, snap) {
-                                  return _PlanPill(
-                                    plan: snap.data ?? 'Cargando...',
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                            child: FutureBuilder<WalletModel?>(
-                              future: _walletFuture,
+      body: GuideTarget(
+        id: 'wallet.content',
+        child: SafeArea(
+          child: user == null
+              ? const AppLoader(message: 'Cargando monedero...')
+              : (_walletFuture == null || _activityFuture == null)
+              ? const AppLoader(message: 'Cargando monedero...')
+              : RefreshIndicator(
+                  onRefresh: () async {
+                    _refreshWallet();
+                  },
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FutureBuilder<String>(
+                              future: _planFuture,
                               builder: (context, snap) {
-                                final balance = snap.data?.balance;
-
-                                return GuideTarget(id: 'wallet.balance', child: _WalletBalanceCard(
-                                  balance: balance,
-                                  displayName: user.displayName,
-                                  role: getRoleLabel(user.role),
-                                ));
+                                return _PlanPill(
+                                  plan: snap.data ?? 'Cargando...',
+                                );
                               },
                             ),
                           ),
                         ),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                            child: GuideTarget(id: 'wallet.actions', child: Row(
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                          child: FutureBuilder<WalletModel?>(
+                            future: _walletFuture,
+                            builder: (context, snap) {
+                              final balance = snap.data?.balance;
+
+                              return GuideTarget(
+                                id: 'wallet.balance',
+                                available:
+                                    snap.connectionState ==
+                                        ConnectionState.done &&
+                                    snap.hasData &&
+                                    !snap.hasError,
+                                child: _WalletBalanceCard(
+                                  balance: balance,
+                                  displayName: user.displayName,
+                                  role: getRoleLabel(user.role),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                          child: GuideTarget(
+                            id: 'wallet.actions',
+                            child: Row(
                               children: [
                                 Expanded(
                                   child: _WalletActionButton(
@@ -196,15 +205,18 @@ class _WalletPageState extends State<WalletPage> {
                                   ),
                                 ),
                               ],
-                            )),
+                            ),
                           ),
                         ),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: GuideTarget(id: 'wallet.cashout', child: OutlinedButton.icon(
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: GuideTarget(
+                              id: 'wallet.cashout',
+                              child: OutlinedButton.icon(
                                 onPressed: () async {
                                   await Navigator.push(
                                     context,
@@ -216,14 +228,17 @@ class _WalletPageState extends State<WalletPage> {
                                 },
                                 icon: const Icon(Icons.currency_exchange),
                                 label: const Text('Retirar Tinkus'),
-                              )),
+                              ),
                             ),
                           ),
                         ),
-                        // Últimos movimientos
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+                      ),
+                      // Últimos movimientos
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+                          child: GuideTarget(
+                            id: 'wallet.history',
                             child: Row(
                               children: [
                                 const Text(
@@ -246,65 +261,63 @@ class _WalletPageState extends State<WalletPage> {
                             ),
                           ),
                         ),
-                        FutureBuilder<List<PaymentActivityItem>>(
-                          future: _activityFuture,
-                          builder: (context, snap) {
-                            if (snap.connectionState ==
-                                ConnectionState.waiting) {
-                              return const SliverToBoxAdapter(
-                                child: Center(
-                                  child: Padding(
-                                    padding: EdgeInsets.only(top: 12),
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                ),
-                              );
-                            }
-
-                            if (snap.hasError) {
-                              return SliverToBoxAdapter(
+                      ),
+                      FutureBuilder<List<PaymentActivityItem>>(
+                        future: _activityFuture,
+                        builder: (context, snap) {
+                          if (snap.connectionState == ConnectionState.waiting) {
+                            return const SliverToBoxAdapter(
+                              child: Center(
                                 child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Text(userFacingError(snap.error!)),
+                                  padding: EdgeInsets.only(top: 12),
+                                  child: CircularProgressIndicator(),
                                 ),
-                              );
-                            }
-
-                            final items = snap.data ?? [];
-
-                            if (items.isEmpty) {
-                              return const SliverToBoxAdapter(
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
-                                  ),
-                                  child: Text('Sin movimientos aún'),
-                                ),
-                              );
-                            }
-
-                            return SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, i) {
-                                  final item = items[i];
-
-                                  return PaymentActivityTile(
-                                    item: item,
-                                    onTap: () => showPaymentActivityReceipt(
-                                        context, item),
-                                  );
-                                },
-                                childCount: items.length,
                               ),
                             );
-                          },
-                        ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 28)),
-                      ],
-                    ),
+                          }
+
+                          if (snap.hasError) {
+                            return SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(userFacingError(snap.error!)),
+                              ),
+                            );
+                          }
+
+                          final items = snap.data ?? [];
+
+                          if (items.isEmpty) {
+                            return const SliverToBoxAdapter(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                                child: Text('Sin movimientos aún'),
+                              ),
+                            );
+                          }
+
+                          return SliverList(
+                            delegate: SliverChildBuilderDelegate((context, i) {
+                              final item = items[i];
+
+                              return PaymentActivityTile(
+                                item: item,
+                                onTap: () =>
+                                    showPaymentActivityReceipt(context, item),
+                              );
+                            }, childCount: items.length),
+                          );
+                        },
+                      ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                    ],
                   ),
-      )),
+                ),
+        ),
+      ),
     );
   }
 
@@ -314,7 +327,8 @@ class _WalletPageState extends State<WalletPage> {
     final sub = await _subService.getCurrent();
     if (sub == null) return 'Sin plan activo';
 
-    final active = sub.status.name == 'active' &&
+    final active =
+        sub.status.name == 'active' &&
         (sub.endDate == null || sub.endDate!.isAfter(DateTime.now()));
 
     if (!active) return 'Sin plan activo';
@@ -341,8 +355,11 @@ class _PlanPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.workspace_premium,
-              color: AppColors.mustard, size: 18),
+          const Icon(
+            Icons.workspace_premium,
+            color: AppColors.mustard,
+            size: 18,
+          ),
           const SizedBox(width: 6),
           Text(
             'Plan: $plan',

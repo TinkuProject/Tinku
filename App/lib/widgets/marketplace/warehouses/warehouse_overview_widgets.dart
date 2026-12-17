@@ -41,8 +41,10 @@ class _BusinessFulfillmentCard extends StatelessWidget {
         trailing: enabled
             ? const Icon(Icons.chevron_right)
             : Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.textSecondary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(999),
@@ -151,10 +153,13 @@ class _WarehouseCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onInventory,
-                    icon: const Icon(Icons.inventory_2_outlined),
-                    label: const Text('Inventario'),
+                  child: GuideTarget(
+                    id: 'warehouses.inventory',
+                    child: OutlinedButton.icon(
+                      onPressed: onInventory,
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: const Text('Inventario'),
+                    ),
                   ),
                 ),
               ],
@@ -211,7 +216,8 @@ class _FulfillmentSheet extends StatefulWidget {
     required bool warehouseDelivery,
     required List<int> warehouseIds,
     String? notes,
-  }) onSave;
+  })
+  onSave;
 
   @override
   State<_FulfillmentSheet> createState() => _FulfillmentSheetState();
@@ -316,7 +322,7 @@ class _InventorySheet extends StatelessWidget {
   final List<WarehouseInventoryModel> inventory;
   final List<WarehouseLocationModel> locations;
   final Future<void> Function(WarehouseInventoryModel item, int? locationId)
-      onAssignLocation;
+  onAssignLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -386,10 +392,10 @@ class _InventorySheet extends StatelessWidget {
                               ),
                               _InventoryChip(
                                 icon: Icons.place_outlined,
-                                label: item.locationCode?.trim().isNotEmpty ==
-                                        true
+                                label:
+                                    item.locationCode?.trim().isNotEmpty == true
                                     ? '${item.locationCode} - ${item.locationName ?? ''}'
-                                        .trim()
+                                          .trim()
                                     : 'Sin ubicación',
                               ),
                               TextButton.icon(
@@ -408,7 +414,8 @@ class _InventorySheet extends StatelessWidget {
                                   await onAssignLocation(item, locationId);
                                 },
                                 icon: const Icon(
-                                    Icons.edit_location_alt_outlined),
+                                  Icons.edit_location_alt_outlined,
+                                ),
                                 label: const Text('Ubicar'),
                               ),
                             ],
@@ -427,10 +434,7 @@ class _InventorySheet extends StatelessWidget {
 }
 
 class _InventoryChip extends StatelessWidget {
-  const _InventoryChip({
-    required this.icon,
-    required this.label,
-  });
+  const _InventoryChip({required this.icon, required this.label});
 
   final IconData icon;
   final String label;

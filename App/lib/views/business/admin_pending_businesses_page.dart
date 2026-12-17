@@ -1,3 +1,4 @@
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -44,8 +45,10 @@ class _AdminPendingBusinessesPageState
       setState(() => _businesses = data);
     } catch (_) {
       if (!mounted) return;
-      showSnackbar('No se pudieron cargar los negocios pendientes',
-          isError: true);
+      showSnackbar(
+        'No se pudieron cargar los negocios pendientes',
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -166,6 +169,7 @@ class _AdminPendingBusinessesPageState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(
+        guideScreen: 'admin-businesses',
         title: 'Negocios pendientes',
         subtitle: 'Aprobación administrativa',
       ),
@@ -191,11 +195,14 @@ class _AdminPendingBusinessesPageState
                   )
                 else
                   ..._businesses.map(
-                    (business) => _PendingBusinessCard(
-                      business: business,
-                      processing: _processingId == business.id,
-                      onApprove: () => _approve(business),
-                      onReject: () => _reject(business),
+                    (business) => GuideTarget(
+                      id: 'admin-businesses.example',
+                      child: _PendingBusinessCard(
+                        business: business,
+                        processing: _processingId == business.id,
+                        onApprove: () => _approve(business),
+                        onReject: () => _reject(business),
+                      ),
                     ),
                   ),
               ],
@@ -229,10 +236,7 @@ class _InfoCard extends StatelessWidget {
           Expanded(
             child: Text(
               'Revisa los negocios enviados por socios antes de que se muestren públicamente. Puedes aprobarlos o rechazarlos con un comentario.',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                height: 1.3,
-              ),
+              style: TextStyle(color: AppColors.textPrimary, height: 1.3),
             ),
           ),
         ],
@@ -256,8 +260,9 @@ class _PendingBusinessCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeLabel =
-        business.businessType == BusinessType.service ? 'Servicio' : 'Negocio';
+    final typeLabel = business.businessType == BusinessType.service
+        ? 'Servicio'
+        : 'Negocio';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -317,10 +322,7 @@ class _PendingBusinessCard extends StatelessWidget {
               business.description!,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                height: 1.3,
-              ),
+              style: const TextStyle(color: AppColors.textPrimary, height: 1.3),
             ),
           ],
           const SizedBox(height: 10),
@@ -371,10 +373,7 @@ class _PendingBusinessCard extends StatelessWidget {
 }
 
 class _InfoLine extends StatelessWidget {
-  const _InfoLine({
-    required this.icon,
-    required this.text,
-  });
+  const _InfoLine({required this.icon, required this.text});
 
   final IconData icon;
   final String text;

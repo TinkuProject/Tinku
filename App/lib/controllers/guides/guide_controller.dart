@@ -22,6 +22,14 @@ const guideRoutes = <String, String>{
   'account': '/profile',
   'administration': '/profile',
   'notifications': '/notifications',
+  'business-form': '/guide/business-form',
+  'event-form': '/addEvent',
+  'event-detail': '/guide/event',
+  'event-manage': '/guide/organizer-event',
+  'product-detail': '/guide/product',
+  'checkout': '/guide/checkout',
+  'warehouse-orders': '/guide/warehouse-orders',
+  'admin-businesses': '/adminPendingBusinesses',
 };
 
 class GuideController extends ChangeNotifier {
@@ -39,7 +47,11 @@ class GuideController extends ChangeNotifier {
   List<GuideStep> steps = [];
   int index = 0;
   String? fallbackMessage;
+  String? resolvedTargetId;
+  final Map<String, Map<GlobalKey, Future<void> Function(GuideStep)>>
+  _preparations = {};
   final Map<String, GuideProgress> progress = {};
+  final Map<String, Object> exampleCache = {};
   final Map<String, Set<GlobalKey>> _targets = {};
   final Map<GlobalKey, GlobalKey> _showcaseKeys = {};
   final List<Route<dynamic>> _ownedRoutes = [];
@@ -79,6 +91,7 @@ class GuideController extends ChangeNotifier {
     role = nextRole;
     ready = false;
     progress.clear();
+    exampleCache.clear();
     final loaded = await Future.wait(
       available.map(
         (guide) async =>
@@ -112,8 +125,20 @@ class GuideController extends ChangeNotifier {
     }
   }
 
+  void registerPreparation(
+    String screen,
+    GlobalKey key,
+    Future<void> Function(GuideStep) prepare,
+  ) {
+    (_preparations[screen] ??= {})[key] = prepare;
+  }
+
+  void unregisterPreparation(String screen, GlobalKey key) {
+    _preparations[screen]?.remove(key);
+  }
+
   GlobalKey? target(String id) {
-    for (final key in (_targets[id] ?? <GlobalKey>{}).toList().reversed) {
+    for (final key in (_targets[id] ?? <GlobalKey>{}).toList()) {
       final context = key.currentContext;
       if (context == null || !context.mounted) continue;
       final route = ModalRoute.of(context);
@@ -159,6 +184,7 @@ class GuideController extends ChangeNotifier {
   Future<void> start(GuideDefinition guide, {bool restart = false}) async {
     if (!ready || busy || view == null || !guide.roles.contains(role)) return;
     pause();
+    exampleCache.clear();
     active = guide;
     steps = guide.stepsFor(role);
     final saved = restart ? null : progressFor(guide).stepId;
@@ -182,6 +208,7 @@ class GuideController extends ChangeNotifier {
     if (current == null) return;
     busy = true;
     fallbackMessage = null;
+    resolvedTargetId = null;
     final generation = ++_generation;
     _dismiss();
     _save('in_progress');
@@ -201,18 +228,44 @@ class GuideController extends ChangeNotifier {
               .catchError((Object _) => null),
         );
       }
+      // A module can reveal a read-only tab or select an existing map line.
+      // Wait for the actual route before asking it to prepare the step.
+      for (var attempt = 0; attempt < 80; attempt++) {
+        if (target('${current.screen}.header') != null) break;
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        if (_disposed || generation != _generation) return;
+      }
+      for (final entry
+          in (_preparations[current.screen] ?? {}).entries.toList()) {
+        final context = entry.key.currentContext;
+        if (context != null &&
+            context.mounted &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          await entry.value(current);
+          if (_disposed || generation != _generation) return;
+          break;
+        }
+      }
       GlobalKey? key;
-      for (var attempt = 0; attempt < 40; attempt++) {
+      for (var attempt = 0; attempt < 80; attempt++) {
         await Future<void>.delayed(const Duration(milliseconds: 120));
         if (_disposed || generation != _generation) return;
         key = target(current.targetId);
-        if (key != null) break;
+        if (key != null || target('${current.screen}.empty') != null) break;
       }
-      key ??= target('${current.screen}.header');
+      resolvedTargetId = key == null
+          ? '${current.screen}.empty'
+          : current.targetId;
+      key ??= target('${current.screen}.empty');
+      if (key == null) {
+        resolvedTargetId = '${current.screen}.header';
+        key = target(resolvedTargetId!);
+      }
       if (key == null) throw StateError('Pantalla no disponible');
       if (target(current.targetId) == null) {
         fallbackMessage =
-            'Esta opción aparece cuando hay datos y permisos disponibles. Puedes continuar con la explicación.';
+            current.unavailableBody ??
+            'Esta sección no tiene un ejemplo disponible en este momento, o tu cuenta no tiene acceso. No se ha abierto el control descrito. Puedes continuar con otra explicación o salir y volver cuando haya datos.';
       }
       final context = key.currentContext!;
       if (!context.mounted) return;
@@ -254,6 +307,7 @@ class GuideController extends ChangeNotifier {
       _generation++;
       _dismiss();
       active = null;
+      resolvedTargetId = null;
       _restoreNavigation();
       notifyListeners();
     } else {
@@ -277,6 +331,7 @@ class GuideController extends ChangeNotifier {
     _save('in_progress');
     _dismiss();
     active = null;
+    resolvedTargetId = null;
     busy = false;
     _restoreNavigation();
     if (!_disposed) notifyListeners();

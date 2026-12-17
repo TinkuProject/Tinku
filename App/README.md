@@ -27,9 +27,9 @@ La app cubre estos modulos principales:
 
 ## Recorridos interactivos
 
-**Recorridos de Tinku** está disponible en el menú y en Ayuda, también para invitados. **Ver guía** dentro de los módulos abre el centro con los recorridos relevantes primero. Inicio ofrece una introducción una sola vez; se puede ignorar y abrir después. Las 12 guías se filtran por rol y permiten salir, continuar y repetir, conservando progreso local por cuenta/rol y versión.
+**Recorridos de Tinku** está disponible en el menú y en Ayuda, también para invitados. **Ver guía** separa las guías propias de la sección de los demás recorridos. Inicio ofrece una introducción una sola vez; se puede ignorar y abrir después. Las 12 guías se filtran por rol y permiten salir, continuar y repetir, conservando progreso local por cuenta/rol y versión de App.
 
-El catálogo se genera desde `../contracts/guides/catalog.json`. ShowCaseView resalta los controles; las guías permiten búsquedas de consulta y explican las operaciones que guardan o cobran sin ejecutarlas. No requieren cambios de API ni migraciones. Ver [arquitectura y mantenimiento](../docs/guided-tours.md).
+El catálogo se genera desde `../contracts/guides/catalog.json`. ShowCaseView resalta controles concretos: campos de formulario, fechas, imágenes, modalidades de retiro, seguimiento y QR vigente. Para las fichas de evento y producto se consultan registros existentes de la API; la preparación de compra usa el widget real con confirmación deshabilitada. Transporte puede seleccionar una línea existente y Almacenes revela la pestaña correspondiente, sin guardar cambios. Si falta un ejemplo, el texto explica la indisponibilidad en lugar de afirmar que el control se abrió. No requieren endpoints ni migraciones nuevos. Ver [arquitectura, pantallas y revisión local en Android](../docs/guided-tours.md).
 
 ## Monedero y validación de retiros
 

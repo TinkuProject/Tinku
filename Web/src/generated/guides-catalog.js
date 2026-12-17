@@ -22,30 +22,28 @@ export const GUIDE_CATALOG = {
               "screen": "home",
               "target": "header",
               "title": "Tu punto de partida",
-              "body": "Inicio reúne accesos para descubrir Tinku. Con una cuenta de socio o administración también muestra tu resumen de trabajo."
+              "body": "Inicio es la entrada a Tinku. Para invitados y usuarios reúne accesos para descubrir lugares; socios y administradores tienen un resumen de trabajo."
             },
             {
               "id": "explore",
               "screen": "explore",
               "target": "search",
               "title": "Descubre lugares",
-              "body": "Busca negocios, servicios, eventos y lugares turísticos. Puedes explorar sin iniciar sesión.",
-              "interactive": true
+              "body": "Este buscador consulta negocios, servicios, eventos y turismo. Puedes explorar sin una cuenta."
             },
             {
               "id": "catalog",
               "screen": "marketplace",
               "target": "search",
               "title": "Encuentra productos",
-              "body": "El catálogo es público. Para comprar y seguir pedidos necesitas una cuenta.",
-              "interactive": true
+              "body": "Este buscador consulta el catálogo público de productos. Comprar y seguir pedidos requiere una cuenta."
             },
             {
               "id": "activity",
               "screen": "orders",
               "target": "header",
               "title": "Tus compras",
-              "body": "Actividad muestra el seguimiento de tus pedidos. El QR o la clave aparecen cuando el pedido está listo y vigente.",
+              "body": "Mis compras reúne tus pedidos y retiros. Después de esta introducción, el recorrido Comprar y retirar explica sus estados y códigos.",
               "roles": [
                 "user",
                 "partner",
@@ -56,9 +54,9 @@ export const GUIDE_CATALOG = {
             {
               "id": "account",
               "screen": "account",
-              "target": "header",
-              "title": "Tu cuenta y herramientas",
-              "body": "Desde Cuenta puedes gestionar tu perfil y acceder a las herramientas que corresponden a tu rol.",
+              "target": "profile",
+              "title": "Tu cuenta",
+              "body": "Esta tarjeta identifica la cuenta activa y reúne los accesos para editar tus datos o cambiar tu contraseña.",
               "roles": [
                 "user",
                 "partner",
@@ -70,9 +68,13 @@ export const GUIDE_CATALOG = {
               "id": "help",
               "screen": "home",
               "target": "guide-help",
-              "title": "Vuelve cuando quieras",
-              "body": "El botón de guía y el menú Recorridos de Tinku permiten repetir esta introducción o elegir un módulo."
+              "title": "Elige una guía por módulo",
+              "body": "El signo de pregunta abre las guías de la sección. También puedes entrar por Menú → Recorridos de Tinku para continuar o repetir cualquier módulo disponible."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "home"
           ]
         },
         "web": {
@@ -137,34 +139,39 @@ export const GUIDE_CATALOG = {
           ],
           "steps": [
             {
-              "id": "search",
-              "screen": "explore",
-              "target": "search",
-              "title": "Busca lo que necesitas",
-              "body": "Escribe un nombre o una palabra y realiza la búsqueda. Los resultados y el mapa reflejan los filtros actuales.",
-              "interactive": true
-            },
-            {
               "id": "types",
               "screen": "explore",
               "target": "filters",
               "title": "Elige qué descubrir",
-              "body": "Cambia entre negocios, lugares, eventos y servicios; luego acota por categoría."
+              "body": "Estos filtros cambian entre negocios, lugares, eventos y servicios. Las categorías permiten acotar cada tipo."
+            },
+            {
+              "id": "search",
+              "screen": "explore",
+              "target": "search",
+              "title": "Busca lo que necesitas",
+              "body": "Escribe un nombre o una palabra y confirma la búsqueda. El mapa y las fichas se actualizan con los filtros seleccionados.",
+              "interactive": true
             },
             {
               "id": "map",
               "screen": "explore",
               "target": "map",
-              "title": "Explora el mapa",
-              "body": "Los marcadores representan los resultados disponibles. La ubicación es opcional y se activa por decisión tuya."
+              "title": "Ubica los resultados",
+              "body": "Los marcadores corresponden a los resultados actuales. Consultar el mapa no exige activar tu ubicación."
             },
             {
               "id": "results",
               "screen": "explore",
               "target": "results",
-              "title": "Abre un detalle",
-              "body": "Las fichas permiten consultar información, contacto y opciones disponibles. Si la búsqueda no devuelve resultados, cambia los filtros."
+              "title": "Consulta una ficha",
+              "body": "Esta es una ficha de los resultados. Fuera de la guía puedes abrirla para consultar imágenes, descripción, dirección, contacto y transporte.",
+              "unavailableBody": "La búsqueda o los filtros actuales no devolvieron fichas. Sal de la guía para cambiar la búsqueda y vuelve a este paso; no se abrirá un detalle inexistente."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "explore"
           ]
         }
       }
@@ -188,30 +195,35 @@ export const GUIDE_CATALOG = {
               "id": "overview",
               "screen": "transport",
               "target": "header",
-              "title": "Consulta el transporte",
-              "body": "Aquí puedes consultar las líneas registradas y sus recorridos. El mapa no representa vehículos moviéndose en tiempo real."
+              "title": "Consulta las rutas registradas",
+              "body": "Este módulo muestra líneas y trazados registrados. No representa vehículos moviéndose en tiempo real."
             },
             {
               "id": "lines",
               "screen": "transport",
               "target": "lines",
-              "title": "Selecciona líneas",
-              "body": "Abre Ver líneas o Agregar para buscar y seleccionar una o varias líneas."
+              "title": "Elige una o varias líneas",
+              "body": "Ver líneas o Agregar abre el selector. Puedes buscar líneas y combinarlas en el mismo mapa."
             },
             {
               "id": "map",
               "screen": "transport",
               "target": "map",
-              "title": "Interpreta el trazado",
-              "body": "Cada línea usa un color. Sus puntos ordenados permiten visualizar ida y vuelta según los datos registrados."
+              "title": "Reconoce el trazado",
+              "body": "Para este ejemplo se conserva tu selección o se selecciona una línea existente. El color identifica su recorrido; los puntos y flechas distinguen el trazado disponible."
             },
             {
               "id": "detail",
               "screen": "transport",
-              "target": "header",
-              "title": "Revisa las paradas",
-              "body": "Con una línea seleccionada, Ver detalles abre su recorrido y paradas. Sin líneas disponibles puedes volver más tarde."
+              "target": "details",
+              "title": "Consulta recorrido y paradas",
+              "body": "Este botón abre los detalles de las líneas seleccionadas. Puedes revisar sus sentidos y paradas fuera de la guía.",
+              "unavailableBody": "No hay una línea seleccionada con detalles disponibles. Revisa el selector y la conexión antes de repetir este paso."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "transport"
           ]
         },
         "web": {
@@ -264,22 +276,49 @@ export const GUIDE_CATALOG = {
               "id": "discover",
               "screen": "events",
               "target": "header",
-              "title": "Encuentra un evento",
-              "body": "Consulta los eventos disponibles y abre una ficha para revisar fecha, lugar, costo y cupos."
+              "title": "Explora los eventos",
+              "body": "El listado reúne los eventos disponibles. Ahora abriremos una ficha existente para explicar sus datos."
+            },
+            {
+              "id": "schedule",
+              "screen": "event-detail",
+              "target": "schedule",
+              "title": "Revisa fecha y horario",
+              "body": "Este bloque muestra el inicio y fin del evento. Comprueba el día y el horario antes de reservar."
+            },
+            {
+              "id": "capacity",
+              "screen": "event-detail",
+              "target": "capacity",
+              "title": "Comprueba el cupo",
+              "body": "Aquí se muestra la capacidad y la cantidad de reservas confirmadas. La disponibilidad puede cambiar."
+            },
+            {
+              "id": "price",
+              "screen": "event-detail",
+              "target": "price",
+              "title": "Consulta el costo",
+              "body": "El precio distingue eventos gratuitos y eventos que consumen Tinkus. La guía solo consulta la ficha y no realiza reservas."
             },
             {
               "id": "reserve",
-              "screen": "events",
-              "target": "content",
-              "title": "Antes de reservar",
-              "body": "Una reserva puede ser gratuita o consumir Tinkus. Revisa los datos antes de confirmar; esta guía no realiza reservas."
+              "screen": "event-detail",
+              "target": "attend",
+              "title": "Reserva y consulta tu entrada",
+              "body": "Este apartado permite iniciar sesión, reservar o consultar tu asistencia, según tu cuenta y el estado del evento. Si tienes reserva, sus condiciones determinan cuándo puedes generar tu QR. No se confirma ni valida ninguna entrada durante la guía.",
+              "roles": [
+                "guest",
+                "user",
+                "partner"
+              ],
+              "unavailableBody": "Tu cuenta administra este evento o no tiene una acción de asistencia disponible. El organizador gestiona asistentes desde su propio recorrido; la guía no genera una reserva para sí mismo."
             },
             {
               "id": "calendar",
               "screen": "calendar",
-              "target": "header",
-              "title": "Tu calendario",
-              "body": "Aquí se reúnen los eventos a los que asistirás y los que organizas.",
+              "target": "month",
+              "title": "Ubica tus fechas",
+              "body": "El calendario marca los eventos que organizas y aquellos a los que asistirás. Selecciona una fecha fuera de la guía para consultar sus fichas.",
               "roles": [
                 "user",
                 "partner",
@@ -288,18 +327,25 @@ export const GUIDE_CATALOG = {
               ]
             },
             {
-              "id": "ticket",
+              "id": "calendar-events",
               "screen": "calendar",
-              "target": "content",
-              "title": "Presenta tu entrada",
-              "body": "Desde una asistencia confirmada puedes generar el QR válido para el día del evento. Cada entrada se valida según sus condiciones.",
+              "target": "events",
+              "title": "Abre el evento de tu calendario",
+              "body": "Estas fichas indican si organizas o asistes y muestran las fechas. Al abrir una asistencia puedes consultar sus opciones de entrada; el QR depende del día y de la vigencia.",
               "roles": [
                 "user",
                 "partner",
                 "admin",
                 "master"
-              ]
+              ],
+              "unavailableBody": "No hay fichas para la fecha seleccionada ni un próximo evento disponible. El calendario no crea reservas; consulta otra fecha o reserva un evento antes de repetir este paso."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "events",
+            "event-detail",
+            "calendar"
           ]
         }
       }
@@ -321,23 +367,65 @@ export const GUIDE_CATALOG = {
               "id": "list",
               "screen": "organizer",
               "target": "header",
-              "title": "Tus eventos",
-              "body": "Consulta los eventos que administras y sus estados."
+              "title": "Organiza tus eventos",
+              "body": "Desde este listado consultas los eventos administrados, sus estados y filtros. Revisaremos el formulario sin enviar una publicación."
             },
             {
               "id": "create",
-              "screen": "organizer",
-              "target": "create",
-              "title": "Prepara la publicación",
-              "body": "El formulario solicita información, ubicación, fechas, capacidad e imágenes. La aprobación depende del flujo vigente."
+              "screen": "event-form",
+              "target": "basics",
+              "title": "Completa la información",
+              "body": "Aquí se ingresan nombre, descripción, capacidad y costo. La categoría y la relación con un negocio completan la información del formulario."
+            },
+            {
+              "id": "dates",
+              "screen": "event-form",
+              "target": "dates",
+              "title": "Define inicio y fin",
+              "body": "Los selectores establecen las fechas y horas. El fin debe ser posterior al inicio y respetar las validaciones del evento."
+            },
+            {
+              "id": "location",
+              "screen": "event-form",
+              "target": "location",
+              "title": "Indica dónde se realiza",
+              "body": "El mapa y la dirección definen la ubicación del evento. Durante la guía no se cambia la selección."
+            },
+            {
+              "id": "media",
+              "screen": "event-form",
+              "target": "media",
+              "title": "Prepara las imágenes",
+              "body": "Este selector adjunta las imágenes del evento. Si eliges archivos, deben cumplir la política de formatos y tamaño; una carga fallida no debe dejar un registro a medias."
+            },
+            {
+              "id": "submit",
+              "screen": "event-form",
+              "target": "submit",
+              "title": "Revisa antes de crear",
+              "body": "Este botón envía el formulario en el uso normal. Está bloqueado durante la explicación: no se crea, cobra ni publica ningún evento."
             },
             {
               "id": "attendees",
-              "screen": "organizer",
-              "target": "content",
-              "title": "Reservas y asistencia",
-              "body": "Desde el evento correspondiente puedes gestionar asistentes y validar entradas con QR. La guía no valida entradas ni modifica eventos."
+              "screen": "event-manage",
+              "target": "attendees",
+              "title": "Consulta tus asistentes",
+              "body": "Abrimos un evento que ya administras y su sección Asistentes. Aquí se consultan las entradas y sus asistencias, sin modificar el evento.",
+              "unavailableBody": "No se pudo abrir un evento administrado por tu cuenta. Crea o selecciona un evento autorizado fuera de la guía antes de repetir este paso."
+            },
+            {
+              "id": "validate",
+              "screen": "event-manage",
+              "target": "validate",
+              "title": "Valida una entrada una sola vez",
+              "body": "Validar QR inicia la operación normal de control de entradas. Una validación real utiliza el pase; la guía resalta el botón pero no abre la cámara ni valida asistentes."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "organizer",
+            "event-form",
+            "event-manage"
           ]
         },
         "web": {
@@ -388,30 +476,56 @@ export const GUIDE_CATALOG = {
               "id": "list",
               "screen": "business",
               "target": "header",
-              "title": "Tus negocios y servicios",
-              "body": "Desde aquí gestionas los negocios que tienes autorizados."
+              "title": "Gestiona tus negocios",
+              "body": "El listado muestra negocios autorizados y sus estados. Revisaremos las secciones del formulario sin crear registros."
             },
             {
               "id": "create",
-              "screen": "business",
-              "target": "create",
-              "title": "Crear un negocio",
-              "body": "Completa la información y adjunta imágenes si corresponde. La API valida datos, archivos y duplicados antes de crear."
+              "screen": "business-form",
+              "target": "basics",
+              "title": "Información del negocio",
+              "body": "Aquí se completan nombre, datos de contacto y descripción. La categoría se elige en este mismo formulario. La API conserva las validaciones de datos y duplicados."
             },
             {
-              "id": "details",
-              "screen": "business",
-              "target": "content",
-              "title": "Mantén la ficha actualizada",
-              "body": "Cada negocio agrupa productos, horarios, redes, promociones y certificaciones según las herramientas disponibles."
+              "id": "location",
+              "screen": "business-form",
+              "target": "location",
+              "title": "Ubicación del establecimiento",
+              "body": "Este mapa y su dirección ubican el negocio. Es un dato del establecimiento, independiente del permiso de ubicación del teléfono."
+            },
+            {
+              "id": "hours",
+              "screen": "business-form",
+              "target": "hours",
+              "title": "Horarios de atención",
+              "body": "Selecciona días y franjas de atención, con atajos para horarios habituales. Las redes sociales se encuentran inmediatamente antes de esta sección."
+            },
+            {
+              "id": "media",
+              "screen": "business-form",
+              "target": "media",
+              "title": "Imágenes de la ficha",
+              "body": "Desde aquí se adjuntan o quitan imágenes antes de enviar. Los formatos, el tamaño y las cargas se validan con la política compartida de medios."
+            },
+            {
+              "id": "submit",
+              "screen": "business-form",
+              "target": "submit",
+              "title": "Guarda cuando esté completo",
+              "body": "Guardar envía los datos en el uso normal. La guía bloquea este control y no crea un negocio ni altera una ficha existente."
             },
             {
               "id": "permissions",
               "screen": "account",
-              "target": "header",
-              "title": "Tus herramientas",
-              "body": "Gestionar Servicios reúne los accesos comerciales. Los cambios y revisiones conservan sus permisos normales."
+              "target": "presence",
+              "title": "Accesos de presencia comercial",
+              "body": "Presencia reúne negocios, eventos, servicios e impulsos. Catálogo y ventas agrupa productos, promociones, ventas y almacenes; cada operación mantiene sus permisos."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "business",
+            "business-form"
           ]
         },
         "web": {
@@ -474,49 +588,121 @@ export const GUIDE_CATALOG = {
               "screen": "marketplace",
               "target": "search",
               "title": "Busca productos",
-              "body": "Encuentra productos por su nombre o por el negocio que los publica.",
-              "interactive": true
+              "body": "El buscador filtra publicaciones por producto o negocio."
             },
             {
               "id": "filters",
               "screen": "marketplace",
               "target": "filters",
-              "title": "Acota los resultados",
-              "body": "Los filtros permiten elegir disponibilidad, volumen y rango de Tinkus."
+              "title": "Filtra el catálogo",
+              "body": "Este botón permite filtrar disponibilidad, volumen y rango de Tinkus."
+            },
+            {
+              "id": "product",
+              "screen": "product-detail",
+              "target": "summary",
+              "title": "Consulta el producto",
+              "body": "Este es un producto real del catálogo. La ficha muestra imagen, negocio, disponibilidad, precio y volumen. Los controles de esta vista de la guía están deshabilitados."
+            },
+            {
+              "id": "access",
+              "screen": "product-detail",
+              "target": "access",
+              "title": "Inicia sesión para comprar",
+              "body": "Puedes consultar el catálogo sin una cuenta. Este aviso explica que la compra y el seguimiento del retiro requieren iniciar sesión.",
+              "roles": [
+                "guest"
+              ]
             },
             {
               "id": "checkout",
-              "screen": "marketplace",
-              "target": "header",
-              "title": "Antes de comprar",
-              "body": "En el detalle de un producto puedes revisar cantidad, total y opciones de retiro en tienda o almacén. La compra necesita sesión y confirmación expresa."
+              "screen": "checkout",
+              "target": "quantity",
+              "title": "Revisa la cantidad",
+              "body": "Esta es la pantalla real de preparación de compra, con un producto existente de otro negocio. La cantidad está limitada por el stock y no se confirma ningún pedido.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
+            },
+            {
+              "id": "store",
+              "screen": "checkout",
+              "target": "store",
+              "title": "Retiro en tienda",
+              "body": "Esta alternativa permite recoger el producto en el propio negocio, cuando está habilitada.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ],
+              "unavailableBody": "El negocio de este ejemplo no tiene retiro en tienda habilitado. Solo se muestran las modalidades realmente disponibles; la guía no cambia su configuración."
+            },
+            {
+              "id": "warehouse",
+              "screen": "checkout",
+              "target": "warehouse",
+              "title": "Retiro en almacén",
+              "body": "Esta alternativa permite recoger en un almacén habilitado. El encargado debe preparar el pedido antes de que esté listo para retirar.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ],
+              "unavailableBody": "No hay un almacén habilitado para el producto de este ejemplo. La guía no inventa una modalidad ni registra un almacén."
+            },
+            {
+              "id": "total",
+              "screen": "checkout",
+              "target": "total",
+              "title": "Comprueba el total",
+              "body": "El total desglosa los productos y el cargo de almacén, si corresponde. Confirmar compra permanece deshabilitado en esta vista de la guía.",
+              "roles": [
+                "user",
+                "partner",
+                "admin",
+                "master"
+              ]
             },
             {
               "id": "tracking",
               "screen": "orders",
-              "target": "header",
-              "title": "Sigue tu pedido",
-              "body": "Revisa estados y notificaciones desde Mis compras. Esta guía solo consulta tus pedidos existentes.",
+              "target": "tracking",
+              "title": "Sigue el estado del pedido",
+              "body": "Este seguimiento pertenece a uno de tus pedidos existentes. Los estados indican el avance y las acciones disponibles; la guía no cambia sus estados.",
               "roles": [
                 "user",
                 "partner",
                 "admin",
                 "master"
-              ]
+              ],
+              "unavailableBody": "La cuenta no tiene un pedido disponible para mostrar su seguimiento. Realiza una compra fuera de la guía antes de repetir este paso."
             },
             {
               "id": "pickup",
               "screen": "orders",
-              "target": "content",
-              "title": "Retiro con QR o clave",
-              "body": "Cuando esté listo y vigente, presenta el código del pedido. Puedes consultar la foto del estado del producto si el responsable adjuntó una.",
+              "target": "pickup",
+              "title": "Presenta el QR o la clave",
+              "body": "Este código pertenece a un pedido listo y vigente. Preséntalo al responsable del retiro. Si se adjuntó una foto del estado del producto, también puedes consultarla en el pedido.",
               "roles": [
                 "user",
                 "partner",
                 "admin",
                 "master"
-              ]
+              ],
+              "unavailableBody": "No hay un pedido listo y vigente con código disponible para esta cuenta. El QR aparece después de la preparación; un pedido pagado, cancelado o vencido no equivale a un retiro habilitado."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "marketplace",
+            "product-detail",
+            "checkout",
+            "orders"
           ]
         }
       }
@@ -538,37 +724,44 @@ export const GUIDE_CATALOG = {
               "id": "publications",
               "screen": "sales",
               "target": "header",
-              "title": "Publicaciones y ventas",
-              "body": "Tus publicaciones indican stock, precio y estado. Los cargos se informan antes de confirmar una operación real."
+              "title": "Consulta tus publicaciones",
+              "body": "Aquí se administran las publicaciones de los negocios autorizados y se consulta su precio, stock y estado."
             },
             {
               "id": "publish",
               "screen": "sales",
               "target": "create",
-              "title": "Publica tu catálogo",
-              "body": "Selecciona un producto de un negocio autorizado y revisa las condiciones antes de publicar."
+              "title": "Prepara una publicación",
+              "body": "Este acceso permite seleccionar un producto, definir stock y revisar el costo antes de publicar. La guía no abre una operación de cobro ni confirma publicaciones."
             },
             {
               "id": "orders",
               "screen": "sales-orders",
-              "target": "header",
-              "title": "Pedidos recibidos",
-              "body": "Aquí aparecen las compras de tus publicaciones. Cada pedido indica su estado y las acciones disponibles para prepararlo."
+              "target": "preparation",
+              "title": "Avanza la preparación del pedido",
+              "body": "Este botón inicia la preparación o marca listo un retiro en tienda, según su estado actual. Si el retiro es en almacén, el encargado lo marca listo desde Almacenes. Durante la guía el botón no se ejecuta.",
+              "unavailableBody": "No hay un pedido con preparación pendiente disponible para mostrar este botón. Un pedido ya listo, entregado o cancelado no tiene la misma acción. No se crean ventas para completar la guía."
             },
             {
-              "id": "prepare",
+              "id": "condition",
               "screen": "sales-orders",
-              "target": "header",
-              "title": "Preparación y entrega",
-              "body": "Los responsables avanzan sus ventas desde Pedidos recibidos. Al marcar listo pueden adjuntar una foto opcional, que queda como constancia."
+              "target": "condition",
+              "title": "Deja constancia del estado del producto",
+              "body": "Registrar estado del producto permite adjuntar una foto opcional antes del retiro. Si ya existe una constancia, aquí puedes consultarla; no se reemplaza. La guía no abre la cámara ni envía archivos.",
+              "unavailableBody": "No hay un retiro listo y vigente con este control ni una constancia guardada para mostrar. La foto es opcional; también puede adjuntarse al marcar listo un retiro en tienda."
             },
             {
               "id": "validate",
               "screen": "sales-orders",
-              "target": "content",
-              "title": "Confirmación del retiro",
-              "body": "El responsable valida el QR o la clave que presenta el comprador. Solo la operación real confirmada completa la entrega y su liquidación."
+              "target": "validate",
+              "title": "Valida el retiro en tienda",
+              "body": "Este botón abre la lectura de QR o ingreso de clave. La foto opcional se adjunta al marcar listo y queda como constancia. Durante la guía no se abre el escáner ni se confirma una entrega."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "sales",
+            "sales-orders"
           ]
         }
       }
@@ -591,29 +784,58 @@ export const GUIDE_CATALOG = {
               "screen": "warehouses",
               "target": "header",
               "title": "Almacenes y modalidades",
-              "body": "Consulta tus almacenes y la configuración de retiro de los negocios autorizados."
+              "body": "Este módulo reúne almacenes autorizados y opciones de entrega por negocio."
             },
             {
               "id": "requests",
               "screen": "warehouses",
               "target": "requests",
-              "title": "Solicitudes de stock",
-              "body": "El negocio solicita enviar productos; el almacén acepta o rechaza según corresponda."
+              "title": "Consulta las solicitudes recibidas",
+              "body": "La guía abre la pestaña Solicitudes. El almacén acepta o rechaza un envío; después el negocio lo despacha y el encargado registra la recepción. Ninguna de esas operaciones se ejecuta aquí."
             },
             {
               "id": "inventory",
               "screen": "warehouses",
-              "target": "content",
-              "title": "Envío, recepción e inventario",
-              "body": "Después de aceptar, el negocio confirma el envío y el almacén registra la recepción. Las ubicaciones identifican zonas y estantes."
+              "target": "inventory",
+              "title": "Consulta el inventario autorizado",
+              "body": "La guía vuelve a Almacenes. Inventario abre las existencias del almacén y Ubicaciones permite organizar zonas y estantes. Estos controles aparecen solo para responsables autorizados.",
+              "unavailableBody": "No hay un almacén administrable con inventario disponible para tu cuenta. Un almacén asociado para retiro no concede permiso para modificar sus existencias."
             },
             {
               "id": "pickup",
-              "screen": "warehouses",
-              "target": "pickup",
-              "title": "Pedidos para retirar",
-              "body": "El encargado marca pedidos listos, puede adjuntar una foto y valida el retiro. Las herramientas de cada almacén dependen de su titularidad; aquí no se modifican existencias ni estados."
+              "screen": "warehouse-orders",
+              "target": "header",
+              "title": "Pedidos para retirar del almacén",
+              "body": "Esta pantalla corresponde al encargado del almacén, y reúne sus pedidos de retiro. No es el listado de ventas de la tienda."
+            },
+            {
+              "id": "prepare",
+              "screen": "warehouse-orders",
+              "target": "preparation",
+              "title": "Marca el retiro listo desde el almacén",
+              "body": "Este botón permite al encargado marcar listo el pedido y adjuntar una foto opcional antes del retiro. Solo se explica la acción: el recorrido no cambia el estado del pedido.",
+              "unavailableBody": "No hay un pedido con preparación pendiente disponible para un almacén de esta cuenta. Los pedidos ya listos, entregados o cancelados no muestran este botón."
+            },
+            {
+              "id": "condition",
+              "screen": "warehouse-orders",
+              "target": "condition",
+              "title": "Registra o consulta la constancia",
+              "body": "Antes de entregar, Registrar estado del producto permite adjuntar una foto opcional de cómo se encuentra. Si ya hay una foto, se muestra la constancia guardada y no se reemplaza. La guía no toma ni sube imágenes.",
+              "unavailableBody": "No hay un retiro listo y vigente con este control ni una constancia guardada en los pedidos de este almacén. La foto es opcional y también puede adjuntarse al marcar listo el pedido."
+            },
+            {
+              "id": "validate",
+              "screen": "warehouse-orders",
+              "target": "validate",
+              "title": "Valida la entrega al comprador",
+              "body": "Este acceso lee el QR o la clave presentada por el comprador. Solo una validación real y confirmada completa la entrega; este recorrido no la ejecuta."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "warehouses",
+            "warehouse-orders"
           ]
         }
       }
@@ -636,30 +858,34 @@ export const GUIDE_CATALOG = {
               "id": "balance",
               "screen": "wallet",
               "target": "balance",
-              "title": "Tu saldo Tinku",
-              "body": "La tarjeta muestra el saldo de la cuenta y su identificación. Los movimientos y cobros se validan en la API."
+              "title": "Consulta tu saldo",
+              "body": "La tarjeta muestra el saldo cargado y la identificación de tu cuenta. Los movimientos y cobros los valida la API."
             },
             {
               "id": "actions",
               "screen": "wallet",
               "target": "actions",
-              "title": "Recargas y suscripciones",
-              "body": "Desde estos accesos puedes consultar paquetes, transacciones y planes. Una guía no genera pagos."
+              "title": "Recargas, historial y planes",
+              "body": "Estos accesos llevan a compra de monedas, transacciones y suscripciones. La guía no genera solicitudes ni pagos."
             },
             {
               "id": "activity",
               "screen": "wallet",
-              "target": "content",
-              "title": "Revisa tus movimientos",
-              "body": "El historial permite consultar cargos, compras, devoluciones y otras operaciones disponibles."
+              "target": "history",
+              "title": "Últimos movimientos",
+              "body": "Esta sección resume la actividad reciente. Transacciones permite consultar un historial más amplio, según los movimientos disponibles."
             },
             {
               "id": "cashout",
               "screen": "wallet",
               "target": "cashout",
-              "title": "Solicitar un retiro",
-              "body": "Revisa requisitos y condiciones antes de solicitar un cashout. Su revisión y pago externo siguen el proceso administrativo vigente."
+              "title": "Solicita un retiro con contexto",
+              "body": "Retirar Tinkus abre el proceso de solicitud y sus requisitos. La revisión y el pago externo siguen el circuito administrativo; la guía no solicita ni aprueba retiros."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "wallet"
           ]
         }
       }
@@ -681,24 +907,54 @@ export const GUIDE_CATALOG = {
             {
               "id": "profile",
               "screen": "account",
-              "target": "header",
-              "title": "Tu cuenta",
-              "body": "Aquí puedes editar tus datos y acceder a las herramientas de tu perfil."
+              "target": "profile",
+              "title": "Identifica tu cuenta",
+              "body": "Esta tarjeta muestra la cuenta activa. Comprueba que sea la cuenta correcta antes de utilizar herramientas privadas."
+            },
+            {
+              "id": "edit",
+              "screen": "account",
+              "target": "edit",
+              "title": "Edita tus datos",
+              "body": "Este botón abre tu perfil para actualizar información. La guía solo lo resalta; no cambia tus datos ni tu contraseña."
             },
             {
               "id": "tools",
               "screen": "account",
-              "target": "content",
-              "title": "Accesos según tu rol",
-              "body": "Usuarios, socios y administradores tienen herramientas diferentes. La guía respeta esos accesos."
+              "target": "presence",
+              "title": "Presencia de tu negocio",
+              "body": "Estos accesos agrupan negocios, eventos, servicios e impulsos. Solo se muestran para perfiles con herramientas comerciales.",
+              "roles": [
+                "partner",
+                "admin",
+                "master"
+              ]
+            },
+            {
+              "id": "catalogue",
+              "screen": "account",
+              "target": "catalogue",
+              "title": "Catálogo y ventas",
+              "body": "Aquí se accede a productos, promociones, ventas y almacenes. Cada módulo conserva la autorización de la API.",
+              "roles": [
+                "partner",
+                "admin",
+                "master"
+              ]
             },
             {
               "id": "notifications",
               "screen": "notifications",
-              "target": "header",
-              "title": "Tus notificaciones",
-              "body": "Consulta avisos y abre su contenido relacionado. Cerrar el recorrido no elimina ni marca avisos por sí mismo."
+              "target": "list",
+              "title": "Consulta tus avisos",
+              "body": "Esta sección muestra las notificaciones de tu cuenta. Fuera de la guía puedes abrir su contenido relacionado; el recorrido no marca ni elimina avisos.",
+              "unavailableBody": "La cuenta no tiene avisos disponibles con la búsqueda actual. La guía no fabrica notificaciones; vuelve cuando exista actividad."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "account",
+            "notifications"
           ]
         },
         "web": {
@@ -751,22 +1007,28 @@ export const GUIDE_CATALOG = {
               "screen": "home",
               "target": "header",
               "title": "Resumen administrativo",
-              "body": "Inicio reúne los indicadores y tareas pendientes disponibles para tu cuenta."
+              "body": "Inicio reúne los indicadores y pendientes de tu cuenta administrativa."
             },
             {
               "id": "tools",
               "screen": "account",
-              "target": "content",
-              "title": "Herramientas de administración",
-              "body": "Desde Gestionar Servicios puedes revisar contenido, almacenes, reclamos y retiros según tus permisos."
+              "target": "administration",
+              "title": "Herramientas de revisión",
+              "body": "Esta sección contiene negocios, eventos y almacenes pendientes, reclamos y retiros. Cada acceso conserva sus permisos administrativos."
             },
             {
               "id": "review",
-              "screen": "account",
-              "target": "header",
-              "title": "Revisar con contexto",
-              "body": "Abre cada solicitud y comprueba sus datos y adjuntos antes de decidir. Las guías no aprueban ni rechazan solicitudes."
+              "screen": "admin-businesses",
+              "target": "example",
+              "title": "Revisa una solicitud concreta",
+              "body": "Esta es una solicitud existente de negocio pendiente. Comprueba su información antes de aprobar o rechazar en el uso normal; los botones quedan bloqueados durante la guía.",
+              "unavailableBody": "No hay una solicitud de negocio pendiente disponible. La guía no crea contenido pendiente ni cambia el estado de registros para mostrar una aprobación."
             }
+          ],
+          "version": 2,
+          "entryScreens": [
+            "home",
+            "admin-businesses"
           ]
         },
         "web": {

@@ -34,6 +34,7 @@ class FilterChipWidget extends StatelessWidget {
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(icon, size: 16, color: AppColors.darkBlue),
                 const SizedBox(width: 6),

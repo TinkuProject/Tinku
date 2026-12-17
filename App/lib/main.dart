@@ -2,6 +2,9 @@ import 'dart:async';
 import 'controllers/guides/guide_controller.dart';
 import 'widgets/guides/guide_widgets.dart';
 import 'views/support/guides_page.dart';
+import 'views/support/guide_examples.dart';
+import 'views/business/business_form.dart';
+import 'views/marketplace/marketplace_page.dart';
 
 import 'package:flutter/material.dart';
 import 'core/app_initializer.dart';
@@ -110,7 +113,8 @@ class MyApp extends StatelessWidget {
       ),
       navigatorObservers: [
         routeObserver,
-        if (context.read<GuideController?>() case final guides?) guides.observer,
+        if (context.read<GuideController?>() case final guides?)
+          guides.observer,
       ],
       navigatorKey: navigatorKey,
       scaffoldMessengerKey: rootMessengerKey,
@@ -211,6 +215,14 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/guides': (_) => const GuidesPage(),
+        '/guide/business-form': (_) => const BusinessFormPage(type: 'business'),
+        '/guide/event': (_) => const GuideEventExample(),
+        '/guide/organizer-event': (_) =>
+            const GuideEventExample(organizer: true),
+        '/guide/product': (_) => const MarketplaceGuideExample(),
+        '/guide/checkout': (_) => const MarketplaceGuideExample(checkout: true),
+        '/guide/warehouse-orders': (_) =>
+            const MarketplaceSalesOrdersPage(warehouseOrders: true),
         '/': (context) => const MenuZoom(mainScreen: SplashScreen()),
         '/login': (context) => const MenuZoom(mainScreen: LoginPage()),
         '/register': (context) => const MenuZoom(mainScreen: RegisterPage()),

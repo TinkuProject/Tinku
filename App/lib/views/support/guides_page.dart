@@ -34,20 +34,14 @@ class _GuidesPageState extends State<GuidesPage> {
   Widget build(BuildContext context) {
     final controller = context.watch<GuideController>();
     final screen = ModalRoute.of(context)?.settings.arguments as String?;
-    final guides = [...controller.available]
-      ..sort((a, b) {
-        final aRelevant = a
-            .stepsFor(controller.role)
-            .any((s) => s.screen == screen);
-        final bRelevant = b
-            .stepsFor(controller.role)
-            .any((s) => s.screen == screen);
-        return aRelevant == bRelevant
-            ? 0
-            : aRelevant
-            ? -1
-            : 1;
-      });
+    final available = controller.available;
+    final guides = [
+      ...available.where((g) => g.entryScreens.contains(screen)),
+      ...available.where((g) => !g.entryScreens.contains(screen)),
+    ];
+    final relevantCount = guides
+        .where((g) => g.entryScreens.contains(screen))
+        .length;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const CustomAppBar(title: 'Recorridos de Tinku'),
@@ -65,72 +59,77 @@ class _GuidesPageState extends State<GuidesPage> {
                   'Elige un módulo. Puedes salir, continuar y repetirlo cuando quieras. Las guías no realizan compras, pagos ni cambios en tus datos.',
                 ),
                 const SizedBox(height: 16),
-                for (final guide in guides)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            guide.title,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(guide.summary),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${controller.progressFor(guide).label} · ${guide.stepsFor(controller.role).length} pasos',
-                            style: const TextStyle(color: AppColors.darkBlue),
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              FilledButton(
-                                onPressed: _launching
-                                    ? null
-                                    : () => unawaited(
-                                        _start(
-                                          context,
-                                          controller,
-                                          guide,
-                                          false,
-                                        ),
-                                      ),
-                                child: Text(switch (controller
-                                    .progressFor(guide)
-                                    .status) {
-                                  'in_progress' => 'Continuar',
-                                  'completed' => 'Repetir',
-                                  _ => 'Comenzar',
-                                }),
-                              ),
-                              if (controller.progressFor(guide).status ==
-                                  'in_progress')
-                                TextButton(
-                                  onPressed: _launching
-                                      ? null
-                                      : () => unawaited(
-                                          _start(
-                                            context,
-                                            controller,
-                                            guide,
-                                            true,
-                                          ),
-                                        ),
-                                  child: const Text('Desde el inicio'),
-                                ),
-                            ],
-                          ),
-                        ],
+                for (
+                  var guideIndex = 0;
+                  guideIndex < guides.length;
+                  guideIndex++
+                ) ...[
+                  if (screen != null && guideIndex == 0 && relevantCount > 0)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Guías de esta sección',
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
-                  ),
+                  if (screen != null && guideIndex == relevantCount)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Otros recorridos',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  _guideCard(controller, guides[guideIndex]),
+                ],
               ],
             ),
     );
   }
+
+  Widget _guideCard(GuideController controller, GuideDefinition guide) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            guide.title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(guide.summary),
+          const SizedBox(height: 6),
+          Text(
+            '${controller.progressFor(guide).label} · ${guide.stepsFor(controller.role).length} pasos',
+            style: const TextStyle(color: AppColors.darkBlue),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              FilledButton(
+                onPressed: _launching
+                    ? null
+                    : () =>
+                          unawaited(_start(context, controller, guide, false)),
+                child: Text(switch (controller.progressFor(guide).status) {
+                  'in_progress' => 'Continuar',
+                  'completed' => 'Repetir',
+                  _ => 'Comenzar',
+                }),
+              ),
+              if (controller.progressFor(guide).status == 'in_progress')
+                TextButton(
+                  onPressed: _launching
+                      ? null
+                      : () =>
+                            unawaited(_start(context, controller, guide, true)),
+                  child: const Text('Desde el inicio'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

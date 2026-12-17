@@ -11,9 +11,10 @@ class HomeDashboardController extends ChangeNotifier {
   HomeDashboardModel? summary;
   bool loading = false;
   String? error;
+  bool _disposed = false;
 
   Future<void> load({bool refresh = false}) async {
-    if (loading) return;
+    if (_disposed || loading) return;
     loading = true;
     if (!refresh || summary == null) error = null;
     notifyListeners();
@@ -25,7 +26,13 @@ class HomeDashboardController extends ChangeNotifier {
       error = 'No pudimos actualizar tu resumen.';
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

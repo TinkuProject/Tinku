@@ -1,3 +1,4 @@
+import '../../guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../controllers/business/business_form_controller.dart';
@@ -36,23 +37,32 @@ class BusinessFormLayout extends StatelessWidget {
           const SizedBox(height: 20),
 
           AppFormSection(
-              title: "Información básica",
-              child: Column(children: [
-            BusinessTextFieldsSection(c: c),
-            const SizedBox(height: 12),
-            BusinessCategorySection(c: c),
-          ])),
+            title: "Información básica",
+            child: Column(
+              children: [
+                GuideTarget(
+                  id: 'business-form.basics',
+                  child: BusinessTextFieldsSection(c: c),
+                ),
+                const SizedBox(height: 12),
+                BusinessCategorySection(c: c),
+              ],
+            ),
+          ),
 
           AppFormSection(
             title: "Ubicación *",
             child: Column(
               children: [
-                LocationPickerSection(
-                  locC: locC,
-                  defaultCenter: const LatLng(-17.39, -66.15),
-                  polylines: c.transport.polylines,
-                  mapError: false,
-                  onTap: (pos) => locC.onTap(pos),
+                GuideTarget(
+                  id: 'business-form.location',
+                  child: LocationPickerSection(
+                    locC: locC,
+                    defaultCenter: const LatLng(-17.39, -66.15),
+                    polylines: c.transport.polylines,
+                    mapError: false,
+                    onTap: (pos) => locC.onTap(pos),
+                  ),
                 ),
               ],
             ),
@@ -65,24 +75,33 @@ class BusinessFormLayout extends StatelessWidget {
 
           AppFormSection(
             title: "Horarios *",
-            child: WeeklyHoursInput(controller: c.hours),
+            child: GuideTarget(
+              id: 'business-form.hours',
+              child: WeeklyHoursInput(controller: c.hours),
+            ),
           ),
 
           AppFormSection(
             title: "Imágenes",
-            child: MediaPickerSection(
-              images: c.media.items,
-              onAdd: () => c.media.pickFiles(context),
-              onRemove: c.media.removeItem,
+            child: GuideTarget(
+              id: 'business-form.media',
+              child: MediaPickerSection(
+                images: c.media.items,
+                onAdd: () => c.media.pickFiles(context),
+                onRemove: c.media.removeItem,
+              ),
             ),
           ),
 
           const SizedBox(height: 30),
 
-          SubmitButton(
-            loading: c.loading,
-            text: "Guardar",
-            onPressed: onSubmit,
+          GuideTarget(
+            id: 'business-form.submit',
+            child: SubmitButton(
+              loading: c.loading,
+              text: "Guardar",
+              onPressed: onSubmit,
+            ),
           ),
         ],
       ),

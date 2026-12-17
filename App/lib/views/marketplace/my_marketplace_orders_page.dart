@@ -1,4 +1,5 @@
 import '../../widgets/guides/guide_widgets.dart';
+import '../../controllers/guides/guide_controller.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -162,62 +163,79 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final displayOrders = [...orders];
+    if (context.watch<GuideController?>()?.step?.targetId == 'orders.pickup') {
+      displayOrders.sort(
+        (a, b) => (_shouldShowPickupPanel(b) ? 1 : 0).compareTo(
+          _shouldShowPickupPanel(a) ? 1 : 0,
+        ),
+      );
+    }
     return Scaffold(
-      appBar: const CustomAppBar(guideScreen: 'orders',
+      appBar: const CustomAppBar(
+        guideScreen: 'orders',
         title: 'Mis compras',
         subtitle: 'Pedidos y retiros del marketplace',
       ),
       backgroundColor: AppColors.background,
-      body: GuideTarget(id: 'orders.content', child: Stack(
-        children: [
-          if (error != null)
-            const Center(
-              child: AppEmptyState(
-                icon: Icons.error_outline,
-                title: 'No se pudieron cargar tus compras',
-                subtitle: 'Desliza para reintentar o vuelve a entrar.',
-                iconColor: AppColors.error,
-              ),
-            )
-          else if (!loading && orders.isEmpty)
-            const Center(
-              child: AppEmptyState(
-                icon: Icons.shopping_bag_outlined,
-                title: 'Todavía no tienes compras',
-                subtitle:
-                    'Cuando compres productos, verás acá su estado y retiro.',
-                iconColor: AppColors.darkBlue,
-              ),
-            )
-          else
-            RefreshIndicator(
-              onRefresh: () => _load(reset: true),
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-                itemCount: orders.length + (hasMore ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index == orders.length) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: OutlinedButton(
-                        onPressed: loadingMore
-                            ? null
-                            : () => _load(reset: false),
-                        child: Text(loadingMore ? 'Cargando...' : 'Cargar más'),
-                      ),
-                    );
-                  }
+      body: GuideTarget(
+        id: 'orders.content',
+        child: Stack(
+          children: [
+            if (error != null)
+              const Center(
+                child: AppEmptyState(
+                  icon: Icons.error_outline,
+                  title: 'No se pudieron cargar tus compras',
+                  subtitle: 'Desliza para reintentar o vuelve a entrar.',
+                  iconColor: AppColors.error,
+                ),
+              )
+            else if (!loading && orders.isEmpty)
+              const Center(
+                child: GuideTarget(
+                  id: 'orders.empty',
+                  child: AppEmptyState(
+                    icon: Icons.shopping_bag_outlined,
+                    title: 'Todavía no tienes compras',
+                    subtitle:
+                        'Cuando compres productos, verás acá su estado y retiro.',
+                    iconColor: AppColors.darkBlue,
+                  ),
+                ),
+              )
+            else
+              RefreshIndicator(
+                onRefresh: () => _load(reset: true),
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+                  itemCount: displayOrders.length + (hasMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == displayOrders.length) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: OutlinedButton(
+                          onPressed: loadingMore
+                              ? null
+                              : () => _load(reset: false),
+                          child: Text(
+                            loadingMore ? 'Cargando...' : 'Cargar más',
+                          ),
+                        ),
+                      );
+                    }
 
-                  return _OrderCard(
-                    order: orders[index],
-                    onCancel: () => _cancelOrder(orders[index]),
-                  );
-                },
+                    return _OrderCard(
+                      order: displayOrders[index],
+                      onCancel: () => _cancelOrder(displayOrders[index]),
+                    );
+                  },
+                ),
               ),
-            ),
-          if (loading) const AppLoader(message: 'Cargando compras...'),
-        ],
-      )),
+            if (loading) const AppLoader(message: 'Cargando compras...'),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -287,9 +305,12 @@ class _OrderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          FlowTimelinePanel(
-            steps: FlowTimelineHelper.marketplaceOrder(order),
-            title: 'Seguimiento del pedido',
+          GuideTarget(
+            id: 'orders.tracking',
+            child: FlowTimelinePanel(
+              steps: FlowTimelineHelper.marketplaceOrder(order),
+              title: 'Seguimiento del pedido',
+            ),
           ),
           const SizedBox(height: 12),
           _PickupNotice(order: order),
@@ -307,7 +328,10 @@ class _OrderCard extends StatelessWidget {
           ],
           if (_shouldShowPickupPanel(order)) ...[
             const SizedBox(height: 12),
-            _PickupCodePanel(order: order),
+            GuideTarget(
+              id: 'orders.pickup',
+              child: _PickupCodePanel(order: order),
+            ),
           ],
           if (order.status == 'paid') ...[
             const SizedBox(height: 10),

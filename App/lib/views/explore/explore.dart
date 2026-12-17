@@ -34,9 +34,7 @@ class ExplorePage extends StatelessWidget {
 
     return ChangeNotifierProvider(
       create: (_) {
-        final controller = ExploreController(
-          ExploreFeedService(auth),
-        );
+        final controller = ExploreController(ExploreFeedService(auth));
 
         if (initialType != null) {
           controller.selectedType = initialType!;
@@ -101,90 +99,103 @@ class _ExploreViewState extends State<_ExploreView> {
 
         return Scaffold(
           appBar: const CustomAppBar(guideScreen: 'explore', title: 'Explorar'),
-          body: GuideTarget(id: 'explore.content', child: Column(
-            children: [
-              /// HEADER
-              GuideTarget(id: 'explore.filters', child: _ExploreFilters(controller: controller)),
+          body: GuideTarget(
+            id: 'explore.content',
+            child: Column(
+              children: [
+                /// HEADER
+                GuideTarget(
+                  id: 'explore.filters',
+                  child: _ExploreFilters(controller: controller),
+                ),
 
-              /// 📜 CONTENIDO SCROLLEABLE
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: controller.refresh,
-                  child: ListView(
-                    controller: _scrollController,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      /// 🔎 SEARCH
-                      GuideTarget(id: 'explore.search', child: _SearchSection(controller: controller)),
-
-                      /// MAPA
-                      GuideTarget(id: 'explore.map', child: ExploreMap(markers: controller.markers)),
-
-                      const SizedBox(height: 20),
-
-                      /// HEADER RESULTADOS
-                      GuideTarget(id: 'explore.results', child: _ResultsHeader(total: totalResults)),
-
-                      const SizedBox(height: 10),
-
-                      /// RESULTADOS
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        child: totalResults == 0
-                            ? const EmptyResults()
-                            : ExploreResultsSection(
-                                key: ValueKey(totalResults),
-                                businesses: businesses,
-                                touristPlaces: touristPlaces,
-                                events: events,
-                                getBusinessImage: controller.businessImage,
-                                getTouristImage: controller.touristImage,
-                                getEventImage: controller.eventImage,
-                                getCategory: controller.categoryLabel,
-                                getRating: controller.getRating,
-                                getPrice: controller.getPrice,
-                                onBusinessTap: (b) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          BusinessDetailPage(business: b),
-                                    ),
-                                  );
-                                },
-                                onTouristTap: (p) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          TouristPlaceDetail(place: p),
-                                    ),
-                                  );
-                                },
-                                onEventTap: (e) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => EventDetailPage(event: e),
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-
-                      if (controller.loadingMore)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20),
-                          child: Center(child: CircularProgressIndicator()),
+                /// 📜 CONTENIDO SCROLLEABLE
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: controller.refresh,
+                    child: ListView(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        /// 🔎 SEARCH
+                        GuideTarget(
+                          id: 'explore.search',
+                          child: _SearchSection(controller: controller),
                         ),
 
-                      const SizedBox(height: 24),
-                    ],
+                        /// MAPA
+                        GuideTarget(
+                          id: 'explore.map',
+                          child: ExploreMap(markers: controller.markers),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        /// HEADER RESULTADOS
+                        _ResultsHeader(total: totalResults),
+
+                        const SizedBox(height: 10),
+
+                        /// RESULTADOS
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 300),
+                          child: totalResults == 0
+                              ? const EmptyResults()
+                              : ExploreResultsSection(
+                                  key: ValueKey(totalResults),
+                                  businesses: businesses,
+                                  touristPlaces: touristPlaces,
+                                  events: events,
+                                  getBusinessImage: controller.businessImage,
+                                  getTouristImage: controller.touristImage,
+                                  getEventImage: controller.eventImage,
+                                  getCategory: controller.categoryLabel,
+                                  getRating: controller.getRating,
+                                  getPrice: controller.getPrice,
+                                  onBusinessTap: (b) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            BusinessDetailPage(business: b),
+                                      ),
+                                    );
+                                  },
+                                  onTouristTap: (p) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            TouristPlaceDetail(place: p),
+                                      ),
+                                    );
+                                  },
+                                  onEventTap: (e) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            EventDetailPage(event: e),
+                                      ),
+                                    );
+                                  },
+                                ),
+                        ),
+
+                        if (controller.loadingMore)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          )),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -218,7 +229,7 @@ class _ExploreFilters extends StatelessWidget {
               'business',
               'tourist_place',
               'event',
-              'service'
+              'service',
             ],
             selectedType: controller.selectedType,
             onTypeSelected: controller.updateType,
@@ -266,7 +277,8 @@ class _SearchSection extends StatelessWidget {
         hintText: "Buscar lugares...",
         initialValue: controller.query,
         onChanged: (v) => controller.searchCtrl.text = v,
-        onSubmitted: (_) => context.read<GuideController?>()?.action('explore.search'),
+        onSubmitted: (_) =>
+            context.read<GuideController?>()?.action('explore.search'),
       ),
     );
   }
@@ -300,10 +312,7 @@ class _ResultsHeader extends StatelessWidget {
           const SizedBox(width: 10),
           const Text(
             "lugares encontrados",
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
         ],
       ),

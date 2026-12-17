@@ -6,6 +6,51 @@ import 'package:showcaseview/showcaseview.dart';
 import '../../controllers/guides/guide_controller.dart';
 import '../../providers/user_provider.dart';
 import '../../ui/themes/colors.dart';
+import '../../models/guide_model.dart';
+
+/// Only prepares presentation state; callbacks must not save or charge.
+class GuidePreparation extends StatefulWidget {
+  const GuidePreparation({
+    super.key,
+    required this.screen,
+    required this.prepare,
+    required this.child,
+  });
+  final String screen;
+  final Future<void> Function(GuideStep) prepare;
+  final Widget child;
+  @override
+  State<GuidePreparation> createState() => _GuidePreparationState();
+}
+
+class _GuidePreparationState extends State<GuidePreparation> {
+  final GlobalKey _key = GlobalKey();
+  GuideController? _controller;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = context.read<GuideController?>();
+    if (_controller != next) {
+      _controller?.unregisterPreparation(widget.screen, _key);
+      _controller = next;
+      next?.registerPreparation(
+        widget.screen,
+        _key,
+        (step) => widget.prepare(step),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.unregisterPreparation(widget.screen, _key);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      KeyedSubtree(key: _key, child: widget.child);
+}
 
 class GuideHost extends StatefulWidget {
   const GuideHost({super.key, required this.child});
@@ -62,9 +107,15 @@ class _GuideHostState extends State<GuideHost> {
 }
 
 class GuideTarget extends StatefulWidget {
-  const GuideTarget({super.key, required this.id, required this.child});
+  const GuideTarget({
+    super.key,
+    required this.id,
+    required this.child,
+    this.available = true,
+  });
   final String id;
   final Widget child;
+  final bool available;
   @override
   State<GuideTarget> createState() => _GuideTargetState();
 }
@@ -91,6 +142,10 @@ class _GuideTargetState extends State<GuideTarget> {
       _controller?.unregister(oldWidget.id, _target);
       _controller?.register(widget.id, _target, _showcase);
     }
+    if (oldWidget.available && !widget.available) {
+      _controller?.unregister(widget.id, _target);
+      _controller?.register(widget.id, _target, _showcase);
+    }
   }
 
   @override
@@ -102,7 +157,7 @@ class _GuideTargetState extends State<GuideTarget> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    if (controller?.view == null) return widget.child;
+    if (controller?.view == null || !widget.available) return widget.child;
     return KeyedSubtree(
       key: _target,
       child: AnimatedBuilder(
@@ -184,20 +239,11 @@ class GuideTooltip extends StatelessWidget {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                step?.body ?? '',
+                                controller.fallbackMessage ?? step?.body ?? '',
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                 ),
                               ),
-                              if (controller.fallbackMessage != null) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  controller.fallbackMessage!,
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),

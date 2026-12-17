@@ -1,3 +1,4 @@
+import '../guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,8 +21,7 @@ class CalendarEventsListSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currentUserId =
-        context.read<UserProvider>().user!.id;
+    final currentUserId = context.read<UserProvider>().user!.id;
 
     return SliverList.builder(
       itemCount: events.length,
@@ -30,22 +30,22 @@ class CalendarEventsListSection extends StatelessWidget {
         final isMulti = controller.isMultiDay(e);
 
         final medias = controller.mediaByEvent[e.id] ?? <MediaModel>[];
-        final imageUrl =
-        medias.isNotEmpty ? medias.first.url : null;
+        final imageUrl = medias.isNotEmpty ? medias.first.url : null;
 
-        return EventCard(
-          event: e,
-          isMulti: isMulti,
-          imageUrl: imageUrl,
-          currentUserId: currentUserId,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => EventDetailPage(event: e),
-              ),
-            );
-          },
+        return GuideTarget(
+          id: 'calendar.events',
+          child: EventCard(
+            event: e,
+            isMulti: isMulti,
+            imageUrl: imageUrl,
+            currentUserId: currentUserId,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => EventDetailPage(event: e)),
+              );
+            },
+          ),
         );
       },
     );

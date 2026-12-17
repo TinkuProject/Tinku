@@ -98,67 +98,70 @@ class _MyCalendarPageState extends State<MyCalendarPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: const CustomAppBar(guideScreen: 'calendar', title: 'Calendario'),
-      body: GuideTarget(id: 'calendar.content', child: c.loading
-          ? const AppLoader(message: 'Cargando calendario...')
-          : RefreshIndicator(
-              onRefresh: _onRefresh,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  /// 🧭 HEADER
-                  SliverToBoxAdapter(
-                    child: CalendarHeader(controller: c),
-                  ),
+      body: GuideTarget(
+        id: 'calendar.content',
+        child: c.loading
+            ? const AppLoader(message: 'Cargando calendario...')
+            : RefreshIndicator(
+                onRefresh: _onRefresh,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    /// 🧭 HEADER
+                    SliverToBoxAdapter(child: CalendarHeader(controller: c)),
 
-                  /// 📅 CALENDARIO
-                  SliverToBoxAdapter(
-                    child: CalendarWidget(controller: c),
-                  ),
-
-                  /// 🎯 LEYENDA
-                  const SliverToBoxAdapter(
-                    child: CalendarLegend(),
-                  ),
-
-                  /// 🧠 EMPTY STATES
-                  SliverToBoxAdapter(
-                    child: CalendarEmptyStates(
-                      controller: c,
-                      eventsForSelected: selectedEvents,
-                      hasUpcomingEvent: nextEvent != null,
-                    ),
-                  ),
-
-                  /// 📌 LISTA DE EVENTOS
-                  if (selectedEvents.isNotEmpty)
-                    CalendarEventsListSection(
-                      controller: c,
-                      events: selectedEvents,
-                    ),
-
-                  if (nextEvent != null) ...[
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(16, 4, 16, 6),
-                        child: Text(
-                          'Próximo evento',
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w800),
-                        ),
+                    /// 📅 CALENDARIO
+                    SliverToBoxAdapter(
+                      child: GuideTarget(
+                        id: 'calendar.month',
+                        child: CalendarWidget(controller: c),
                       ),
                     ),
-                    CalendarEventsListSection(
-                        controller: c, events: [nextEvent]),
-                  ],
 
-                  /// ⏳ EVENTOS PASADOS
-                  PastEventsSection(
-                    controller: c,
-                    pastEvents: c.pastEvents,
-                  ),
-                ],
+                    /// 🎯 LEYENDA
+                    const SliverToBoxAdapter(child: CalendarLegend()),
+
+                    /// 🧠 EMPTY STATES
+                    SliverToBoxAdapter(
+                      child: CalendarEmptyStates(
+                        controller: c,
+                        eventsForSelected: selectedEvents,
+                        hasUpcomingEvent: nextEvent != null,
+                      ),
+                    ),
+
+                    /// 📌 LISTA DE EVENTOS
+                    if (selectedEvents.isNotEmpty)
+                      CalendarEventsListSection(
+                        controller: c,
+                        events: selectedEvents,
+                      ),
+
+                    if (nextEvent != null) ...[
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, 6),
+                          child: Text(
+                            'Próximo evento',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      CalendarEventsListSection(
+                        controller: c,
+                        events: [nextEvent],
+                      ),
+                    ],
+
+                    /// ⏳ EVENTOS PASADOS
+                    PastEventsSection(controller: c, pastEvents: c.pastEvents),
+                  ],
+                ),
               ),
-            )),
+      ),
     );
   }
 }

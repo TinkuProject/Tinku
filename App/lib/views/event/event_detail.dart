@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:tinkuapp/core/enums.dart';
 import 'package:provider/provider.dart';
@@ -31,8 +32,15 @@ import '../../widgets/transport/transport_section.dart';
 
 class EventDetailPage extends StatefulWidget {
   final EventModel event;
+  final String guideScreen;
+  final int initialTab;
 
-  const EventDetailPage({super.key, required this.event});
+  const EventDetailPage({
+    super.key,
+    required this.event,
+    this.guideScreen = 'event-detail',
+    this.initialTab = 0,
+  });
 
   @override
   State<EventDetailPage> createState() => _EventDetailPageState();
@@ -85,19 +93,13 @@ class _EventDetailPageState extends State<EventDetailPage>
     _tabController = TabController(length: 3, vsync: this)
       ..addListener(_rebuild);
 
-    _carouselTimer = Timer.periodic(
-      const Duration(seconds: 3),
-          (_) {
-        if (!mounted) return;
-        c.advanceCarousel();
-      },
-    );
+    _carouselTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted) return;
+      c.advanceCarousel();
+    });
 
     Future.microtask(() async {
-      await c.init(
-        widget.event,
-        currentUserId: uid,
-      );
+      await c.init(widget.event, currentUserId: uid);
 
       if (!mounted) return;
 
@@ -113,6 +115,10 @@ class _EventDetailPageState extends State<EventDetailPage>
       setState(() {
         _initialLoading = false;
       });
+      _tabController.index = widget.initialTab.clamp(
+        0,
+        _tabController.length - 1,
+      );
     });
   }
 
@@ -134,11 +140,7 @@ class _EventDetailPageState extends State<EventDetailPage>
   @override
   Widget build(BuildContext context) {
     if (_initialLoading) {
-      return const Scaffold(
-        body: Center(
-          child: AppLoader(),
-        ),
-      );
+      return const Scaffold(body: Center(child: AppLoader()));
     }
 
     final e = c.event;
@@ -176,10 +178,13 @@ class _EventDetailPageState extends State<EventDetailPage>
             SliverToBoxAdapter(
               child: Stack(
                 children: [
-                  EventHero(
-                    title: e.name,
-                    medias: medias,
-                    isLoading: c.loadingMedia,
+                  GuideTarget(
+                    id: '${widget.guideScreen}.header',
+                    child: EventHero(
+                      title: e.name,
+                      medias: medias,
+                      isLoading: c.loadingMedia,
+                    ),
                   ),
                   Positioned(
                     top: 12,

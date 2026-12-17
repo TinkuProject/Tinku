@@ -51,10 +51,9 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
   bool _initialLoading = true;
 
   bool get _isService => widget.type.toLowerCase() == 'service';
-  String get _title =>
-      widget.business == null
-          ? (_isService ? 'Crear Servicio' : 'Crear Negocio')
-          : (_isService ? 'Editar Servicio' : 'Editar Negocio');
+  String get _title => widget.business == null
+      ? (_isService ? 'Crear Servicio' : 'Crear Negocio')
+      : (_isService ? 'Editar Servicio' : 'Editar Negocio');
 
   bool _initialized = false;
 
@@ -74,14 +73,9 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
       CategoryService(auth),
       EntityUpdateController(EntityUpdateService(auth)),
 
-      MediaController(
-        StorageService(auth),
-        MediaService(auth),
-      ),
+      MediaController(StorageService(auth), MediaService(auth)),
 
-      OpeningHoursController(
-        OpeningHourService(auth),
-      ),
+      OpeningHoursController(OpeningHourService(auth)),
 
       EntityTransportController(
         TransportLineService(auth),
@@ -89,15 +83,10 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
         TransportRouteService(auth),
       ),
 
-      SocialLinksController(
-        SocialLinkService(auth),
-      )..init(),
-
+      SocialLinksController(SocialLinkService(auth))..init(),
     );
 
-    notifC = NotificationController(
-      NotificationService(auth),
-    );
+    notifC = NotificationController(NotificationService(auth));
 
     formC.addListener(_rebuild);
     locC.addListener(_rebuild);
@@ -139,24 +128,19 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(title: _title),
+      appBar: CustomAppBar(title: _title, guideScreen: 'business-form'),
       body: Stack(
         children: [
-          Positioned.fill(
-            child: Container(color: Colors.white),
-          ),
+          Positioned.fill(child: Container(color: Colors.white)),
 
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             child: _initialLoading
-                ? const AppLoader(
-              message: "Preparando formulario...",
-            )
+                ? const AppLoader(message: "Preparando formulario...")
                 : _buildForm(context),
           ),
-
         ],
-      )
+      ),
     );
   }
 
@@ -205,9 +189,7 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
 
     if (!mounted) return;
 
-    messenger.showSnackBar(
-      tinkuSnackBar(res.message, isError: !res.ok),
-    );
+    messenger.showSnackBar(tinkuSnackBar(res.message, isError: !res.ok));
 
     if (res.ok) {
       navigator.pop(true);

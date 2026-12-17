@@ -1,4 +1,5 @@
 import '../../widgets/guides/guide_widgets.dart';
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -51,9 +52,9 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
     _controller = PublicTransportRoutesController(
       lineService: TransportLineService(authService),
       routeService: TransportRouteService(authService),
-    )
-      ..addListener(_refreshTransportMarkers)
-      ..loadLines();
+    );
+    _controller.addListener(_refreshTransportMarkers);
+    unawaited(_controller.loadLines());
     _syncLocationPermission();
   }
 
@@ -138,7 +139,8 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
     if (!mounted) return;
 
     setState(() {
-      _canUseUserLocation = permission == LocationPermission.always ||
+      _canUseUserLocation =
+          permission == LocationPermission.always ||
           permission == LocationPermission.whileInUse;
     });
   }
@@ -228,10 +230,8 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => _TransportLineDetailPage(
-          line: line,
-          controller: _controller,
-        ),
+        builder: (_) =>
+            _TransportLineDetailPage(line: line, controller: _controller),
       ),
     );
   }
@@ -250,7 +250,8 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
 
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: CustomAppBar(guideScreen: 'transport',
+          appBar: CustomAppBar(
+            guideScreen: 'transport',
             title: 'Rutas y líneas',
             actions: [
               if (_controller.selectedLineIds.isNotEmpty)
@@ -264,83 +265,103 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
                 ),
             ],
           ),
-          body: GuideTarget(id: 'transport.content', child: Row(
-            children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    GuideTarget(id: 'transport.map', child: GoogleMap(
-                      initialCameraPosition: const CameraPosition(
-                        target: _initialCenter,
-                        zoom: 13,
-                      ),
-                      polylines: _controller.buildPolylines(),
-                      markers: _transportMarkers,
-                      myLocationEnabled: _canUseUserLocation,
-                      myLocationButtonEnabled: false,
-                      zoomControlsEnabled: false,
-                      gestureRecognizers: {
-                        Factory<OneSequenceGestureRecognizer>(
-                          () => EagerGestureRecognizer(),
-                        ),
-                      },
-                      onMapCreated: (controller) {
-                        _mapController = controller;
-                      },
-                    )),
-                    Positioned(
-                      right: 16,
-                      top: 16,
-                      child: Column(
-                        children: [
-                          _MapActionButton(
-                            icon: Icons.my_location,
-                            tooltip: 'Mi ubicación',
-                            onPressed: _centerOnUser,
-                          ),
-                          const SizedBox(height: 10),
-                          if (_controller.selectedLineIds.isNotEmpty)
-                            _MapActionButton(
-                              icon: Icons.center_focus_strong,
-                              tooltip: 'Ver rutas seleccionadas',
-                              onPressed: () => _fitVisibleRoutes(),
+          body: GuidePreparation(
+            screen: 'transport',
+            prepare: (step) async {
+              if (step.target != 'map' && step.target != 'details') return;
+              for (var i = 0; i < 80 && _controller.loadingLines; i++) {
+                await Future<void>.delayed(const Duration(milliseconds: 120));
+                if (!mounted) return;
+              }
+              if (_controller.selectedLineIds.isEmpty &&
+                  _controller.lines.isNotEmpty) {
+                await _toggleLine(_controller.lines.first);
+              }
+            },
+            child: GuideTarget(
+              id: 'transport.content',
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        GuideTarget(
+                          id: 'transport.map',
+                          child: GoogleMap(
+                            initialCameraPosition: const CameraPosition(
+                              target: _initialCenter,
+                              zoom: 13,
                             ),
-                        ],
+                            polylines: _controller.buildPolylines(),
+                            markers: _transportMarkers,
+                            myLocationEnabled: _canUseUserLocation,
+                            myLocationButtonEnabled: false,
+                            zoomControlsEnabled: false,
+                            gestureRecognizers: {
+                              Factory<OneSequenceGestureRecognizer>(
+                                () => EagerGestureRecognizer(),
+                              ),
+                            },
+                            onMapCreated: (controller) {
+                              _mapController = controller;
+                            },
+                          ),
+                        ),
+                        Positioned(
+                          right: 16,
+                          top: 16,
+                          child: Column(
+                            children: [
+                              _MapActionButton(
+                                icon: Icons.my_location,
+                                tooltip: 'Mi ubicación',
+                                onPressed: _centerOnUser,
+                              ),
+                              const SizedBox(height: 10),
+                              if (_controller.selectedLineIds.isNotEmpty)
+                                _MapActionButton(
+                                  icon: Icons.center_focus_strong,
+                                  tooltip: 'Ver rutas seleccionadas',
+                                  onPressed: () => _fitVisibleRoutes(),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (!isWide)
+                          Align(
+                            alignment: Alignment.bottomCenter,
+                            child: _controller.selectedLineIds.isEmpty
+                                ? _InitialBottomPanel(
+                                    onOpenSelector: _openLineSelector,
+                                  )
+                                : _SelectedLinesBottomPanel(
+                                    controller: _controller,
+                                    onRemove: _controller.removeLine,
+                                    onClear: _controller.clearSelection,
+                                    onOpenSelector: _openLineSelector,
+                                    onDetails: _openDetails,
+                                  ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (isWide)
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border(
+                          left: BorderSide(color: AppColors.border),
+                        ),
+                      ),
+                      child: SizedBox(
+                        width: 390,
+                        child: GuideTarget(id: 'transport.lines', child: panel),
                       ),
                     ),
-                    if (!isWide)
-                      GuideTarget(id: 'transport.lines', child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: _controller.selectedLineIds.isEmpty
-                            ? _InitialBottomPanel(
-                                onOpenSelector: _openLineSelector,
-                              )
-                            : _SelectedLinesBottomPanel(
-                                controller: _controller,
-                                onRemove: _controller.removeLine,
-                                onClear: _controller.clearSelection,
-                                onOpenSelector: _openLineSelector,
-                                onDetails: _openDetails,
-                              ),
-                      )),
-                  ],
-                ),
+                ],
               ),
-              if (isWide)
-                DecoratedBox(
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(
-                      left: BorderSide(color: AppColors.border),
-                    ),
-                  ),
-                  child: SizedBox(
-                    width: 390,
-                    child: GuideTarget(id: 'transport.lines', child: panel),
-                  ),
-                ),
-            ],
-          )),
+            ),
+          ),
           floatingActionButton: null,
         );
       },
@@ -382,8 +403,9 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
         if (routes.isEmpty) continue;
         final first = routes.first;
         final last = routes.last;
-        final directionName =
-            entry.key == RouteDirection.outbound ? 'ida' : 'vuelta';
+        final directionName = entry.key == RouteDirection.outbound
+            ? 'ida'
+            : 'vuelta';
 
         for (final route in routes) {
           final isStart = route.id == first.id;
@@ -396,13 +418,13 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
               label: isStart
                   ? 'Inicio'
                   : isEnd
-                      ? 'Fin'
-                      : 'Parada ${route.stopOrder}',
+                  ? 'Fin'
+                  : 'Parada ${route.stopOrder}',
               icon: isStart
                   ? startIcon
                   : isEnd
-                      ? endIcon
-                      : stopIcon,
+                  ? endIcon
+                  : stopIcon,
             ),
           );
         }
@@ -483,7 +505,8 @@ class _PublicTransportRoutesPageState extends State<PublicTransportRoutesPage> {
     final endLng = _degreesToRadians(end.longitude);
     final dLng = endLng - startLng;
     final y = math.sin(dLng) * math.cos(endLat);
-    final x = math.cos(startLat) * math.sin(endLat) -
+    final x =
+        math.cos(startLat) * math.sin(endLat) -
         math.sin(startLat) * math.cos(endLat) * math.cos(dLng);
     return (_radiansToDegrees(math.atan2(y, x)) + 360) % 360;
   }

@@ -141,8 +141,9 @@ class _LineSelectorPanel extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    onPressed:
-                        controller.selectedLineIds.isEmpty ? null : onShowMap,
+                    onPressed: controller.selectedLineIds.isEmpty
+                        ? null
+                        : onShowMap,
                     icon: const Icon(Icons.map_outlined),
                     label: const Text('Ver en mapa'),
                   ),
@@ -349,9 +350,7 @@ class _TransportLineTile extends StatelessWidget {
 }
 
 class _InitialBottomPanel extends StatelessWidget {
-  const _InitialBottomPanel({
-    required this.onOpenSelector,
-  });
+  const _InitialBottomPanel({required this.onOpenSelector});
 
   final VoidCallback onOpenSelector;
 
@@ -361,18 +360,21 @@ class _InitialBottomPanel extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(14, 0, 14, 24),
       padding: const EdgeInsets.all(12),
       decoration: _panelDecoration(),
-      child: FilledButton.icon(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.darkBlue,
-          foregroundColor: AppColors.pureWhite,
-          minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+      child: GuideTarget(
+        id: 'transport.lines',
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.darkBlue,
+            foregroundColor: AppColors.pureWhite,
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
+          onPressed: onOpenSelector,
+          icon: const Icon(Icons.route),
+          label: const Text('Ver líneas'),
         ),
-        onPressed: onOpenSelector,
-        icon: const Icon(Icons.route),
-        label: const Text('Ver líneas'),
       ),
     );
   }
@@ -463,22 +465,28 @@ class _SelectedLinesBottomPanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onOpenSelector,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Agregar'),
+                child: GuideTarget(
+                  id: 'transport.lines',
+                  child: OutlinedButton.icon(
+                    onPressed: onOpenSelector,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Agregar'),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.darkBlue,
-                    foregroundColor: AppColors.pureWhite,
+                child: GuideTarget(
+                  id: 'transport.details',
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.darkBlue,
+                      foregroundColor: AppColors.pureWhite,
+                    ),
+                    onPressed: onDetails,
+                    icon: const Icon(Icons.info_outline),
+                    label: const Text('Ver detalles'),
                   ),
-                  onPressed: onDetails,
-                  icon: const Icon(Icons.info_outline),
-                  label: const Text('Ver detalles'),
                 ),
               ),
             ],

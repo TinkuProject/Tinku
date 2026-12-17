@@ -64,148 +64,193 @@ class _MarketplacePageState extends State<MarketplacePage> {
     var availability = c.availability;
     var volume = c.volume;
     var sort = c.sort;
-    final minController =
-        TextEditingController(text: c.minTinkus?.toString() ?? '');
-    final maxController =
-        TextEditingController(text: c.maxTinkus?.toString() ?? '');
-    final result = await showModalBottomSheet<
-        ({
-          String availability,
-          String? volume,
-          int? min,
-          int? max,
-          String sort
-        })>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, update) => Padding(
-          padding: EdgeInsets.fromLTRB(
-              20, 4, 20, MediaQuery.viewInsetsOf(sheetContext).bottom + 20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Filtrar productos',
-                    style: TextStyle(
+    final minController = TextEditingController(
+      text: c.minTinkus?.toString() ?? '',
+    );
+    final maxController = TextEditingController(
+      text: c.maxTinkus?.toString() ?? '',
+    );
+    final result =
+        await showModalBottomSheet<
+          ({
+            String availability,
+            String? volume,
+            int? min,
+            int? max,
+            String sort,
+          })
+        >(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          backgroundColor: AppColors.surface,
+          builder: (sheetContext) => StatefulBuilder(
+            builder: (sheetContext, update) => Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                4,
+                20,
+                MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Filtrar productos',
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary)),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: availability,
-                  decoration: const InputDecoration(
-                      labelText: 'Disponibilidad',
-                      border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('Todos')),
-                    DropdownMenuItem(
-                        value: 'available', child: Text('Disponibles')),
-                    DropdownMenuItem(
-                        value: 'sold_out', child: Text('Agotados')),
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      initialValue: availability,
+                      decoration: const InputDecoration(
+                        labelText: 'Disponibilidad',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'all', child: Text('Todos')),
+                        DropdownMenuItem(
+                          value: 'available',
+                          child: Text('Disponibles'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'sold_out',
+                          child: Text('Agotados'),
+                        ),
+                      ],
+                      onChanged: (value) =>
+                          update(() => availability = value ?? 'all'),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: volume ?? 'all',
+                      decoration: const InputDecoration(
+                        labelText: 'Volumen',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'all', child: Text('Todos')),
+                        DropdownMenuItem(
+                          value: 'small',
+                          child: Text('Pequeño'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'medium',
+                          child: Text('Mediano'),
+                        ),
+                        DropdownMenuItem(value: 'large', child: Text('Grande')),
+                      ],
+                      onChanged: (value) =>
+                          update(() => volume = value == 'all' ? null : value),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: minController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Mín. Tinkus',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: maxController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Máx. Tinkus',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: sort,
+                      decoration: const InputDecoration(
+                        labelText: 'Ordenar por',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'newest',
+                          child: Text('Más recientes'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'price_asc',
+                          child: Text('Menor precio'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'price_desc',
+                          child: Text('Mayor precio'),
+                        ),
+                        DropdownMenuItem(value: 'name', child: Text('Nombre')),
+                      ],
+                      onChanged: (value) =>
+                          update(() => sort = value ?? 'newest'),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(sheetContext, (
+                            availability: 'all',
+                            volume: null,
+                            min: null,
+                            max: null,
+                            sort: 'newest',
+                          )),
+                          child: const Text('Limpiar'),
+                        ),
+                        const Spacer(),
+                        FilledButton(
+                          onPressed: () {
+                            final min = int.tryParse(minController.text.trim());
+                            final max = int.tryParse(maxController.text.trim());
+                            if ((minController.text.trim().isNotEmpty &&
+                                    min == null) ||
+                                (maxController.text.trim().isNotEmpty &&
+                                    max == null) ||
+                                (min != null && min < 0) ||
+                                (max != null && max < 0) ||
+                                (min != null && max != null && min > max)) {
+                              ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Revisa el rango de precios en Tinkus',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            Navigator.pop(sheetContext, (
+                              availability: availability,
+                              volume: volume,
+                              min: min,
+                              max: max,
+                              sort: sort,
+                            ));
+                          },
+                          child: const Text('Aplicar'),
+                        ),
+                      ],
+                    ),
                   ],
-                  onChanged: (value) =>
-                      update(() => availability = value ?? 'all'),
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: volume ?? 'all',
-                  decoration: const InputDecoration(
-                      labelText: 'Volumen', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('Todos')),
-                    DropdownMenuItem(value: 'small', child: Text('Pequeño')),
-                    DropdownMenuItem(value: 'medium', child: Text('Mediano')),
-                    DropdownMenuItem(value: 'large', child: Text('Grande')),
-                  ],
-                  onChanged: (value) =>
-                      update(() => volume = value == 'all' ? null : value),
-                ),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                      child: TextField(
-                    controller: minController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Mín. Tinkus', border: OutlineInputBorder()),
-                  )),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: TextField(
-                    controller: maxController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Máx. Tinkus', border: OutlineInputBorder()),
-                  )),
-                ]),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: sort,
-                  decoration: const InputDecoration(
-                      labelText: 'Ordenar por', border: OutlineInputBorder()),
-                  items: const [
-                    DropdownMenuItem(
-                        value: 'newest', child: Text('Más recientes')),
-                    DropdownMenuItem(
-                        value: 'price_asc', child: Text('Menor precio')),
-                    DropdownMenuItem(
-                        value: 'price_desc', child: Text('Mayor precio')),
-                    DropdownMenuItem(value: 'name', child: Text('Nombre')),
-                  ],
-                  onChanged: (value) => update(() => sort = value ?? 'newest'),
-                ),
-                const SizedBox(height: 16),
-                Row(children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(sheetContext, (
-                      availability: 'all',
-                      volume: null,
-                      min: null,
-                      max: null,
-                      sort: 'newest'
-                    )),
-                    child: const Text('Limpiar'),
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: () {
-                      final min = int.tryParse(minController.text.trim());
-                      final max = int.tryParse(maxController.text.trim());
-                      if ((minController.text.trim().isNotEmpty &&
-                              min == null) ||
-                          (maxController.text.trim().isNotEmpty &&
-                              max == null) ||
-                          (min != null && min < 0) ||
-                          (max != null && max < 0) ||
-                          (min != null && max != null && min > max)) {
-                        ScaffoldMessenger.of(sheetContext).showSnackBar(
-                          const SnackBar(
-                              content:
-                                  Text('Revisa el rango de precios en Tinkus')),
-                        );
-                        return;
-                      }
-                      Navigator.pop(sheetContext, (
-                        availability: availability,
-                        volume: volume,
-                        min: min,
-                        max: max,
-                        sort: sort
-                      ));
-                    },
-                    child: const Text('Aplicar'),
-                  ),
-                ]),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
     minController.dispose();
     maxController.dispose();
     if (!mounted || result == null) return;
@@ -223,124 +268,136 @@ class _MarketplacePageState extends State<MarketplacePage> {
     final currentUserId = context.watch<UserProvider>().user?.id;
 
     return Scaffold(
-      appBar: const CustomAppBar(guideScreen: 'marketplace',
+      appBar: const CustomAppBar(
+        guideScreen: 'marketplace',
         title: 'Marketplace',
         subtitle: 'Productos publicados en Tinku',
       ),
       backgroundColor: AppColors.background,
-      body: GuideTarget(id: 'marketplace.content', child: Stack(
-        children: [
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: GuideTarget(id: 'marketplace.search', child: TextField(
-                  onChanged: c.setSearch,
-                  onSubmitted: (_) {
-                    _search();
-                    context.read<GuideController?>()?.action('marketplace.search');
-                  },
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Buscar productos o negocios',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.arrow_forward),
-                      onPressed: _search,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.border),
+      body: GuideTarget(
+        id: 'marketplace.content',
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: GuideTarget(
+                    id: 'marketplace.search',
+                    child: TextField(
+                      onChanged: c.setSearch,
+                      onSubmitted: (_) {
+                        _search();
+                        context.read<GuideController?>()?.action(
+                          'marketplace.search',
+                        );
+                      },
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar productos o negocios',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.arrow_forward),
+                          onPressed: _search,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                      ),
                     ),
                   ),
-                )),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: GuideTarget(id: 'marketplace.filters', child: OutlinedButton.icon(
-                    onPressed: _openFilters,
-                    icon: Icon(
-                        c.hasPublicFilters ? Icons.filter_alt : Icons.tune),
-                    label: Text(
-                        c.hasPublicFilters ? 'Filtros activos' : 'Filtros'),
-                  )),
                 ),
-              ),
-              Expanded(
-                child: c.error != null && c.publications.isEmpty
-                    ? _ErrorState(message: c.error!, onRetry: c.loadPublic)
-                    : c.publications.isEmpty && !c.loading
-                        ? _EmptyState(search: c.search)
-                        : RefreshIndicator(
-                            onRefresh: c.refreshPublic,
-                            child: ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                              itemCount: c.publications.length +
-                                  (c.hasMorePublications ? 1 : 0),
-                              itemBuilder: (_, index) {
-                                if (index == c.publications.length) {
-                                  return Center(
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(16),
-                                      child: c.loadingMore
-                                          ? const CircularProgressIndicator()
-                                          : TextButton.icon(
-                                              onPressed: c.loadMorePublic,
-                                              icon:
-                                                  const Icon(Icons.expand_more),
-                                              label: Text(c.error ??
-                                                  'Cargar más productos'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: GuideTarget(
+                      id: 'marketplace.filters',
+                      child: OutlinedButton.icon(
+                        onPressed: _openFilters,
+                        icon: Icon(
+                          c.hasPublicFilters ? Icons.filter_alt : Icons.tune,
+                        ),
+                        label: Text(
+                          c.hasPublicFilters ? 'Filtros activos' : 'Filtros',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: c.error != null && c.publications.isEmpty
+                      ? _ErrorState(message: c.error!, onRetry: c.loadPublic)
+                      : c.publications.isEmpty && !c.loading
+                      ? _EmptyState(search: c.search)
+                      : RefreshIndicator(
+                          onRefresh: c.refreshPublic,
+                          child: ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            itemCount:
+                                c.publications.length +
+                                (c.hasMorePublications ? 1 : 0),
+                            itemBuilder: (_, index) {
+                              if (index == c.publications.length) {
+                                return Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: c.loadingMore
+                                        ? const CircularProgressIndicator()
+                                        : TextButton.icon(
+                                            onPressed: c.loadMorePublic,
+                                            icon: const Icon(Icons.expand_more),
+                                            label: Text(
+                                              c.error ?? 'Cargar más productos',
                                             ),
+                                          ),
+                                  ),
+                                );
+                              }
+                              final item = c.publications[index];
+                              return _PublicationCard(
+                                publication: item,
+                                onTap: () async {
+                                  await c.registerView(item.businessId);
+                                  if (!context.mounted) return;
+                                  showModalBottomSheet(
+                                    context: context,
+                                    showDragHandle: true,
+                                    isScrollControlled: true,
+                                    backgroundColor: AppColors.surface,
+                                    builder: (_) => _PublicationDetail(
+                                      item: item,
+                                      marketplaceService: marketplaceService,
+                                      warehouseService: warehouseService,
+                                      currentUserId: currentUserId,
+                                      onOrderChanged: c.refreshPublic,
                                     ),
                                   );
-                                }
-                                final item = c.publications[index];
-                                return _PublicationCard(
-                                  publication: item,
-                                  onTap: () async {
-                                    await c.registerView(item.businessId);
-                                    if (!context.mounted) return;
-                                    showModalBottomSheet(
-                                      context: context,
-                                      showDragHandle: true,
-                                      isScrollControlled: true,
-                                      backgroundColor: AppColors.surface,
-                                      builder: (_) => _PublicationDetail(
-                                        item: item,
-                                        marketplaceService: marketplaceService,
-                                        warehouseService: warehouseService,
-                                        currentUserId: currentUserId,
-                                        onOrderChanged: c.refreshPublic,
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
+                                },
+                              );
+                            },
                           ),
-              ),
-            ],
-          ),
-          if (c.loading) const AppLoader(message: 'Cargando marketplace...'),
-        ],
-      )),
+                        ),
+                ),
+              ],
+            ),
+            if (c.loading) const AppLoader(message: 'Cargando marketplace...'),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _PublicationCard extends StatelessWidget {
-  const _PublicationCard({
-    required this.publication,
-    this.onTap,
-  });
+  const _PublicationCard({required this.publication, this.onTap});
 
   final MarketplacePublicationModel publication;
   final VoidCallback? onTap;
@@ -509,52 +566,58 @@ class _PublicationDetail extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
-            _PublicationCard(publication: item),
+            GuideTarget(
+              id: 'product-detail.summary',
+              child: _PublicationCard(publication: item),
+            ),
             const SizedBox(height: 8),
             if (currentUserId == null)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSoft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.login,
-                          color: AppColors.darkBlue,
-                          size: 20,
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Necesitas una cuenta para comprar y gestionar el retiro.',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w700,
+              GuideTarget(
+                id: 'product-detail.access',
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.login,
+                            color: AppColors.darkBlue,
+                            size: 20,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Necesitas una cuenta para comprar y gestionar el retiro.',
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          final navigator = Navigator.of(context);
-                          navigator.pop();
-                          navigator.pushNamed('/login');
-                        },
-                        child: const Text('Inicia sesión para comprar'),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final navigator = Navigator.of(context);
+                            navigator.pop();
+                            navigator.pushNamed('/login');
+                          },
+                          child: const Text('Inicia sesión para comprar'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               )
             else if (isOwnPublication)
@@ -671,7 +734,9 @@ class _OrderSheet extends StatefulWidget {
     required this.fulfillment,
     required this.marketplaceService,
     required this.onOrderChanged,
+    this.preview = false,
   });
+  final bool preview;
 
   final MarketplacePublicationModel item;
   final BusinessFulfillmentModel fulfillment;
@@ -739,32 +804,36 @@ class _OrderSheetState extends State<_OrderSheet> {
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  IconButton(
-                    onPressed:
-                        quantity > 1 ? () => setState(() => quantity--) : null,
-                    icon: const Icon(Icons.remove_circle_outline),
-                  ),
-                  Text(
-                    '$quantity',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
+              GuideTarget(
+                id: 'checkout.quantity',
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: quantity > 1
+                          ? () => setState(() => quantity--)
+                          : null,
+                      icon: const Icon(Icons.remove_circle_outline),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: quantity < max
-                        ? () => setState(() => quantity++)
-                        : null,
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '$max disponibles',
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                ],
+                    Text(
+                      '$quantity',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: quantity < max
+                          ? () => setState(() => quantity++)
+                          : null,
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '$max disponibles',
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -776,34 +845,40 @@ class _OrderSheetState extends State<_OrderSheet> {
               ),
               const SizedBox(height: 8),
               if (widget.fulfillment.pickupInStore)
-                _DeliveryOptionTile(
-                  selected: method == 'pickup',
-                  title: 'Retiro en tienda',
-                  subtitle: _pickupSubtitle(
-                    widget.item.businessName,
-                    widget.item.businessAddress,
+                GuideTarget(
+                  id: 'checkout.store',
+                  child: _DeliveryOptionTile(
+                    selected: method == 'pickup',
+                    title: 'Retiro en tienda',
+                    subtitle: _pickupSubtitle(
+                      widget.item.businessName,
+                      widget.item.businessAddress,
+                    ),
+                    icon: Icons.storefront_outlined,
+                    onTap: () => setState(() => method = 'pickup'),
                   ),
-                  icon: Icons.storefront_outlined,
-                  onTap: () => setState(() => method = 'pickup'),
                 ),
               if (widget.fulfillment.warehouseDelivery &&
                   widget.fulfillment.warehouses.isNotEmpty)
-                _DeliveryOptionTile(
-                  selected: method == 'warehouse_delivery',
-                  title: 'Retiro en almacén',
-                  subtitle: selectedWarehouse == null
-                      ? 'Selecciona un almacén habilitado'
-                      : _pickupSubtitle(
-                          selectedWarehouse.name,
-                          selectedWarehouse.address,
-                        ),
-                  icon: Icons.warehouse_outlined,
-                  onTap: () {
-                    setState(() {
-                      method = 'warehouse_delivery';
-                      warehouseId ??= widget.fulfillment.warehouses.first.id;
-                    });
-                  },
+                GuideTarget(
+                  id: 'checkout.warehouse',
+                  child: _DeliveryOptionTile(
+                    selected: method == 'warehouse_delivery',
+                    title: 'Retiro en almacén',
+                    subtitle: selectedWarehouse == null
+                        ? 'Selecciona un almacén habilitado'
+                        : _pickupSubtitle(
+                            selectedWarehouse.name,
+                            selectedWarehouse.address,
+                          ),
+                    icon: Icons.warehouse_outlined,
+                    onTap: () {
+                      setState(() {
+                        method = 'warehouse_delivery';
+                        warehouseId ??= widget.fulfillment.warehouses.first.id;
+                      });
+                    },
+                  ),
                 ),
               if (method == 'warehouse_delivery')
                 DropdownButtonFormField<int>(
@@ -850,47 +925,52 @@ class _OrderSheetState extends State<_OrderSheet> {
                 onTap: () {},
               ),
               const SizedBox(height: 4),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSoft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Total estimado',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
+              GuideTarget(
+                id: 'checkout.total',
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Total estimado',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '$totalTinkus Tinkus',
-                      style: const TextStyle(color: AppColors.textSecondary),
-                    ),
-                    const SizedBox(height: 8),
-                    _TotalLine(
-                      label: 'Productos',
-                      value: '$productTotalTinkus Tinkus',
-                    ),
-                    if (warehouseFeeTinkus > 0)
+                      const SizedBox(height: 6),
+                      Text(
+                        '$totalTinkus Tinkus',
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: 8),
                       _TotalLine(
-                        label: 'Cargo de almacén',
-                        value: '$warehouseFeeTinkus Tinkus',
+                        label: 'Productos',
+                        value: '$productTotalTinkus Tinkus',
                       ),
-                  ],
+                      if (warehouseFeeTinkus > 0)
+                        _TotalLine(
+                          label: 'Cargo de almacén',
+                          value: '$warehouseFeeTinkus Tinkus',
+                        ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: saving ||
+                  onPressed:
+                      widget.preview ||
+                          saving ||
                           method == null ||
                           (method == 'warehouse_delivery' &&
                               warehouseId == null)
@@ -903,9 +983,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.check),
-                  label: const Text(
-                    'Confirmar compra',
-                  ),
+                  label: const Text('Confirmar compra'),
                 ),
               ),
             ],
@@ -916,6 +994,7 @@ class _OrderSheetState extends State<_OrderSheet> {
   }
 
   Future<void> _submit() async {
+    if (widget.preview) return;
     setState(() => saving = true);
 
     try {
@@ -943,6 +1022,137 @@ class _OrderSheetState extends State<_OrderSheet> {
       if (mounted) setState(() => saving = false);
     }
   }
+}
+
+/// Uses the existing product and checkout widgets with real catalog data.
+/// Its confirm action remains disabled even if an overlay is dismissed.
+class MarketplaceGuideExample extends StatefulWidget {
+  const MarketplaceGuideExample({super.key, this.checkout = false});
+  final bool checkout;
+  @override
+  State<MarketplaceGuideExample> createState() =>
+      _MarketplaceGuideExampleState();
+}
+
+class _MarketplaceGuideExampleState extends State<MarketplaceGuideExample> {
+  late final MarketplaceService _marketplace;
+  late final WarehouseService _warehouses;
+  late final Future<(MarketplacePublicationModel, BusinessFulfillmentModel?)?>
+  _example;
+  String get screen => widget.checkout ? 'checkout' : 'product-detail';
+  @override
+  void initState() {
+    super.initState();
+    final auth = context.read<UserProvider>().authService;
+    _marketplace = MarketplaceService(auth);
+    _warehouses = WarehouseService(auth);
+    _example = _load();
+  }
+
+  Future<(MarketplacePublicationModel, BusinessFulfillmentModel?)?>
+  _load() async {
+    final userId = context.read<UserProvider>().user?.id;
+    final guides = context.read<GuideController?>();
+    final scope = guides?.scope;
+    final cached = guides?.exampleCache['purchase'];
+    if (cached is (MarketplacePublicationModel, BusinessFulfillmentModel?) &&
+        (!widget.checkout || (userId != null && cached.$2 != null))) {
+      return cached;
+    }
+    if (widget.checkout && userId == null) return null;
+    final items = (await _marketplace.getPublications(limit: 100))
+        .where(
+          (item) =>
+              !widget.checkout ||
+              (item.businessOwnerId != userId &&
+                  item.publishedStock > 0 &&
+                  item.status == 'active'),
+        )
+        .toList();
+    items.sort(
+      (a, b) => (b.productImageUrl?.isNotEmpty == true ? 1 : 0).compareTo(
+        a.productImageUrl?.isNotEmpty == true ? 1 : 0,
+      ),
+    );
+    final item = items.firstOrNull;
+    if (item == null) return null;
+    (MarketplacePublicationModel, BusinessFulfillmentModel?) example = (
+      item,
+      null,
+    );
+    if (userId != null) {
+      for (final candidate
+          in items
+              .where((p) => p.businessOwnerId != userId && p.publishedStock > 0)
+              .take(10)) {
+        final fulfillment = await _warehouses.getBusinessFulfillment(
+          candidate.businessId,
+        );
+        example = (candidate, fulfillment);
+        if (fulfillment.pickupInStore &&
+            fulfillment.warehouseDelivery &&
+            fulfillment.warehouses.isNotEmpty) {
+          break;
+        }
+      }
+    }
+    if (guides?.scope == scope && guides?.active != null) {
+      guides!.exampleCache['purchase'] = example;
+    }
+    return example;
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: CustomAppBar(
+      title: widget.checkout ? 'Opciones de compra' : 'Detalle de producto',
+      guideScreen: screen,
+    ),
+    body: FutureBuilder<(MarketplacePublicationModel, BusinessFulfillmentModel?)?>(
+      future: _example,
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        if (data == null) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return GuideTarget(
+            id: '$screen.empty',
+            child: AppEmptyState(
+              icon: snapshot.hasError
+                  ? Icons.error_outline
+                  : Icons.inventory_2_outlined,
+              title: snapshot.hasError
+                  ? 'No se pudo consultar el producto'
+                  : 'No hay un producto disponible para este ejemplo',
+              subtitle:
+                  'Se necesita una publicación con stock de otro negocio para mostrar la compra. La guía no crea productos ni pedidos.',
+            ),
+          );
+        }
+        if (widget.checkout) {
+          return _OrderSheet(
+            item: data.$1,
+            fulfillment: data.$2!,
+            marketplaceService: _marketplace,
+            onOrderChanged: () async {},
+            preview: true,
+          );
+        }
+        return SingleChildScrollView(
+          child: AbsorbPointer(
+            child: _PublicationDetail(
+              item: data.$1,
+              marketplaceService: _marketplace,
+              warehouseService: _warehouses,
+              currentUserId: context.read<UserProvider>().user?.id,
+              onOrderChanged: () async {},
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class _TotalLine extends StatelessWidget {
@@ -1057,10 +1267,7 @@ class _DeliveryOptionTile extends StatelessWidget {
 }
 
 class _PickupAddressNote extends StatelessWidget {
-  const _PickupAddressNote({
-    required this.icon,
-    required this.text,
-  });
+  const _PickupAddressNote({required this.icon, required this.text});
 
   final IconData icon;
   final String text;
@@ -1148,8 +1355,9 @@ class _EmptyState extends StatelessWidget {
 
     return Center(
       child: AppEmptyState(
-        icon:
-            hasSearch ? Icons.manage_search_rounded : Icons.storefront_outlined,
+        icon: hasSearch
+            ? Icons.manage_search_rounded
+            : Icons.storefront_outlined,
         title: hasSearch
             ? 'Sin productos para "$search"'
             : 'Sin productos publicados',
@@ -1176,8 +1384,10 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(message,
-                style: const TextStyle(color: AppColors.textSecondary)),
+            Text(
+              message,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: onRetry,

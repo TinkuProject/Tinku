@@ -1,4 +1,5 @@
 import '../../widgets/guides/guide_widgets.dart';
+import '../../controllers/guides/guide_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -298,8 +299,21 @@ class _MarketplaceSalesOrdersPageState
 
   @override
   Widget build(BuildContext context) {
+    final displayOrders = [...orders];
+    final screen = widget.warehouseOrders ? 'warehouse-orders' : 'sales-orders';
+    final step = context.watch<GuideController?>()?.step;
+    if (step?.screen == screen &&
+        ['preparation', 'condition'].contains(step?.target)) {
+      int priority(MarketplaceOrderModel order) => step!.target == 'preparation'
+          ? (_nextOrderStatus(order, widget.warehouseOrders) != null ? 1 : 0)
+          : (_hasConditionTarget(order, widget.warehouseOrders) ? 1 : 0);
+      displayOrders.sort((a, b) => priority(b).compareTo(priority(a)));
+    }
     return Scaffold(
-      appBar: CustomAppBar(guideScreen: 'sales-orders',
+      appBar: CustomAppBar(
+        guideScreen: widget.warehouseOrders
+            ? 'warehouse-orders'
+            : 'sales-orders',
         title: widget.warehouseOrders
             ? 'Retiros del almacén'
             : 'Pedidos recibidos',
@@ -307,73 +321,101 @@ class _MarketplaceSalesOrdersPageState
             ? 'Pedidos y entregas a compradores'
             : 'Preparación y entrega de tus ventas',
         actions: [
-          IconButton(
-            tooltip: 'Validar retiro',
-            onPressed: saving || validationOpen ? null : openValidation,
-            icon: const Icon(Icons.qr_code_scanner),
+          GuideTarget(
+            id: '${widget.warehouseOrders ? 'warehouse-orders' : 'sales-orders'}.validate',
+            child: IconButton(
+              tooltip: 'Validar retiro',
+              onPressed: saving || validationOpen ? null : openValidation,
+              icon: const Icon(Icons.qr_code_scanner),
+            ),
           ),
         ],
       ),
       backgroundColor: AppColors.background,
-      body: GuideTarget(id: 'sales-orders.content', child: Stack(
-        children: [
-          if (error != null && orders.isEmpty)
-            Center(
-              child: AppEmptyState(
-                icon: Icons.error_outline,
-                title: 'No se pudieron cargar los pedidos',
-                subtitle: error!,
-                iconColor: AppColors.error,
-              ),
-            )
-          else if (!loading && orders.isEmpty)
-            const Center(
-              child: AppEmptyState(
-                icon: Icons.receipt_long_outlined,
-                title: 'Todavía no recibiste pedidos',
-                subtitle: 'Las compras de tus publicaciones aparecerán acá.',
-                iconColor: AppColors.darkBlue,
-              ),
-            )
-          else
-            RefreshIndicator(
-              onRefresh: load,
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-                itemCount: orders.length + (hasMore ? 1 : 0),
-                itemBuilder: (_, index) => index == orders.length
-                    ? Center(
-                        child: TextButton.icon(
-                          onPressed: loadingMore
-                              ? null
-                              : () => load(reset: false),
-                          icon: const Icon(Icons.expand_more),
-                          label: Text(
-                            loadingMore ? 'Cargando...' : 'Cargar más',
+      body: GuideTarget(
+        id: 'sales-orders.content',
+        child: Stack(
+          children: [
+            if (error != null && orders.isEmpty)
+              Center(
+                child: AppEmptyState(
+                  icon: Icons.error_outline,
+                  title: 'No se pudieron cargar los pedidos',
+                  subtitle: error!,
+                  iconColor: AppColors.error,
+                ),
+              )
+            else if (!loading && orders.isEmpty)
+              Center(
+                child: GuideTarget(
+                  id: '$screen.empty',
+                  child: const AppEmptyState(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'Todavía no recibiste pedidos',
+                    subtitle:
+                        'Las compras de tus publicaciones aparecerán acá.',
+                    iconColor: AppColors.darkBlue,
+                  ),
+                ),
+              )
+            else
+              RefreshIndicator(
+                onRefresh: load,
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+                  itemCount: displayOrders.length + (hasMore ? 1 : 0),
+                  itemBuilder: (_, index) => index == displayOrders.length
+                      ? Center(
+                          child: TextButton.icon(
+                            onPressed: loadingMore
+                                ? null
+                                : () => load(reset: false),
+                            icon: const Icon(Icons.expand_more),
+                            label: Text(
+                              loadingMore ? 'Cargando...' : 'Cargar más',
+                            ),
                           ),
+                        )
+                      : _SalesOrderCard(
+                          order: displayOrders[index],
+                          warehouseOrders: widget.warehouseOrders,
+                          onStatus: (status) =>
+                              changeStatus(displayOrders[index], status),
+                          onReject: () => rejectOrder(displayOrders[index]),
+                          onValidate: openValidation,
                         ),
-                      )
-                    : _SalesOrderCard(
-                        order: orders[index],
-                        warehouseOrders: widget.warehouseOrders,
-                        onStatus: (status) =>
-                            changeStatus(orders[index], status),
-                        onReject: () => rejectOrder(orders[index]),
-                        onValidate: openValidation,
-                      ),
+                ),
               ),
-            ),
-          if (loading || (saving && !readySheetOpen))
-            AppLoader(
-              message: saving
-                  ? 'Actualizando pedido...'
-                  : 'Cargando pedidos...',
-            ),
-        ],
-      )),
+            if (loading || (saving && !readySheetOpen))
+              AppLoader(
+                message: saving
+                    ? 'Actualizando pedido...'
+                    : 'Cargando pedidos...',
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
+
+String? _nextOrderStatus(MarketplaceOrderModel order, bool warehouseOrders) {
+  if (warehouseOrders) {
+    return {'paid', 'preparing', 'in_delivery'}.contains(order.status)
+        ? 'ready_for_pickup'
+        : null;
+  }
+  if (order.status == 'paid') return 'preparing';
+  return order.status == 'preparing' && order.fulfillment == 'pickup'
+      ? 'ready_for_pickup'
+      : null;
+}
+
+bool _hasConditionTarget(MarketplaceOrderModel order, bool warehouseOrders) =>
+    order.conditionPhotoUrl?.isNotEmpty == true ||
+    (order.status == 'ready_for_pickup' &&
+        (warehouseOrders || order.fulfillment == 'pickup') &&
+        order.pickupExpiresAt?.isAfter(DateTime.now()) == true);
 
 class _SalesOrderCard extends StatelessWidget {
   const _SalesOrderCard({
@@ -398,17 +440,8 @@ class _SalesOrderCard extends StatelessWidget {
     final date = order.createdAt == null
         ? ''
         : DateFormat('dd/MM/yyyy HH:mm').format(order.createdAt!.toLocal());
-    final nextStatus =
-        warehouseOrders &&
-            {'paid', 'preparing', 'in_delivery'}.contains(order.status)
-        ? 'ready_for_pickup'
-        : warehouseOrders
-        ? null
-        : order.status == 'paid'
-        ? 'preparing'
-        : order.status == 'preparing' && order.fulfillment == 'pickup'
-        ? 'ready_for_pickup'
-        : null;
+    final nextStatus = _nextOrderStatus(order, warehouseOrders);
+    final screen = warehouseOrders ? 'warehouse-orders' : 'sales-orders';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -486,7 +519,11 @@ class _SalesOrderCard extends StatelessWidget {
               fontSize: 12,
             ),
           ),
-          OrderConditionPhoto(order: order),
+          GuideTarget(
+            id: '$screen.condition',
+            available: order.conditionPhotoUrl?.isNotEmpty == true,
+            child: OrderConditionPhoto(order: order),
+          ),
           if (order.status == 'preparing' &&
               order.fulfillment == 'warehouse_delivery' &&
               !warehouseOrders)
@@ -501,10 +538,13 @@ class _SalesOrderCard extends StatelessWidget {
               (warehouseOrders || order.fulfillment == 'pickup') &&
               order.pickupExpiresAt?.isAfter(DateTime.now()) == true) ...[
             if (order.conditionPhotoUrl == null)
-              OutlinedButton.icon(
-                onPressed: () => onStatus('ready_for_pickup'),
-                icon: const Icon(Icons.add_a_photo_outlined),
-                label: const Text('Registrar estado del producto'),
+              GuideTarget(
+                id: '$screen.condition',
+                child: OutlinedButton.icon(
+                  onPressed: () => onStatus('ready_for_pickup'),
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: const Text('Registrar estado del producto'),
+                ),
               ),
             FilledButton.icon(
               onPressed: onValidate,
@@ -514,19 +554,22 @@ class _SalesOrderCard extends StatelessWidget {
           ],
           if (nextStatus != null) ...[
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: () => onStatus(nextStatus),
-                icon: Icon(
-                  nextStatus == 'preparing'
-                      ? Icons.inventory_2_outlined
-                      : Icons.storefront_outlined,
-                ),
-                label: Text(
-                  nextStatus == 'preparing'
-                      ? 'Comenzar preparación'
-                      : 'Marcar listo para retirar',
+            GuideTarget(
+              id: '$screen.preparation',
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => onStatus(nextStatus),
+                  icon: Icon(
+                    nextStatus == 'preparing'
+                        ? Icons.inventory_2_outlined
+                        : Icons.storefront_outlined,
+                  ),
+                  label: Text(
+                    nextStatus == 'preparing'
+                        ? 'Comenzar preparación'
+                        : 'Marcar listo para retirar',
+                  ),
                 ),
               ),
             ),

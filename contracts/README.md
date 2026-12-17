@@ -56,7 +56,7 @@ La documentación funcional se actualiza junto con cada cambio; Git y CI conserv
 
 ## Recorridos interactivos
 
-`guides/catalog.json` centraliza los textos, versiones, roles de presentación y secuencias de los recorridos. Las pantallas y los objetivos son identificadores semánticos; sus rutas, claves Flutter y selectores HTML se conectan en cada cliente. El generador valida los identificadores y emite `App/lib/models/guides_catalog.dart` y `Web/src/generated/guides-catalog.js`. El catálogo presenta contenido; la API conserva la autorización. Ver [arquitectura y mantenimiento de las guías](../docs/guided-tours.md).
+`guides/catalog.json` centraliza los textos, versiones, roles de presentación y secuencias de los recorridos. En la variante App, `entryScreens` identifica las secciones principales del módulo, `version` permite renovar su progreso sin afectar a Web y `unavailableBody` explica por qué un paso no puede mostrarse con los datos actuales. Las pantallas y los objetivos son identificadores semánticos; sus rutas, claves Flutter y selectores HTML se conectan en cada cliente. El generador valida los identificadores y emite `App/lib/models/guides_catalog.dart` y `Web/src/generated/guides-catalog.js`. El catálogo presenta contenido; la API conserva la autorización. Ver [arquitectura y mantenimiento de las guías](../docs/guided-tours.md).
 
 ## Pruebas de regresión
 
