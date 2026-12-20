@@ -289,7 +289,7 @@ export default function usePaymentRequests() {
     // =====================================================
 
     const approve = useCallback(
-        async (id, comment = '') => {
+        async (id, comment = '', reconciliation = {}) => {
             if (!id || !isAdmin) {
                 return false;
             }
@@ -304,7 +304,7 @@ export default function usePaymentRequests() {
                 const updated =
                     await PaymentRequestsService.approve(
                         id,
-                        comment
+                        comment, { reconciliation }
                     );
 
                 setRows((previous) =>

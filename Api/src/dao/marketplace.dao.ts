@@ -1655,11 +1655,10 @@ export class MarketplaceDAO {
     );
 
     const daily = await query(
-      `SELECT day, views_count
-       FROM business_view_daily
-       WHERE business_id = $1
-       ORDER BY day DESC
-       LIMIT $2`,
+      `SELECT calendar.day::date AS day, COALESCE(d.views_count, 0) AS views_count
+       FROM generate_series(CURRENT_DATE - ($2::integer - 1), CURRENT_DATE, interval '1 day') calendar(day)
+       LEFT JOIN business_view_daily d ON d.business_id = $1 AND d.day = calendar.day::date
+       ORDER BY calendar.day DESC`,
       [businessId, days]
     );
 

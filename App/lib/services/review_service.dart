@@ -5,8 +5,7 @@ import 'base_service.dart';
 import 'auth_service.dart';
 
 class ReviewService extends BaseService<ReviewModel> {
-  ReviewService(AuthService authService)
-      : super("reviews", authService);
+  ReviewService(AuthService authService) : super("reviews", authService);
 
   @override
   ReviewModel fromJson(Map<String, dynamic> json) {
@@ -42,8 +41,7 @@ class ReviewService extends BaseService<ReviewModel> {
     }
 
     return data
-        .map<ReviewModel>(
-            (e) => fromJson(Map<String, dynamic>.from(e)))
+        .map<ReviewModel>((e) => fromJson(Map<String, dynamic>.from(e)))
         .toList();
   }
 
@@ -90,7 +88,7 @@ class ReviewService extends BaseService<ReviewModel> {
   // =========================
   Future<List<ReviewModel>> getMine() async {
     final response = await request(
-          () async => client.get(
+      () async => client.get(
         Uri.parse('$baseUrl/$endpoint/my'),
         headers: await headers(),
       ),
@@ -103,8 +101,7 @@ class ReviewService extends BaseService<ReviewModel> {
     }
 
     return data
-        .map<ReviewModel>(
-            (e) => fromJson(Map<String, dynamic>.from(e)))
+        .map<ReviewModel>((e) => fromJson(Map<String, dynamic>.from(e)))
         .toList();
   }
 
@@ -145,12 +142,9 @@ class ReviewService extends BaseService<ReviewModel> {
   // =========================
   // UPDATE
   // =========================
-  Future<ReviewModel> updateReview(
-      int id,
-      Map<String, dynamic> updates,
-      ) async {
+  Future<ReviewModel> updateReview(int id, Map<String, dynamic> updates) async {
     final response = await request(
-          () async => client.put(
+      () async => client.put(
         Uri.parse('$baseUrl/$endpoint/$id'),
         headers: await headers(),
         body: jsonEncode(updates),
@@ -165,9 +159,41 @@ class ReviewService extends BaseService<ReviewModel> {
   // =========================
   Future<void> deleteReview(int id) async {
     await request(
-          () async => client.delete(
+      () async => client.delete(
         Uri.parse('$baseUrl/$endpoint/$id'),
         headers: await headers(),
+      ),
+    );
+  }
+
+  Future<void> report(int id, String reason) async {
+    await request(
+      () async => client.post(
+        Uri.parse('$baseUrl/$endpoint/$id/report'),
+        headers: await headers(),
+        body: jsonEncode({'reason': reason}),
+      ),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> moderationQueue({int offset = 0}) async {
+    final response = await request(
+      () async => client.get(
+        Uri.parse('$baseUrl/$endpoint/moderation?limit=50&offset=$offset'),
+        headers: await headers(),
+      ),
+    );
+    return (jsonDecode(response.body) as List)
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+  }
+
+  Future<void> moderate(int id, String status, String reason) async {
+    await request(
+      () async => client.patch(
+        Uri.parse('$baseUrl/$endpoint/$id/moderation'),
+        headers: await headers(),
+        body: jsonEncode({'status': status, 'reason': reason}),
       ),
     );
   }

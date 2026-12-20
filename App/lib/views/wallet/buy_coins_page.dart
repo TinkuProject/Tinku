@@ -1,3 +1,4 @@
+import '../../widgets/finance/checkout_recovery_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -59,17 +60,17 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar('Solicitud enviada para revisión.'),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar('Solicitud enviada para revisión.'));
 
       Navigator.of(context).pop('Solicitud enviada correctamente');
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
     }
   }
 
@@ -84,16 +85,18 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar('Pago enviado. Consulta su confirmación en el historial.'),
+        tinkuSnackBar(
+          'Pago enviado. Consulta su confirmación en el historial.',
+        ),
       );
 
       Navigator.of(context).pop('Pago enviado');
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
     }
   }
 
@@ -122,9 +125,7 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           gradient: isBest
-              ? const LinearGradient(
-            colors: [Color(0xFFEAF0FF), Colors.white],
-          )
+              ? const LinearGradient(colors: [Color(0xFFEAF0FF), Colors.white])
               : null,
           color: isBest ? null : Colors.white,
           borderRadius: BorderRadius.circular(18),
@@ -148,7 +149,10 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: isBest ? Colors.orange : Colors.blue,
                     borderRadius: BorderRadius.circular(12),
@@ -168,10 +172,7 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
               _capitalize(pack.name),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 17,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
             ),
             const SizedBox(height: 4),
             Text(
@@ -187,16 +188,16 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
             const SizedBox(height: 8),
             Text(
               "${pack.cashAmount.toStringAsFixed(2)} Bs",
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
             if (hasBonus)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.green.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
@@ -207,8 +208,11 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.card_giftcard,
-                          size: 15, color: Colors.green),
+                      const Icon(
+                        Icons.card_giftcard,
+                        size: 15,
+                        color: Colors.green,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         "+$bonusCoins gratis",
@@ -230,9 +234,7 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
 
   Widget _buildBody(UserModel user) {
     final packs = _controller.visiblePacks
-        .where(
-          (p) => p.name.trim().toLowerCase() != 'partner_upgrade',
-    )
+        .where((p) => p.name.trim().toLowerCase() != 'partner_upgrade')
         .toList();
     final selectedPack = _controller.selectedPack;
     final qrUrl = _controller.selectedQrUrl;
@@ -251,6 +253,7 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const CheckoutRecoveryBanner(),
         const Text(
           'Elige tu paquete',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
@@ -262,7 +265,8 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
           children: packs.map((p) {
             final selected = selectedPack?.id == p.id;
             final isBest = p == packs.last;
-            final isMostSold = packs.length > 2 && p == packs[packs.length ~/ 2];
+            final isMostSold =
+                packs.length > 2 && p == packs[packs.length ~/ 2];
 
             return _buildPackCard(
               context: context,
@@ -338,8 +342,9 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.darkBlue,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        AppColors.darkBlue.withValues(alpha: 0.5),
+                    disabledBackgroundColor: AppColors.darkBlue.withValues(
+                      alpha: 0.5,
+                    ),
                     disabledForegroundColor: Colors.white70,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -351,15 +356,14 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Icon(Icons.credit_card),
                   label: Text(
-                    _controller.saving
-                        ? 'Procesando...'
-                        : 'Pagar con tarjeta',
+                    _controller.saving ? 'Procesando...' : 'Pagar con tarjeta',
                   ),
                 ),
               ),
@@ -389,10 +393,7 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                   const SizedBox(height: 8),
                   const Text(
                     'Escanea el código QR para pagar',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
                   Center(
@@ -421,8 +422,9 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.darkBlue,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        AppColors.darkBlue.withValues(alpha: 0.5),
+                    disabledBackgroundColor: AppColors.darkBlue.withValues(
+                      alpha: 0.5,
+                    ),
                     disabledForegroundColor: Colors.white70,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -434,8 +436,9 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Icon(Icons.lock),
@@ -443,8 +446,8 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                     _controller.saving
                         ? 'Enviando...'
                         : _controller.selectedPack != null
-                            ? 'Enviar comprobante'
-                            : 'Confirmar compra',
+                        ? 'Enviar comprobante'
+                        : 'Confirmar compra',
                   ),
                 ),
               ),

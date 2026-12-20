@@ -181,16 +181,18 @@ export const PaymentRequestsService = {
       throw new Error('id is required');
     }
 
+    const { reconciliation = {}, ...requestOptions } = opts;
     return request(
       `/payment-requests/${id}/approve`,
       {
         method: 'PATCH',
         body: {
+          ...reconciliation,
           ...(comment?.trim()
             ? { comment: comment.trim() }
             : {}),
         },
-        ...opts,
+        ...requestOptions,
       }
     );
   },

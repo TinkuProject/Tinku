@@ -14,6 +14,7 @@ import EventReview from './EventReview';
 import TransactionReview from './TransactionReview';
 import BusinessClaimReview from './BusinessClaimReview';
 import WarehouseReview from './WarehouseReview';
+import ReviewModeration from './ReviewModeration';
 
 const UI = {
     primary: '#0077B6',
@@ -112,8 +113,10 @@ export default function ReviewPanel() {
                     </div>
                 </div>
 
+                <div className="mt-4"><TabBtn id="reviews" icon={FaUserCheck}>Rese?as</TabBtn></div>
                 {/* VIEWS */}
                 <div className="mt-6">
+                    {view === 'reviews' && <ReviewModeration />}
                     {view === 'business' && (
                         <BusinessReview />
                     )}

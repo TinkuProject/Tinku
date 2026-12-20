@@ -39,11 +39,15 @@ export default function TransactionViewReview({
     proofUrl,
 }) {
     const [showProof, setShowProof] = useState(false);
+    const [bankCode, setBankCode] = useState('');
+    const [bankReference, setBankReference] = useState('');
     const [action, setAction] = useState(null);
     const [rejectionReason, setRejectionReason] = useState('');
 
     useEffect(() => {
         setAction(null);
+        setBankCode('');
+        setBankReference('');
         setRejectionReason('');
         setShowProof(false);
     }, [isOpen, tx?.id]);
@@ -470,9 +474,16 @@ export default function TransactionViewReview({
                             <p className="text-sm font-semibold text-emerald-900">
                                 ¿Confirmas que verificaste el monto, el usuario y el comprobante?
                             </p>
+                            {tx.payment?.bank_reference && <p className="text-sm">Referencia registrada: {tx.payment.bank_code} · {tx.payment.bank_reference}</p>}
+                            <label className="mt-3 block text-sm">Banco / entidad
+                                <input value={bankCode} onChange={event => setBankCode(event.target.value)} maxLength={40} className="mt-1 w-full rounded border bg-white p-2 text-slate-900" />
+                            </label>
+                            <label className="mt-3 block text-sm">Referencia de la transferencia verificada
+                                <input value={bankReference} onChange={event => setBankReference(event.target.value)} maxLength={80} className="mt-1 w-full rounded border bg-white p-2 text-slate-900" />
+                            </label>
                             <div className="mt-3 flex justify-end gap-2">
                                 <button type="button" disabled={isSaving} onClick={() => setAction(null)} className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">Cancelar</button>
-                                <button type="button" disabled={isSaving || !isBOB} onClick={() => onApprove?.(tx)} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">
+                                <button type="button" disabled={isSaving || !isBOB || bankCode.trim().length < 2 || bankReference.trim().length < 4} onClick={() => onApprove?.(tx, { bank_code: bankCode, bank_reference: bankReference })} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">
                                     {isSaving ? 'Procesando...' : 'Confirmar aprobación'}
                                 </button>
                             </div>

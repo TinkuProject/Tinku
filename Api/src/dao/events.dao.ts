@@ -65,7 +65,7 @@ export class EventsDAO {
     limit?: number,
     offset = 0,
     publicOnly = true,
-    filters: { query?: string; categoryId?: number } = {}
+    filters: { query?: string; categoryId?: number; includePast?: boolean } = {}
   ): Promise<Event[]> {
     let query = this.db
       .from(this.table)
@@ -74,9 +74,8 @@ export class EventsDAO {
       .order("id", { ascending: true });
 
     if (publicOnly) {
-      query = query
-        .eq("status", "active")
-        .gte("end_date", new Date().toISOString());
+      query = query.in("status", filters.includePast ? ["active", "finished"] : ["active"])
+        .or(`status.eq.finished,end_date.gte.${new Date().toISOString()}`);
     }
 
     if (filters.query) query = query.ilike("name", `%${filters.query}%`);
@@ -95,16 +94,15 @@ export class EventsDAO {
 
   async countAll(
     publicOnly = true,
-    filters: { query?: string; categoryId?: number } = {}
+    filters: { query?: string; categoryId?: number; includePast?: boolean } = {}
   ): Promise<number> {
     let query = this.db
       .from(this.table)
       .select("*", { count: "exact", head: true });
 
     if (publicOnly) {
-      query = query
-        .eq("status", "active")
-        .gte("end_date", new Date().toISOString());
+      query = query.in("status", filters.includePast ? ["active", "finished"] : ["active"])
+        .or(`status.eq.finished,end_date.gte.${new Date().toISOString()}`);
     }
     if (filters.query) query = query.ilike("name", `%${filters.query}%`);
     if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
@@ -131,8 +129,8 @@ export class EventsDAO {
       .from(this.table)
       .select("*")
       .eq("id", input.id)
-      .eq("status", "active")
-      .gte("end_date", new Date().toISOString())
+      .in("status", ["active", "finished"])
+      .or(`status.eq.finished,end_date.gte.${new Date().toISOString()}`)
       .maybeSingle();
 
     if (error) throw error;
@@ -318,9 +316,8 @@ export class EventsDAO {
       .in("id", ids);
 
     if (publicOnly) {
-      query = query
-        .eq("status", "active")
-        .gte("end_date", new Date().toISOString());
+      query = query.in("status", ["active", "finished"])
+        .or(`status.eq.finished,end_date.gte.${new Date().toISOString()}`);
     }
     const { data, error } = await query;
 

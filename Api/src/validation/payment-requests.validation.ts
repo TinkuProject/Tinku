@@ -22,6 +22,8 @@ export const createPaymentRequestSchema = z
 export const approvePaymentRequestSchema = z.object({
   requestId: z.number().int().positive(),
   comment: z.string().trim().max(500).optional(),
+  bank_code: z.string().trim().min(2).max(40).optional(),
+  bank_reference: z.string().trim().min(4).max(80).optional(),
 });
 
 export const rejectPaymentRequestSchema = z.object({

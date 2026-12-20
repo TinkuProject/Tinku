@@ -2,7 +2,7 @@ import { DbClient } from "../types/db-client";
 import { Boost } from "../dto/boost.dto";
 import { BoostCreateInput, BoostUpdateInput } from "../validation/boosts.validation";
 import { PROMOTION_STATUS, VisitEntity } from "../constants/enums.constants";
-import { dbPool } from "../config/database.config";
+import { dbPool, query } from "../config/database.config";
 import { Actor, assertOwnershipAccess, isPrivileged } from "../helper/role.helper";
 import { AppError } from "../utils/AppError";
 
@@ -120,19 +120,17 @@ export class BoostsDAO {
   }
 
   async findActive(): Promise<Boost[]> {
-    const now = new Date().toISOString();
-
-    const { data, error } = await this.db
-      .from(this.table)
-      .select("*")
-      .eq("status", "active")
-      .lte("start_date", now)
-      .gte("end_date", now)
-      .order("start_date", { ascending: true });
-
-    if (error) throw error;
-
-    return (data ?? []).map((row) => this.mapToDomain(row));
+    const { rows } = await query(`SELECT bo.* FROM boosts bo
+      WHERE bo.status = 'active' AND bo.start_date <= CURRENT_TIMESTAMP
+        AND bo.end_date >= CURRENT_TIMESTAMP AND (
+          (bo.entity_type = 'business' AND EXISTS (SELECT 1 FROM businesses b
+            WHERE b.id = bo.entity_id AND b.status = 'active' AND b.validated = true))
+          OR (bo.entity_type = 'event' AND EXISTS (SELECT 1 FROM events e
+            WHERE e.id = bo.entity_id AND e.status = 'active' AND e.end_date >= CURRENT_TIMESTAMP))
+          OR (bo.entity_type = 'tourist_place' AND EXISTS (SELECT 1 FROM tourist_places t
+            WHERE t.id = bo.entity_id AND t.status = 'active')))
+      ORDER BY bo.start_date ASC, bo.id ASC`);
+    return rows.map((row) => this.mapToDomain(row));
   }
 
   async findByEntity(

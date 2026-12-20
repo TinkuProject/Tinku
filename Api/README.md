@@ -1,5 +1,7 @@
 # Tinku API
 
+La [guía de flujos actuales](../docs/current-flow-maintenance.md) reúne visibilidad pública, moderación de reseñas, históricos, recuperación de pagos, conciliación manual y renovación de suscripciones. Las migraciones se aplican antes de iniciar esta versión; no requieren servicios ni variables de entorno adicionales.
+
 El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) incluye los flujos, permisos, límites y el inventario de las operaciones HTTP en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de API.
 
 API backend de Tinku, construida con Express, TypeScript, PostgreSQL y Firebase Admin.

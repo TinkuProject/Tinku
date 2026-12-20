@@ -2,6 +2,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 const SESSION_EVENT = 'tinku:session-change';
 const REFRESH_MARGIN_MS = 60 * 1000;
 let refreshPromise = null;
+let memoryAccessToken = null;
 let refreshTimer = null;
 
 const isBrowser = () => typeof window !== 'undefined';
@@ -9,13 +10,26 @@ const emitSession = (detail) => {
   if (isBrowser()) window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail }));
 };
 
-async function requestTokenRefresh(refreshToken) {
+export function withSessionLock(work) {
+  return typeof navigator !== 'undefined' && navigator.locks?.request
+    ? navigator.locks.request('tinku-session-refresh', work) : work();
+}
+export function resetMemorySession() {
+  memoryAccessToken = null;
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+}
+export function sessionRequest(path, options) {
+  return withSessionLock(() => fetch(path, options));
+}
+
+async function requestTokenRefresh() {
   try {
-    const response = await fetch(`${API_URL}/auth/refresh`, {
+    const response = await fetch('/api/backend/auth/refresh', {
       method: 'POST',
       cache: 'no-store',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken }),
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Tinku-Web': '1' },
+      body: JSON.stringify({}),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -41,6 +55,7 @@ async function requestTokenRefresh(refreshToken) {
 }
 
 function tokenExpiration(token) {
+  if (token === 'cookie-session') return Date.now() + 5 * 60 * 1000;
   try {
     const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     return Number(JSON.parse(atob(encoded))?.exp || 0) * 1000;
@@ -59,8 +74,9 @@ export function scheduleSessionRefresh(token) {
 
 export function saveSessionTokens(accessToken, refreshToken) {
   if (!isBrowser()) return;
-  if (accessToken) localStorage.setItem('token', accessToken);
-  if (refreshToken) localStorage.setItem('refresh_token', refreshToken);
+  if (accessToken) memoryAccessToken = accessToken;
+  if (accessToken) localStorage.setItem('token', 'cookie-session');
+  if (refreshToken) localStorage.setItem('refresh_token', 'cookie-session');
   if (accessToken) scheduleSessionRefresh(accessToken);
   emitSession({ type: 'tokens-updated' });
 }
@@ -69,6 +85,7 @@ export function clearSession(reason = 'expired') {
   if (!isBrowser()) return;
   if (refreshTimer) clearTimeout(refreshTimer);
   refreshTimer = null;
+  memoryAccessToken = null;
   localStorage.removeItem('user');
   localStorage.removeItem('token');
   localStorage.removeItem('refresh_token');
@@ -85,9 +102,9 @@ export function onSessionChange(listener) {
 export async function refreshSession({ background = false } = {}) {
   if (!isBrowser()) return { success: false, status: 0 };
   if (refreshPromise) return refreshPromise;
-  const accessTokenBeforeRefresh = localStorage.getItem('token');
+  const accessTokenBeforeRefresh = memoryAccessToken;
   const executeRefresh = async () => {
-    const currentAccessToken = localStorage.getItem('token');
+    const currentAccessToken = memoryAccessToken;
     if (currentAccessToken && currentAccessToken !== accessTokenBeforeRefresh) {
       return { success: true, token: currentAccessToken, refreshToken: localStorage.getItem('refresh_token') };
     }
@@ -98,11 +115,7 @@ export async function refreshSession({ background = false } = {}) {
     }
     return requestTokenRefresh(storedRefreshToken);
   };
-  const lockedRefresh = () => (
-    navigator?.locks?.request
-      ? navigator.locks.request('tinku-session-refresh', executeRefresh)
-      : executeRefresh()
-  );
+  const lockedRefresh = () => withSessionLock(executeRefresh);
   refreshPromise = lockedRefresh()
     .then((result) => {
       if (result?.success && result?.token) {
@@ -121,6 +134,7 @@ export async function refreshSession({ background = false } = {}) {
 export function initializeSessionRefresh() {
   if (!isBrowser()) return;
   const token = localStorage.getItem('token');
+  if (token && token !== 'cookie-session') { clearSession('session-upgrade'); return; }
   if (token) scheduleSessionRefresh(token);
 }
 
@@ -135,11 +149,11 @@ export async function authenticatedFetch(path, options = {}) {
       (apiPath && url.pathname !== apiPath && !url.pathname.startsWith(`${apiPath}/`))) {
     throw new Error('La solicitud autenticada debe dirigirse a la API configurada');
   }
-  const makeRequest = (token) => {
+  const makeRequest = () => {
     const headers = new Headers(options.headers || {});
     if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     if (!headers.has('Accept')) headers.set('Accept', 'application/json');
-    if (token) headers.set('Authorization', `Bearer ${token}`);
+    if (memoryAccessToken) headers.set('Authorization', `Bearer ${memoryAccessToken}`);
     else headers.delete('Authorization');
     return fetch(url.href, { ...options, cache: options.cache ?? 'no-store', redirect: 'error', headers });
   };

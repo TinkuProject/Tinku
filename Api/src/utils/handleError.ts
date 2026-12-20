@@ -48,9 +48,21 @@ export function handleError(
   // DB ERRORS
   // =========================
   if (isErrorWithCode(err)) {
+    if (err.code === "23514") {
+      sendErrorResponse(res, 400, err.message, errorId);
+      return;
+    }
+    if (err.code === "23P01") {
+      sendErrorResponse(res, 409, "Subscription periods overlap", errorId);
+      return;
+    }
     if (err.code === "23505") {
       sendErrorResponse(res, 409,
-        err.constraint === "unique_event_per_creator"
+        err.constraint === "uniq_approved_bank_reference"
+          ? "Esta transferencia bancaria ya fue aplicada a otro pago"
+          : err.constraint === "uniq_payment_active_proof"
+          ? "Este comprobante ya est? asociado a un pago pendiente o aprobado. Revisa tu historial."
+          : err.constraint === "unique_event_per_creator"
           ? "Event already exists for this creator and start time"
           : "Record already exists", errorId);
       return;

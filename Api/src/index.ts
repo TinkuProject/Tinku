@@ -101,13 +101,14 @@ app.use(requestTiming);
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(corsMiddleware);
-app.use(apiRateLimiter);
 app.use(
   "/stripe/webhook",
+  apiRateLimiter,
   express.raw({ type: "application/json", limit: "256kb" }),
   stripeWebhookRoutes
 );
 app.use(express.json({ limit: "1mb" }));
+app.use(apiRateLimiter);
 
 // Routes
 app.use("/auth", authRateLimiter, authRoutes);

@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { ReviewsService } from "../services/reviews.service";
+import { reviewReportSchema, reviewModerationSchema, reviewModerationQuerySchema } from "../validation/reviews.validation";
 import { createEntityWithMedia } from "../services/entity-creation.service";
 import { ReviewsDAO } from "../dao/reviews.dao";
 import { NotificationsDAO } from "../dao/notifications.dao";
@@ -11,6 +12,29 @@ import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabaseAdmin, supabasePublic } from "../config/supabase-client.config";
 
 export class ReviewsController {
+    report = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const { id } = reviewIdParamSchema.parse(req.params);
+            const { reason } = reviewReportSchema.parse(req.body);
+            res.json(await this.getService(req).report(id, req.user!, reason));
+        } catch (err) { handleError(res, err, req); }
+    };
+
+    moderationQueue = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const { limit, offset } = reviewModerationQuerySchema.parse(req.query);
+            res.json(await this.getService(req).moderationQueue(req.user!, limit, offset));
+        }
+        catch (err) { handleError(res, err, req); }
+    };
+
+    moderate = async (req: Request, res: Response): Promise<void> => {
+        try {
+            const { id } = reviewIdParamSchema.parse(req.params);
+            const { status, reason } = reviewModerationSchema.parse(req.body);
+            res.json(await this.getService(req).moderate(id, req.user!, status, reason));
+        } catch (err) { handleError(res, err, req); }
+    };
     private getService(req: Request): ReviewsService {
         const db = getUserClientFromRequest(req);
         const dao = new ReviewsDAO(db);

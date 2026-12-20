@@ -2803,6 +2803,7 @@ LEFT JOIN LATERAL (
   LIMIT 1
 ) m ON TRUE
 WHERE b.status = 'active'
+  AND b.validated = true
   AND b.location IS NOT NULL
   AND ST_DWithin(b.location::geography, u.p, radius_meters)
 
@@ -2853,6 +2854,7 @@ LEFT JOIN LATERAL (
   LIMIT 1
 ) m ON TRUE
 WHERE e.status = 'active'
+  AND e.end_date >= CURRENT_TIMESTAMP
   AND e.location IS NOT NULL
   AND ST_DWithin(e.location::geography, u.p, radius_meters)
 

@@ -1,3 +1,4 @@
+import '../../widgets/finance/checkout_recovery_banner.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -74,8 +75,9 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
     _paymentRequestService = PaymentRequestService(auth);
     _stripePaymentService = StripePaymentService(auth);
     _checkout = PurchaseCheckoutController(
-        paymentService: _paymentService,
-        stripePaymentService: _stripePaymentService);
+      paymentService: _paymentService,
+      stripePaymentService: _stripePaymentService,
+    );
     _mediaService = MediaService(auth);
 
     _initialized = true;
@@ -108,10 +110,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
         return;
       }
 
-      await Future.wait([
-        loadBasicPackage(),
-        _checkPendingRequest(),
-      ]);
+      await Future.wait([loadBasicPackage(), _checkPendingRequest()]);
     } catch (_) {
       if (!mounted) return;
 
@@ -217,8 +216,8 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
 
   Future<void> _checkPendingRequest() async {
     try {
-      final hasPending =
-          await _paymentRequestService.hasPendingPartnerUpgrade();
+      final hasPending = await _paymentRequestService
+          .hasPendingPartnerUpgrade();
 
       if (!mounted) return;
       setState(() {
@@ -294,22 +293,28 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
       final offer = pack;
       if (offer == null) throw Exception('No se pudo cargar el paquete.');
       await _checkout.purchase(
-          type: PaymentType.partner_upgrade,
-          displayedAmount: offer.cashAmount,
-          gateway: gateway,
-          proof: _proofFile == null ? null : XFile(_proofFile!.path));
+        type: PaymentType.partner_upgrade,
+        displayedAmount: offer.cashAmount,
+        gateway: gateway,
+        proof: _proofFile == null ? null : XFile(_proofFile!.path),
+      );
       if (!mounted) return;
       setState(() {
         _hasPendingPartnerUpgrade = true;
         _proofFile = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(tinkuSnackBar(gateway
-          ? 'Pago enviado. Consulta su confirmación en el historial.'
-          : 'Solicitud enviada para revisión.'));
+      ScaffoldMessenger.of(context).showSnackBar(
+        tinkuSnackBar(
+          gateway
+              ? 'Pago enviado. Consulta su confirmación en el historial.'
+              : 'Solicitud enviada para revisión.',
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
     } finally {
       if (mounted) setState(() => submitting = false);
     }
@@ -422,6 +427,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const CheckoutRecoveryBanner(),
             const Text(
               "Beneficios de ser socio",
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
@@ -515,8 +521,8 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                     _hasPendingPartnerUpgrade
                         ? "Solicitud pendiente"
                         : submitting
-                            ? "Procesando..."
-                            : "Pagar con tarjeta",
+                        ? "Procesando..."
+                        : "Pagar con tarjeta",
                   ),
                 ),
               ),
@@ -542,8 +548,10 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
               initiallyExpanded: !stripeEnabled,
               tilePadding: EdgeInsets.zero,
               childrenPadding: EdgeInsets.zero,
-              leading:
-                  const Icon(Icons.receipt_long, color: AppColors.darkBlue),
+              leading: const Icon(
+                Icons.receipt_long,
+                color: AppColors.darkBlue,
+              ),
               title: const Text(
                 "Pago manual con comprobante",
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -559,10 +567,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     "Código QR para el pago",
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -607,10 +612,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     "Subir comprobante",
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -639,8 +641,8 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                             _proofFile != null
                                 ? _proofFile!.path.split('/').last
                                 : _hasPendingPartnerUpgrade
-                                    ? "Solicitud pendiente"
-                                    : "Seleccionar imagen o PDF",
+                                ? "Solicitud pendiente"
+                                : "Seleccionar imagen o PDF",
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -652,7 +654,8 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: (_proofFile != null &&
+                    onPressed:
+                        (_proofFile != null &&
                             !submitting &&
                             !_hasPendingPartnerUpgrade)
                         ? submit
@@ -698,8 +701,10 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
             children: [
               Text(
                 title,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -708,7 +713,7 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
               ),
             ],
           ),
-        )
+        ),
       ],
     );
   }

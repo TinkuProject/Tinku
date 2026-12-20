@@ -18,8 +18,22 @@ import { AppError } from "../utils/AppError";
 import { createStripeService } from "../services/finance/create-stripe-service";
 import { PricingService } from "../services/finance/pricing.service";
 import { UPLOAD_POLICY } from "../config/media.config";
+import { query } from "../config/database.config";
+import { z } from "zod";
 
 export class PaymentsController {
+  recoverAttempt = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const key = z.string().uuid().parse(req.params.key);
+      const result = await query(`SELECT p.* FROM payments p WHERE p.user_id=$1 AND
+        (p.stripe_client_request_id=$2 OR p.id IN (SELECT (response->>'id')::bigint
+          FROM entity_creation_requests WHERE user_id=$1 AND scope='payment' AND request_key=$2::uuid))
+        ORDER BY p.id DESC LIMIT 1`, [req.user!.id, key]);
+      res.setHeader("Cache-Control", "private, no-store");
+      if (!result.rows[0]) { res.status(204).send(); return; }
+      res.json(result.rows[0]);
+    } catch (err) { handleError(res, err, req); }
+  };
   quote = async (req: Request, res: Response): Promise<void> => {
     try {
       const input = paymentQuoteSchema.parse(req.query);
@@ -43,6 +57,9 @@ export class PaymentsController {
       if (!userId) throw new Error("Unauthorized");
 
       const input = createPaymentSchema.parse(req.body);
+      if (req.body.checkout_user_id !== undefined && z.string().uuid().parse(req.body.checkout_user_id) !== userId) {
+        throw new AppError("La cuenta cambió durante el pago. Vuelve a iniciar la operación con tu cuenta.", 403);
+      }
       const paymentRequest = req.body.payment_request === undefined ? undefined
         : createPaymentRequestSchema.parse({ ...req.body.payment_request, paymentId: 1 });
       if (paymentRequest && paymentRequest.type !== input.type) {

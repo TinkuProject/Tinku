@@ -110,11 +110,11 @@ export default function TransactionReview() {
         setSelectedTx(null);
     };
 
-    const handleApprove = async (tx) => {
+    const handleApprove = async (tx, reconciliation) => {
         if (!tx?.id) return;
 
         try {
-            const ok = await approve(tx.id);
+            const ok = await approve(tx.id, '', reconciliation);
 
             if (!ok) {
                 await reload();

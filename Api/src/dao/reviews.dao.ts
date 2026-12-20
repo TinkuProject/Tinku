@@ -74,7 +74,7 @@ export class ReviewsDAO {
         entityId: number
     ): Promise<Review[]> {
         const { data, error } = await this.db
-            .from(this.table)
+            .from(entityType === "business" ? "public_business_reviews" : this.table)
             .select("*")
             .eq("entity_type", entityType)
             .eq("entity_id", entityId)
@@ -90,7 +90,7 @@ export class ReviewsDAO {
     entityIds: number[]
     ): Promise<Record<number, Review[]>> {
     const { data, error } = await this.db
-        .from(this.table)
+        .from(entityType === "business" ? "public_business_reviews" : this.table)
         .select("*")
         .eq("entity_type", entityType)
         .in("entity_id", entityIds)

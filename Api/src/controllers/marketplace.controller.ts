@@ -347,10 +347,11 @@ export class MarketplaceController {
     try {
       if (!req.user?.id) throw new Error("Unauthorized");
       const { businessId } = businessParamSchema.parse(req.params);
-      const days = Math.min(
-        Math.max(Number(req.query.days ?? 30), 1),
-        365
-      );
+      const days = Number(req.query.days ?? 30);
+      if (!Number.isInteger(days) || days < 1 || days > 365) {
+        res.status(400).json({ error: "days must be an integer between 1 and 365" });
+        return;
+      }
       const data = await this.getService().getBusinessViewStats(
         businessId,
         days,

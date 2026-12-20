@@ -147,6 +147,7 @@ class ExploreController extends ChangeNotifier {
     _businessImage.addAll(feed.businessImages);
     _touristImage.addAll(feed.touristImages);
     _eventImage.addAll(feed.eventImages);
+    if (reset) _ratingCache.clear();
     _ratingCache.addAll(feed.businessRatings);
     _priceCache.addAll(feed.businessPrices);
 

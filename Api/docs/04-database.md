@@ -360,6 +360,8 @@ Registra visitas y favoritos por usuario y entidad. Índice único para evitar d
 
 Reseñas sobre `tourist_place`, `business`, `event` o `product`.
 
+Para negocios, las vistas `public_business_reviews` y `public_business_discovery` centralizan las reseñas elegibles y el orden por reputación. Ver [fórmula, alcance e instalación](../../docs/business-visibility.md). La migración `0037_business_visibility.sql` incorpora estas vistas y su índice; las autorreseñas no participan del promedio público ni del orden.
+
 ### reservations
 
 Reservas de eventos.

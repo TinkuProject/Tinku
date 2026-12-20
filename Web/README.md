@@ -1,5 +1,7 @@
 # Tinku Web
 
+La [guía de operación actual](../docs/current-flow-maintenance.md) describe moderación de reseñas, revisión de pagos con banco/referencia y sesión segura. El refresh token se conserva en cookie HttpOnly mediante una función del mismo origen; el access token vive en memoria. Los tokens antiguos en localStorage se retiran y requieren iniciar sesión nuevamente una vez. La configuración de API existente se mantiene y las cargas siguen directas a API.
+
 El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) detalla los módulos, las páginas del panel por rol y las diferencias con App/API en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de Web.
 
 Landing pública y panel administrativo de Tinku, construidos con Next.js Pages Router, React y Tailwind CSS. Web consume la API del monorepo; los permisos, cobros y escrituras de base se validan en el servidor.

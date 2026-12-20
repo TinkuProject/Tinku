@@ -17,6 +17,8 @@ import {
   initializeSessionRefresh,
   onSessionChange,
   saveSessionTokens,
+  resetMemorySession,
+  withSessionLock,
 } from '@/services/sessionManager';
 
 const UserContext = createContext(null);
@@ -125,9 +127,13 @@ export const UserProvider = ({ children }) => {
    * =========================
    */
   const logout = useCallback(
-    ({ redirect = true } = {}) => {
+    async ({ redirect = true } = {}) => {
       setUser(null);
       clearSession();
+      try {
+        await withSessionLock(() => fetch('/api/backend/auth/logout', { method: 'POST', headers: { 'X-Tinku-Web': '1' } }));
+      } catch { /* Server cookies are cleared by logout when reachable. */ }
+      finally { clearSession(); }
 
       if (redirect) {
         router.replace('/login');
@@ -241,6 +247,7 @@ export const UserProvider = ({ children }) => {
    */
   useEffect(() => {
     const onStorage = (event) => {
+      if (event.key === 'token' || event.key === 'user') resetMemorySession();
       if (
         event.key === 'token' &&
         !event.newValue

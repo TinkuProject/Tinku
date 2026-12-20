@@ -82,6 +82,19 @@ class ExploreResultsSection extends StatelessWidget {
         ),
       );
     }
-    return Column(children: cards);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (businesses.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+              'Negocios ordenados por valoración y cantidad de reseñas.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+            ),
+          ),
+        ...cards,
+      ],
+    );
   }
 }

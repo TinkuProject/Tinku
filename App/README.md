@@ -1,5 +1,7 @@
 # Tinku App
 
+La [guía de operación actual](../docs/current-flow-maintenance.md) explica la denuncia/moderación de reseñas, eventos finalizados por categoría y recuperación de compras después de cerrar App. Las pantallas de compra conservan un intento por cuenta en almacenamiento seguro y ofrecen retomarlo consultando primero el estado en API.
+
 El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) describe las funciones, flujos, roles y diferencias entre App, Web y API en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de Flutter.
 
 Los formularios, compras y servicios REST conservan la estructura interna de Flutter. Las operaciones de negocio y cobro se resuelven en API. Los documentos de reclamos utilizan enlaces privados y FCM se desregistra al cerrar sesión. Ver [despliegue de API y seguridad](../Api/docs/09-security-rollout.md).
@@ -14,6 +16,7 @@ La app cubre estos modulos principales:
 
 - Autenticacion: login, registro con verificacion por correo, recuperacion y cambio de password, Google Sign-In y sesion persistente opcional mediante Recordarme.
 - Home y exploracion: negocios, servicios, eventos, lugares turisticos, categorias, boosts, favoritos y busqueda.
+- Visibilidad: los negocios de Explorar y categorías respetan el orden de la API por valoración y cantidad de reseñas; Impulsar mantiene exposición adicional en destacados. Ver [reglas de reputación](../docs/business-visibility.md).
 - Negocios: creacion, administracion, productos, promociones, certificaciones, horarios, redes sociales, transporte y multimedia.
 - Eventos: listado publico, gestion propia, calendario, detalle, reservas/asistencia.
 - Turismo: lugares turisticos, tags, detalle, visitados y relaciones de transporte.

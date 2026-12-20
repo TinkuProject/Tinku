@@ -24,6 +24,7 @@ export class ExploreController {
         ...(type === "service" ? { businessType: "service" } : {}),
         ...(type === "business" ? { excludeBusinessType: "service" } : {}),
       };
+      const eventFilters = { includePast: req.query.include_past === "true" };
       const commonFilters = {
         ...(query ? { query } : {}),
         ...(categoryId ? { categoryId } : {}),
@@ -55,7 +56,7 @@ export class ExploreController {
             ? touristPlacesDao.findPublic(pageSize, offset, commonFilters)
             : Promise.resolve([]),
           this.includesType(type, "event")
-            ? eventsDao.findAll(pageSize, offset, true, commonFilters)
+            ? eventsDao.findAll(pageSize, offset, true, { ...commonFilters, ...eventFilters })
             : Promise.resolve([]),
           this.includesType(type, "business")
             ? businessesDao.countActiveValidated(businessFilters)
@@ -64,7 +65,7 @@ export class ExploreController {
             ? touristPlacesDao.countPublic(commonFilters)
             : Promise.resolve(0),
           this.includesType(type, "event")
-            ? eventsDao.countAll(true, commonFilters)
+            ? eventsDao.countAll(true, { ...commonFilters, ...eventFilters })
             : Promise.resolve(0),
         ]);
 

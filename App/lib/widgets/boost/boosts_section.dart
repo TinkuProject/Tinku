@@ -32,9 +32,7 @@ class BoostsSection extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
               height: 300,
-              child: Center(
-                child: CircularProgressIndicator(),
-              ),
+              child: Center(child: CircularProgressIndicator()),
             ),
           );
         }
@@ -45,8 +43,7 @@ class BoostsSection extends StatelessWidget {
             child: AppEmptyState(
               icon: Icons.campaign_outlined,
               title: 'Sin boosts por ahora',
-              subtitle:
-              'Vuelva más tarde para descubrir nuevos destacados.',
+              subtitle: 'Vuelva más tarde para descubrir nuevos destacados.',
             ),
           );
         }
@@ -84,7 +81,7 @@ class BoostsSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 16, bottom: 4),
               child: Text(
-                'Promociones activas que vale la pena mirar.',
+                'Contenido con impulso activo. Las estrellas provienen de las reseñas.',
                 style: TextStyle(
                   fontSize: 12.5,
                   color: AppColors.textSecondary.withValues(alpha: 0.9),

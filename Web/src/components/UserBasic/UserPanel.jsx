@@ -21,8 +21,10 @@ const upcomingFeatures = [
     {
         icon: FaUser,
         title: 'Perfil de usuario',
+        available: true,
+        href: '/perfil',
         description:
-            'Administra tu información personal y configura las preferencias de tu cuenta.',
+            'Administra tu información personal desde el perfil de tu cuenta.',
     },
     {
         icon: FaHeart,
@@ -39,8 +41,9 @@ const upcomingFeatures = [
     {
         icon: FaBell,
         title: 'Notificaciones',
+        available: true,
         description:
-            'Recibe novedades, promociones y recomendaciones personalizadas.',
+            'Consulta tus notificaciones desde la campana del menú superior.',
     },
 ];
 
@@ -310,7 +313,7 @@ export default function UserPanel() {
                         </div>
 
                         <h2 className="mt-5 text-3xl md:text-4xl font-black text-slate-900">
-                            Próximamente en la plataforma web
+                            Tu experiencia en la plataforma web
                         </h2>
 
                         <p className="mt-4 text-lg leading-relaxed text-slate-600">
@@ -321,13 +324,13 @@ export default function UserPanel() {
 
                     <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                         {upcomingFeatures.map(
-                            ({ icon: Icon, title, description }) => (
+                            ({ icon: Icon, title, description, available, href }) => (
                                 <article
                                     key={title}
                                     className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
                                 >
                                     <span className="absolute top-4 right-4 px-2.5 py-1 rounded-full bg-amber-100 text-[10px] uppercase tracking-wide font-bold text-amber-700">
-                                        Próximamente
+                                        {available ? 'Disponible' : 'Próximamente'}
                                     </span>
 
                                     <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center text-2xl">
@@ -341,6 +344,7 @@ export default function UserPanel() {
                                     <p className="mt-3 text-sm leading-relaxed text-slate-600">
                                         {description}
                                     </p>
+                                    {href && <a href={href} className="mt-4 inline-block font-semibold text-sky-700 underline">Abrir perfil</a>}
 
                                     <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-transparent via-transparent to-slate-100/50" />
                                 </article>

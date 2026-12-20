@@ -25,6 +25,8 @@ BEGIN
     FROM information_schema.columns
     WHERE table_schema = 'public'
       AND column_name = 'updated_at'
+      AND table_name IN (SELECT table_name FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_type = 'BASE TABLE')
   LOOP
     IF NOT EXISTS (
       SELECT 1

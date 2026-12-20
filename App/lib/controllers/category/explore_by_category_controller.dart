@@ -22,14 +22,14 @@ class BusinessExtras {
 
 class ExploreByCategoryController extends ChangeNotifier {
   ExploreByCategoryController(
-      this._businessSvc,
-      this._eventSvc,
-      this._placeSvc,
-      this._reviewSvc,
-      this._productSvc,
-      this._mediaService,
-      this._exploreFeedService,
-      );
+    this._businessSvc,
+    this._eventSvc,
+    this._placeSvc,
+    this._reviewSvc,
+    this._productSvc,
+    this._mediaService,
+    this._exploreFeedService,
+  );
 
   final BusinessService _businessSvc;
   final EventService _eventSvc;
@@ -48,6 +48,20 @@ class ExploreByCategoryController extends ChangeNotifier {
   late String categoryName;
 
   bool loading = false;
+  bool _disposed = false;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  bool showPastEvents = false;
+  String? error;
 
   // Data
   final List<dynamic> items = [];
@@ -70,6 +84,7 @@ class ExploreByCategoryController extends ChangeNotifier {
 
   Future<void> load() async {
     loading = true;
+    error = null;
     items.clear();
     markers = {};
     initialPosition = null;
@@ -79,53 +94,81 @@ class ExploreByCategoryController extends ChangeNotifier {
     try {
       await _loadFromFeed();
     } catch (_) {
-      await _loadLegacy();
+      if (showPastEvents) {
+        error =
+            "No se pudieron cargar los eventos finalizados. Intenta nuevamente.";
+      } else {
+        await _loadLegacy();
+      }
     } finally {
       loading = false;
       notifyListeners();
     }
   }
 
+  Future<void> setShowPastEvents(bool value) async {
+    if (loading) return;
+    showPastEvents = value;
+    await load();
+  }
+
   Future<void> _loadFromFeed() async {
-    final feed = await _exploreFeedService.getFeed();
+    // Filter on the server before pagination and keep its reputation order.
+    // Collect every page before publishing, so a failed page can fall back
+    // without leaving partial/duplicated results in items.
+    final feeds = <ExploreFeed>[];
+    var offset = 0;
+    while (true) {
+      final feed = await _exploreFeedService.getFeed(
+        limit: 100,
+        offset: offset,
+        type: categoryType,
+        categoryId: categoryId,
+        includePast: showPastEvents,
+      );
+      if (feed.limit <= 0 || feed.offset != offset) {
+        throw StateError('La paginación de la categoría no avanzó.');
+      }
+      feeds.add(feed);
+      if (!feed.hasMore) break;
+      offset += feed.limit;
+    }
 
-    switch (categoryType) {
-      case 'tourist_place':
-        items.addAll(
-          feed.touristPlaces.where((p) => p.categoryId == categoryId),
-        );
-        touristPlaceImages
-          ..clear()
-          ..addAll(feed.touristImages);
-        break;
-
-      case 'event':
-        items.addAll(
-          feed.events.where((e) => e.categoryId == categoryId),
-        );
-        eventImages
-          ..clear()
-          ..addAll(feed.eventImages);
-        break;
-
-      case 'business':
-      case 'service':
-        final targetType = businessTypeFromString(categoryType);
-        final businesses = feed.businesses.where(
-          (b) => b.categoryId == categoryId && b.businessType == targetType,
-        );
-        items.addAll(businesses);
-
-        for (final b in items.whereType<BusinessModel>()) {
-          businessExtras[b.id] = BusinessExtras(
-            ratingAvg: feed.businessRatings[b.id],
-            priceAvg: feed.businessPrices[b.id],
+    touristPlaceImages.clear();
+    eventImages.clear();
+    for (final feed in feeds) {
+      switch (categoryType) {
+        case 'tourist_place':
+          items.addAll(
+            feed.touristPlaces.where((p) => p.categoryId == categoryId),
           );
-        }
-        break;
+          touristPlaceImages.addAll(feed.touristImages);
+          break;
 
-      default:
-        items.clear();
+        case 'event':
+          items.addAll(feed.events.where((e) => e.categoryId == categoryId));
+          eventImages.addAll(feed.eventImages);
+          break;
+
+        case 'business':
+        case 'service':
+          final targetType = businessTypeFromString(categoryType);
+          final businesses = feed.businesses.where(
+            (b) => b.categoryId == categoryId && b.businessType == targetType,
+          );
+          items.addAll(businesses);
+
+          for (final b in businesses) {
+            businessExtras[b.id] = BusinessExtras(
+              ratingAvg: feed.businessRatings[b.id],
+              priceAvg: feed.businessPrices[b.id],
+            );
+          }
+          break;
+
+        default:
+          items.clear();
+      }
     }
 
     _buildMarkersAndInitial();
@@ -172,8 +215,10 @@ class ExploreByCategoryController extends ChangeNotifier {
     touristPlaceImages.clear();
 
     final eventIds = items.whereType<EventModel>().map((e) => e.id).toList();
-    final placeIds =
-    items.whereType<TouristPlaceModel>().map((p) => p.id).toList();
+    final placeIds = items
+        .whereType<TouristPlaceModel>()
+        .map((p) => p.id)
+        .toList();
 
     if (eventIds.isNotEmpty) {
       final eventMedia = await _mediaService.getByEntities(
@@ -182,8 +227,9 @@ class ExploreByCategoryController extends ChangeNotifier {
       );
 
       for (final entry in eventMedia.entries) {
-        eventImages[entry.key] =
-        entry.value.isNotEmpty ? entry.value.first.url : null;
+        eventImages[entry.key] = entry.value.isNotEmpty
+            ? entry.value.first.url
+            : null;
       }
     }
 
@@ -194,8 +240,9 @@ class ExploreByCategoryController extends ChangeNotifier {
       );
 
       for (final entry in placeMedia.entries) {
-        touristPlaceImages[entry.key] =
-        entry.value.isNotEmpty ? entry.value.first.url : null;
+        touristPlaceImages[entry.key] = entry.value.isNotEmpty
+            ? entry.value.first.url
+            : null;
       }
     }
   }
@@ -253,9 +300,7 @@ class ExploreByCategoryController extends ChangeNotifier {
         entityType: ReviewEntityType.business,
         entityIds: ids,
       ),
-      _productSvc.getByBusinesses(
-        businessIds: ids,
-      ),
+      _productSvc.getByBusinesses(businessIds: ids),
     ]);
 
     final reviewsMap = results[0] as Map<int, List<dynamic>>;
@@ -267,23 +312,22 @@ class ExploreByCategoryController extends ChangeNotifier {
 
       double? rating;
       if (reviews.isNotEmpty) {
-        final total =
-        reviews.fold<double>(0, (acc, r) => acc + r.rating);
+        final total = reviews.fold<double>(0, (acc, r) => acc + r.rating);
         rating = total / reviews.length;
       }
 
       double? price;
       if (products.isNotEmpty) {
-        final total =
-        products.fold<double>(0, (acc, p) => acc + (p.price ?? 0));
+        final total = products.fold<double>(
+          0,
+          (acc, p) => acc + (p.price ?? 0),
+        );
         price = total / products.length;
       }
 
-      businessExtras[b.id] =
-          BusinessExtras(ratingAvg: rating, priceAvg: price);
+      businessExtras[b.id] = BusinessExtras(ratingAvg: rating, priceAvg: price);
     }
   }
 
-  BusinessExtras? extrasFor(int businessId) =>
-      businessExtras[businessId];
+  BusinessExtras? extrasFor(int businessId) => businessExtras[businessId];
 }

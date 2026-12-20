@@ -38,6 +38,7 @@ class StripePaymentService extends BaseService<PaymentModel> {
     required String merchantDisplayName,
     required String clientRequestId,
     required CommercialTerms expectedTerms,
+    String? checkoutUserId,
   }) async {
     if (Config.stripePublishableKey.isEmpty) {
       throw Exception('Stripe no está configurado en esta versión de la app.');
@@ -48,6 +49,7 @@ class StripePaymentService extends BaseService<PaymentModel> {
         headers: await headers(),
         body: jsonEncode({
           'type': type.name,
+          if (checkoutUserId != null) 'checkout_user_id': checkoutUserId,
           'clientRequestId': clientRequestId,
           if (targetId != null) 'targetId': targetId,
           'expected_terms': expectedTerms.toJson(),

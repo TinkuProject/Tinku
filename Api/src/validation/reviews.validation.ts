@@ -34,6 +34,13 @@ export const reviewStatusUpdateSchema = z.object({
   status: z.enum(REVIEW_STATUS),
 });
 
+export const reviewReportSchema = z.object({ reason: z.string().trim().min(10).max(500) });
+export const reviewModerationSchema = reviewReportSchema.extend({ status: z.enum(["visible", "hidden"]) });
+export const reviewModerationQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).max(100000).default(0),
+});
+
 export const reviewEntitiesQuerySchema = z.object({
   entity_type: z.enum(REVIEW_ENTITY_TYPE),
   entity_ids: z

@@ -92,11 +92,13 @@ export class BusinessesDAO {
     } = {}
   ): Promise<Business[]> {
     let query = this.db
-      .from(this.table)
+      .from("public_business_discovery")
       .select("*")
       .eq("status", "active")
       .eq("validated", true)
-      .order("created_at", { ascending: false });
+      .order("visibility_score", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
 
     if (filters.query) query = query.ilike("name", `%${filters.query}%`);
     if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
@@ -252,15 +254,15 @@ export class BusinessesDAO {
     category_id: number,
     publicOnly = true
   ): Promise<Business[]> {
-    let query = this.db
+    if (publicOnly) {
+      return this.findActiveValidated(undefined, 0, { categoryId: category_id });
+    }
+
+    const query = this.db
       .from(this.table)
       .select("*")
       .eq("category_id", category_id)
       .order("created_at", { ascending: false });
-
-    if (publicOnly) {
-      query = query.eq("status", "active").eq("validated", true);
-    }
 
     const { data, error } = await query;
 

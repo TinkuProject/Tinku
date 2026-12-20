@@ -47,7 +47,7 @@ class _BusinessByCategoryPageState extends State<BusinessByCategoryPage> {
   late ExploreByCategoryController c;
   bool _initialized = false;
 
-  bool showPastEvents = false;
+  bool get showPastEvents => c.showPastEvents;
   Set<Marker> _markers = {};
 
   @override
@@ -99,7 +99,6 @@ class _BusinessByCategoryPageState extends State<BusinessByCategoryPage> {
 
   @override
   Widget build(BuildContext context) {
-
     final filteredItems = c.items.where((item) {
       if (item is EventModel) {
         if (showPastEvents) return true;
@@ -113,117 +112,118 @@ class _BusinessByCategoryPageState extends State<BusinessByCategoryPage> {
       body: c.loading
           ? const AppLoader(message: 'Cargando resultados...')
           : Column(
-        children: [
-
-          if (widget.categoryType == "event")
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    "Mostrar eventos pasados",
-                    style: TextStyle(fontWeight: FontWeight.w500),
-                  ),
-                  Switch(
-                    value: showPastEvents,
-                    onChanged: (v) {
-                      setState(() {
-                        showPastEvents = v;
-                      });
-                      _loadMarkers();
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-          ExploreMap(markers: _markers),
-
-          Expanded(
-            child: filteredItems.isEmpty
-                ? const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.event_busy,
-                    size: 80,
-                    color: Colors.grey,
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    "No se cuenta con eventos activos",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black54,
+              children: [
+                if (widget.categoryType == "event")
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          "Mostrar eventos pasados",
+                          style: TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                        Switch(
+                          value: showPastEvents,
+                          onChanged: c.loading ? null : c.setShowPastEvents,
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    "Puedes explorar eventos pasados en el mapa",
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.black45,
-                    ),
-                  ),
-                ],
-              ),
-            )
-                : RefreshIndicator(
-              onRefresh: () async => c.load(),
-              child: ListView(
-                physics:
-                const AlwaysScrollableScrollPhysics(),
-                children: [
-                  const SizedBox(height: 12),
-                  ...filteredItems.map((item) {
-                    if (item is BusinessModel) {
-                      final extras = c.extrasFor(item.id);
 
-                      return BusinessCard(
-                        business: item,
-                        rating: extras?.ratingAvg,
-                        price: extras?.priceAvg,
-                        category: widget.categoryName,
-                      );
+                ExploreMap(markers: _markers),
 
-                    } else if (item is TouristPlaceModel) {
+                Expanded(
+                  child: c.error != null
+                      ? Center(child: Text(c.error!))
+                      : filteredItems.isEmpty
+                      ? const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.event_busy,
+                                size: 80,
+                                color: Colors.grey,
+                              ),
+                              SizedBox(height: 16),
+                              Text(
+                                "No hay resultados para mostrar",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                "Prueba otra categoría o actualiza los resultados",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black45,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : RefreshIndicator(
+                          onRefresh: () async => c.load(),
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              const SizedBox(height: 12),
+                              if (widget.categoryType == 'business' ||
+                                  widget.categoryType == 'service')
+                                const Padding(
+                                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  child: Text(
+                                    'Negocios ordenados por valoración y cantidad de reseñas.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                              ...filteredItems.map((item) {
+                                if (item is BusinessModel) {
+                                  final extras = c.extrasFor(item.id);
 
-                      return TouristPlaceCard(
-                        place: item,
-                        imageUrl:
-                        c.touristPlaceImages[item.id],
-                      );
-
-                    } else if (item is EventModel) {
-
-                      return EventCard(
-                        event: item,
-                        imageUrl: c.eventImages[item.id],
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  EventDetailPage(event: item),
-                            ),
-                          );
-                        },
-                      );
-
-                    } else {
-                      return const SizedBox.shrink();
-                    }
-                  }),
-                  const SizedBox(height: 12),
-                ],
-              ),
+                                  return BusinessCard(
+                                    business: item,
+                                    rating: extras?.ratingAvg,
+                                    price: extras?.priceAvg,
+                                    category: widget.categoryName,
+                                  );
+                                } else if (item is TouristPlaceModel) {
+                                  return TouristPlaceCard(
+                                    place: item,
+                                    imageUrl: c.touristPlaceImages[item.id],
+                                  );
+                                } else if (item is EventModel) {
+                                  return EventCard(
+                                    event: item,
+                                    imageUrl: c.eventImages[item.id],
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              EventDetailPage(event: item),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                } else {
+                                  return const SizedBox.shrink();
+                                }
+                              }),
+                              const SizedBox(height: 12),
+                            ],
+                          ),
+                        ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 

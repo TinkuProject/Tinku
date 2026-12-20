@@ -33,7 +33,7 @@ export class PublicEntityVisibilityService {
         break;
       case "event":
         sql = `SELECT id::text AS id FROM events
-               WHERE id = ANY($1::bigint[]) AND status = 'active'`;
+               WHERE id = ANY($1::bigint[]) AND (status = 'finished' OR (status = 'active' AND end_date >= CURRENT_TIMESTAMP))`;
         values = [numericIds];
         break;
       case "product":

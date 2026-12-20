@@ -23,7 +23,13 @@ const nextConfig = {
       },
       {
         key: "Content-Security-Policy",
-        value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+        value: [
+          "default-src 'self'",
+          process.env.NODE_ENV === 'production' ? "script-src 'self'" : "script-src 'self' 'unsafe-eval'",
+          "script-src-attr 'none'", "style-src 'self' 'unsafe-inline'", "img-src 'self' https: data: blob:",
+          "font-src 'self' data:", `connect-src 'self' ${domains.apiOrigin}${process.env.NODE_ENV === 'production' ? '' : ' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*'}`,
+          "worker-src 'self' blob:", "form-action 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'",
+        ].join('; '),
       },
     ];
 

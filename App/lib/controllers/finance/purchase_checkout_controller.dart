@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../core/enums.dart';
 import '../../models/payment_model.dart';
-import '../../services/creation_request.dart';
+import '../../services/checkout_attempt_store.dart';
 import '../../services/payment_service.dart';
 import '../../services/stripe_payment_service.dart';
 
@@ -17,9 +16,7 @@ class PurchaseCheckoutController extends ChangeNotifier {
 
   final PaymentService paymentService;
   final StripePaymentService stripePaymentService;
-  final _creation = CreationRequest();
   final Map<String, CommercialTerms> _quotes = {};
-  final Map<String, String> _gatewayKeys = {};
   bool saving = false;
   bool _disposed = false;
   PaymentModel? _completed;
@@ -53,7 +50,8 @@ class PurchaseCheckoutController extends ChangeNotifier {
         (displayedTinkus != null && terms.tinkus != displayedTinkus) ||
         (displayedMonths != null && terms.durationMonths != displayedMonths)) {
       throw Exception(
-          'La oferta cambió. Vuelve a abrir esta pantalla y revisa las condiciones. Si ya transferiste, consulta tu historial antes de repetir el pago.');
+        'La oferta cambió. Vuelve a abrir esta pantalla y revisa las condiciones. Si ya transferiste, consulta tu historial antes de repetir el pago.',
+      );
     }
     // A retry must send identical terms, including captured_at, to preserve the
     // multipart idempotency key after a lost response.
@@ -80,40 +78,21 @@ class PurchaseCheckoutController extends ChangeNotifier {
     notifyListeners();
     try {
       final terms = await _conditions(
-          type: type,
-          targetId: targetId,
-          displayedAmount: displayedAmount,
-          displayedTinkus: displayedTinkus,
-          displayedMonths: displayedMonths,
-          currency: currency);
-      if (gateway) {
-        final key = '${type.name}:$targetId';
-        final requestId =
-            _gatewayKeys.putIfAbsent(key, () => const Uuid().v4());
-        try {
-          final result = await stripePaymentService.pay(
-              type: type,
-              targetId: targetId,
-              merchantDisplayName: 'Tinku',
-              clientRequestId: requestId,
-              expectedTerms: terms);
-          _completed = result.payment;
-        } on StripeCheckoutClosed {
-          // Only a server-confirmed closure permits a new purchase identity.
-          _gatewayKeys.remove(key);
-          rethrow;
-        }
-      } else {
-        _completed = await paymentService.createPaymentWithProof(
-            CreatePaymentModel(
-                amount: terms.amount,
-                method: PaymentMethod.qr,
-                type: type,
-                expectedTerms: terms),
-            proof: proof!,
-            creation: _creation,
-            targetId: targetId);
-      }
+        type: type,
+        targetId: targetId,
+        displayedAmount: displayedAmount,
+        displayedTinkus: displayedTinkus,
+        displayedMonths: displayedMonths,
+        currency: currency,
+      );
+      final user = await paymentService.authService.getCurrentUser();
+      if (user == null) throw Exception('Inicia sesi?n para continuar.');
+      await CheckoutAttemptStore.prepare(user.id, terms, gateway, proof);
+      _completed = await CheckoutAttemptStore.resume(
+        user.id,
+        paymentService,
+        stripePaymentService,
+      );
       return _completed!;
     } finally {
       saving = false;

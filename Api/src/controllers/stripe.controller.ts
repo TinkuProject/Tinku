@@ -26,6 +26,11 @@ export class StripeController {
       const user = req.user;
       assertUser(user);
 
+      if (req.body.checkout_user_id !== undefined && req.body.checkout_user_id !== user.id) {
+        res.status(403).json({ error: "La cuenta cambió durante el pago" });
+        return;
+      }
+
       const input = createStripePaymentIntentSchema.parse(req.body);
       const service = this.getService();
       const result = await service.createPaymentIntent(user.id, input);

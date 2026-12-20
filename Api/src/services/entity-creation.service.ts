@@ -45,6 +45,18 @@ export async function persistMediaFiles(
   uploadedPaths: string[],
   persistMedia = true
 ) {
+  if (entityType === "payment" && files.some(file => file.type === "video")) {
+    throw new AppError("Payment proof must be an image or PDF", 400);
+  }
+  if (entityType === "payment" && files.length === 1) {
+    const payment = (await query("SELECT status, proof_sha256 FROM payments WHERE id=$1 FOR UPDATE", [entityId])).rows[0];
+    if (!payment || payment.status !== "pending") throw new AppError("Payment must be pending", 409);
+    const proofHash = createHash("sha256").update(files[0]!.buffer).digest("hex");
+    if (payment.proof_sha256 && payment.proof_sha256 !== proofHash) {
+      throw new AppError("El pago ya tiene un comprobante. Cancélalo antes de presentar otro.", 409);
+    }
+    await query("UPDATE payments SET proof_sha256=$2 WHERE id=$1", [entityId, proofHash]);
+  }
   const media = new MediaService(new MediaDAO(supabaseAdmin));
   const result = [];
   for (const [index, file] of files.entries()) {

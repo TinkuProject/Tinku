@@ -15,6 +15,9 @@ router.get("/entities", controller.getByEntities);
 router.use(authMiddleware);
 
 router.get("/my", controller.getByUser);
+router.get("/moderation", roleMiddleware(["admin", "master"]), controller.moderationQueue);
+router.post("/:id/report", controller.report);
+router.patch("/:id/moderation", roleMiddleware(["admin", "master"]), controller.moderate);
 router.get("/managed", roleMiddleware(["partner", "admin", "master"]), controller.getManaged);
 router.post("/", ...entityCreateUpload, controller.create);
 router.patch("/:id/reply", roleMiddleware(["partner", "admin", "master"]), controller.reply);

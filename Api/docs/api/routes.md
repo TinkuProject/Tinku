@@ -97,6 +97,7 @@ El endpoint devuelve únicamente contadores relacionados con el usuario autentic
 | POST | `/payments` | Auth | Crea pago pendiente. Con multipart, comprobante y `payment_request`, confirma ambos juntos. `expected_terms` valida la oferta recibida del servidor. |
 | GET | `/payments/me` | Auth | Lista pagos del usuario autenticado. |
 | GET | `/payments/quote` | Auth | Obtiene condiciones vigentes con `type` y `targetId` para monedas/suscripciones; alta de socio no lleva destino. La cotización no reserva precio. |
+| GET | `/payments/attempt/:key` | Auth | Recupera el resultado de un intento UUID de la cuenta autenticada, para retomar una compra sin duplicarla. |
 | GET | `/payments/:id` | Auth | Obtiene pago por id si pertenece al usuario o si RLS/service lo permite. |
 | PATCH | `/payments/:id` | Auth | Cancela un pago pendiente y cierra su solicitud. Para gateway confirma antes su estado con el proveedor y devuelve el estado real. |
 | POST | `/stripe/payment-intents` | Auth | Crea un PaymentIntent de Stripe para `partner_upgrade`, `coin_purchase` o `subscription`; la API calcula el monto desde paquetes/planes. |
@@ -107,7 +108,7 @@ El endpoint devuelve únicamente contadores relacionados con el usuario autentic
 | GET | `/payment-requests/mine/partner-upgrade/pending` | Auth | Indica si el usuario tiene upgrade a partner pendiente. |
 | GET | `/payment-requests` | Admin | Lista solicitudes para revisión. Acepta filtros `status` y `method` (`qr`, `gateway`, `cash_point`) para separar manuales de Stripe. |
 | GET | `/payment-requests/:id` | Admin | Obtiene solicitud por id. |
-| PATCH | `/payment-requests/:id/approve` | Admin | Aprueba solicitud y ejecuta RPC económico. |
+| PATCH | `/payment-requests/:id/approve` | Admin | Aprueba y acredita en una transacción. Pagos manuales nuevos con huella de comprobante requieren `bank_code` y `bank_reference`; impide reutilizar una referencia aprobada. |
 | PATCH | `/payment-requests/:id/reject` | Admin | Rechaza solicitud y pago relacionado. |
 | GET | `/financial-transactions/me` | Auth | Lista transacciones económicas propias. |
 | GET | `/financial-transactions/me/latest` | Auth | Devuelve últimas transacciones propias. |
@@ -271,7 +272,7 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | PATCH | `/marketplace/orders/sales/:id/status` | Partner/Admin | Avanza venta propia a preparación o lista para retiro en tienda; al marcar listo admite foto opcional vía multipart. |
 | POST | `/marketplace/orders/sales/:id/reject` | Partner/Admin | Rechaza una venta con motivo obligatorio, devuelve Tinkus y restituye stock. |
 | GET | `/marketplace/orders/:id` | Auth | Obtiene pedido propio; admin/master pueden ver cualquiera. |
-| GET | `/marketplace/businesses/:businessId/view-stats` | Partner/Admin | Muestra métricas agregadas de vistas del negocio propio o administrado. |
+| GET | `/marketplace/businesses/:businessId/view-stats` | Partner/Admin | Muestra métricas del negocio propio o administrado. `days` admite 1–365 días calendario UTC e incluye días sin visitas; el total es histórico. |
 | GET | `/marketplace/businesses/view-stats/batch` | Partner/Admin | Obtiene métricas agregadas de varios negocios propios o administrados en una sola consulta. |
 | POST | `/marketplace/orders/validate-pickup` | Partner/Admin | Valida la clave o el QR de retiro vigente; confirma entrega, liquidación y recompensa logística aplicable una sola vez. |
 | POST | `/marketplace/orders/:id/cancel` | Auth | Cancela un pedido elegible del comprador y devuelve cargos y stock/reservas conforme al flujo. |
@@ -306,7 +307,7 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | POST | `/discounts` | Partner/Admin | Crea descuento; cobra por días según config. |
 | PUT | `/discounts/:id` | Partner/Admin | Actualiza descuento. |
 | DELETE | `/discounts/:id` | Partner/Admin | Soft delete de descuento. |
-| GET | `/boosts/active` | Público | Lista boosts activos. |
+| GET | `/boosts/active` | Público | Lista boosts vigentes cuya entidad continúa siendo pública. |
 | GET | `/boosts/entity/:entityType/:entityId` | Público | Lista boosts de una entidad. |
 | GET | `/boosts` | Público | Lista boosts visibles. |
 | GET | `/boosts/mine` | Partner/Admin | Lista boosts propios. |
@@ -324,6 +325,9 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/reviews/entities` | Público | Lista reseñas para varias entidades. |
 | GET | `/reviews/my` | Auth | Lista reseñas del usuario autenticado. |
 | GET | `/reviews/managed` | Partner/Admin | Lista reseñas relacionadas con entidades administradas por el usuario. |
+| POST | `/reviews/:id/report` | Auth | Denuncia una reseña ajena con motivo; no modifica automáticamente su visibilidad ni calificación. |
+| GET | `/reviews/moderation` | Admin | Cola paginada de denuncias pendientes y reseñas ocultas; admite `limit` y `offset`. |
+| PATCH | `/reviews/:id/moderation` | Admin | Publica/restaura u oculta con motivo, resuelve denuncias y registra auditoría. |
 | PATCH | `/reviews/:id/reply` | Partner/Admin | Guarda o actualiza la respuesta autorizada del responsable a una reseña. |
 | POST | `/reviews` | Auth | Crea reseña. |
 | PUT | `/reviews/:id` | Auth | Actualiza reseña propia. |
@@ -368,7 +372,7 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | Método | Ruta | Acceso | Uso |
 |---|---|---:|---|
 | GET | `/nearby` | Público | Busca negocios/eventos/lugares cercanos por lat/lng/radio. |
-| GET | `/explore/feed` | Público | Reúne negocios, servicios, eventos y turismo en el feed paginado de exploración, con búsqueda y filtros. |
+| GET | `/explore/feed` | Público | Feed paginado con búsqueda y filtros. Negocios ordenados por reputación; `type=event&include_past=true` incorpora eventos finalizados al historial. |
 | GET | `/transport-lines` | Público | Lista líneas de transporte. |
 | GET | `/transport-lines/public/active-with-routes` | Público | Lista líneas activas con recorrido de ida suficiente para la visualización pública. |
 | GET | `/transport-lines/admin` | Admin | Lista líneas para gestión, incluidos estados no públicos. |

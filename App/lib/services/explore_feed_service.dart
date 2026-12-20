@@ -51,12 +51,14 @@ class ExploreFeedService {
     String? query,
     String? type,
     int? categoryId,
+    bool includePast = false,
   }) async {
     final client = authService.client;
     final uri = Uri.parse('$baseUrl/explore/feed').replace(
       queryParameters: {
         'limit': '$limit',
         'offset': '$offset',
+        if (includePast) 'include_past': 'true',
         if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
         if (type != null && type.isNotEmpty) 'type': type,
         if (categoryId != null) 'category_id': '$categoryId',
@@ -97,10 +99,7 @@ class ExploreFeedService {
     );
   }
 
-  List<T> _list<T>(
-    dynamic value,
-    T Function(Map<String, dynamic>) parser,
-  ) {
+  List<T> _list<T>(dynamic value, T Function(Map<String, dynamic>) parser) {
     if (value is! List) return [];
 
     return value
@@ -111,9 +110,7 @@ class ExploreFeedService {
   Map<int, String?> _nullableStringMap(dynamic value) {
     if (value is! Map<String, dynamic>) return {};
 
-    return value.map(
-      (key, item) => MapEntry(int.parse(key), item?.toString()),
-    );
+    return value.map((key, item) => MapEntry(int.parse(key), item?.toString()));
   }
 
   Map<int, double> _doubleMap(dynamic value) {

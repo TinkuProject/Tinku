@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/enums.dart';
+import 'review_moderation_page.dart';
 import 'package:provider/provider.dart';
 
 import '../../components/utils.dart';
@@ -29,10 +31,8 @@ class _ManageReviewsPageState extends State<ManageReviewsPage> {
   void initState() {
     super.initState();
     final auth = context.read<UserProvider>().authService;
-    c = ManageReviewsController(
-      ReviewService(auth),
-      BusinessService(auth),
-    )..addListener(_rebuild);
+    c = ManageReviewsController(ReviewService(auth), BusinessService(auth))
+      ..addListener(_rebuild);
     Future.microtask(c.load);
   }
 
@@ -80,6 +80,20 @@ class _ManageReviewsPageState extends State<ManageReviewsPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
+                if ([
+                  UserRole.admin,
+                  UserRole.master,
+                ].contains(context.read<UserProvider>().user?.role))
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('Moderar denuncias y rese?as ocultas'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ReviewModerationPage(),
+                      ),
+                    ),
+                  ),
                 const _IntroCard(),
                 const SizedBox(height: 12),
                 BusinessFilterSelect(
@@ -90,10 +104,7 @@ class _ManageReviewsPageState extends State<ManageReviewsPage> {
                   disabledLabel: 'Pendiente',
                 ),
                 const SizedBox(height: 12),
-                _FilterBar(
-                  selected: c.filter,
-                  onSelected: c.setFilter,
-                ),
+                _FilterBar(selected: c.filter, onSelected: c.setFilter),
                 const SizedBox(height: 12),
                 if (c.error != null)
                   AppEmptyState(
@@ -174,10 +185,7 @@ class _ReviewReplyDialogState extends State<_ReviewReplyDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancelar'),
         ),
-        ElevatedButton(
-          onPressed: _save,
-          child: const Text('Guardar'),
-        ),
+        ElevatedButton(onPressed: _save, child: const Text('Guardar')),
       ],
     );
   }
@@ -203,10 +211,7 @@ class _IntroCard extends StatelessWidget {
           Expanded(
             child: Text(
               'Puedes responder reseñas de tus negocios, servicios y eventos. La calificación y el comentario del usuario no se modifican.',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                height: 1.3,
-              ),
+              style: TextStyle(color: AppColors.textPrimary, height: 1.3),
             ),
           ),
         ],
@@ -216,10 +221,7 @@ class _IntroCard extends StatelessWidget {
 }
 
 class _FilterBar extends StatelessWidget {
-  const _FilterBar({
-    required this.selected,
-    required this.onSelected,
-  });
+  const _FilterBar({required this.selected, required this.onSelected});
 
   final ManagedReviewFilter selected;
   final ValueChanged<ManagedReviewFilter> onSelected;
@@ -272,10 +274,7 @@ class _FilterBar extends StatelessWidget {
 }
 
 class _ManagedReviewCard extends StatelessWidget {
-  const _ManagedReviewCard({
-    required this.review,
-    required this.onReply,
-  });
+  const _ManagedReviewCard({required this.review, required this.onReply});
 
   final ReviewModel review;
   final VoidCallback onReply;
@@ -336,10 +335,7 @@ class _ManagedReviewCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               review.comment!,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                height: 1.3,
-              ),
+              style: const TextStyle(color: AppColors.textPrimary, height: 1.3),
             ),
           ],
           if (hasReply) ...[

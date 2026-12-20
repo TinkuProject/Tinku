@@ -7,6 +7,8 @@ import { CreatePaymentRequestInput, ApprovePaymentRequestInput, RejectPaymentReq
 import { NotificationsService } from "./notifications.service";
 import { buildStatusNotification } from "../helper/notification.helper";
 import { PaymentMethod } from "../constants/enums.constants";
+import { query, withTransaction } from "../config/database.config";
+import { AppError } from "../utils/AppError";
 
 export class PaymentRequestService {
   constructor(
@@ -130,13 +132,22 @@ export class PaymentRequestService {
       throw new Error("Request not found");
     }
 
-    const { error } = await this.db.rpc("approve_payment_request", {
-      p_request_id: request.id,
-      p_admin_id: adminId,
-      p_comment: input.comment ?? null,
+    await withTransaction(async () => {
+      const payment = (await query("SELECT * FROM payments WHERE id=$1 FOR UPDATE", [request.paymentId])).rows[0];
+      const normalize = (value?: string) => value?.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const bank = normalize(input.bank_code);
+      const reference = normalize(input.bank_reference);
+      if (payment?.method !== "gateway" && payment?.status !== "approved") {
+        if (payment?.proof_sha256 && (!bank || !reference)) {
+          throw new AppError("Indica el banco y la referencia de la transferencia verificada", 400);
+        }
+        if (bank && reference) await query("UPDATE payments SET bank_code=$2, bank_reference=$3 WHERE id=$1", [request.paymentId, bank, reference]);
+      }
+      const { error } = await this.db.rpc("approve_payment_request", {
+        p_request_id: request.id, p_admin_id: adminId, p_comment: input.comment ?? null,
+      });
+      if (error) throw error;
     });
-
-    if (error) throw error;
 
     const updated = await this.dao.findById(request.id);
     if (!updated) {

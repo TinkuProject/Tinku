@@ -157,6 +157,8 @@ if (!process.env.TEST_DATABASE_URL) {
   });
 
   test('other forms roll back failed uploads and accept successful retries', async t => {
+    const reviewTarget = (await query(`INSERT INTO businesses(category_id,name,business_type,address,location,validated,status)
+      VALUES ($1,$2,'business','Review fixture',ST_GeogFromText('POINT(-66 -17)'),true,'active') RETURNING id`, [category, randomUUID()])).rows[0].id;
     const inputs = {
       products: { business_id: businessId, category_id: category, name: randomUUID(), tinku_price: 10 },
       discounts: { business_id: businessId, discount_percent: 10, start_date: '2032-01-01T00:00:00Z', end_date: '2032-01-02T00:00:00Z' },
@@ -167,7 +169,7 @@ if (!process.env.TEST_DATABASE_URL) {
       'charging-points': { name: randomUUID(), address: 'Test address', location },
       'coin-packages': { name: randomUUID(), tinkus_amount: 10, cash_amount: 10 },
       'subscription-plans': { name: randomUUID(), price: 10, duration_months: 1, included_tinku: 10 },
-      reviews: { entity_type: 'business', entity_id: businessId, rating: 4, comment: 'A good visit' },
+      reviews: { entity_type: 'business', entity_id: reviewTarget, rating: 4, comment: 'A good visit' },
     };
     for (const [route, input] of Object.entries(inputs)) {
       await t.test(route, async () => {
@@ -260,15 +262,17 @@ if (!process.env.TEST_DATABASE_URL) {
     const partnerPrice = Number((await query("SELECT cash_amount FROM coin_packages WHERE name='partner_upgrade'")).rows[0].cash_amount);
     for (const [type, targetId] of [['coin_purchase', pack], ['subscription', plan], ['partner_upgrade', undefined]]) {
       await t.test(type, async () => {
+        const receipt = await sharp({ create: { width: 32, height: 32, channels: 3,
+          background: type === 'coin_purchase' ? '#0077b6' : type === 'subscription' ? '#118833' : '#cc9922' } }).png().toBuffer();
         const key = randomUUID();
         const input = { method: 'qr', amount: type === 'partner_upgrade' ? partnerPrice : 10,
           type, payment_request: { type, ...(targetId ? { targetId } : {}) } };
         const before = (await query('SELECT id FROM payments WHERE user_id=$1', [actor.id])).rowCount;
         failOnUpload = uploadCount + 1;
-        assert.equal((await post('payments', input, [png], key)).status, 500);
+        assert.equal((await post('payments', input, [receipt], key)).status, 500);
         assert.equal((await query('SELECT id FROM payments WHERE user_id=$1', [actor.id])).rowCount, before);
         failOnUpload = 0;
-        const responses = await Promise.all([post('payments', input, [png], key), post('payments', input, [png], key)]);
+        const responses = await Promise.all([post('payments', input, [receipt], key), post('payments', input, [receipt], key)]);
         assert.deepEqual(responses.map(r => r.status), [201, 201]);
         assert.equal(responses[0].data.id, responses[1].data.id);
         const id = responses[0].data.id;

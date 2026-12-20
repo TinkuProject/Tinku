@@ -1,6 +1,8 @@
 import cors, { CorsOptions } from "cors";
 import dotenv from "dotenv";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import jwt from "jsonwebtoken";
+import { Request } from "express";
 import { AppError } from "../utils/AppError";
 import { getCanonicalWebOrigin } from "../config/domains";
 
@@ -53,9 +55,23 @@ export const corsOptions: CorsOptions = {
 
 const windowMs = readPositiveInt("RATE_LIMIT_WINDOW_MS", 15 * 60 * 1000);
 
+function authenticationLimitKey(req: Request): string {
+  // Refreshes proxied by Web share an outbound IP. Only a verified JWT may
+  // select an account bucket; malformed tokens retain the anonymous IP limit.
+  if ((req.path === "/auth/refresh" || (req.baseUrl === "/auth" && req.path === "/refresh")) &&
+      typeof req.body?.refresh_token === "string" && process.env.JWT_REFRESH_SECRET) {
+    try {
+      const claims = jwt.verify(req.body.refresh_token, process.env.JWT_REFRESH_SECRET, { algorithms: ["HS256"] });
+      if (typeof claims !== "string" && typeof claims.sub === "string") return `refresh:${claims.sub}`;
+    } catch { /* Invalid credentials do not control the limiter identity. */ }
+  }
+  return ipKeyGenerator(req.ip ?? "unknown");
+}
+
 export const apiRateLimiter = rateLimit({
   windowMs,
   limit: readPositiveInt("RATE_LIMIT_MAX", 300),
+  keyGenerator: authenticationLimitKey,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   skip: (req) => req.path === "/health/live",
@@ -65,6 +81,7 @@ export const apiRateLimiter = rateLimit({
 export const authRateLimiter = rateLimit({
   windowMs,
   limit: readPositiveInt("AUTH_RATE_LIMIT_MAX", 40),
+  keyGenerator: authenticationLimitKey,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {

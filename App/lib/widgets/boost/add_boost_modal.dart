@@ -82,8 +82,8 @@ class _AddBoostModalState extends State<AddBoostModal> {
       initialDate = _endDate != null
           ? DateTime(_endDate!.year, _endDate!.month, _endDate!.day)
           : (_startDate != null
-              ? DateTime(_startDate!.year, _startDate!.month, _startDate!.day)
-              : today);
+                ? DateTime(_startDate!.year, _startDate!.month, _startDate!.day)
+                : today);
     }
 
     if (initialDate.isBefore(firstDate)) {
@@ -159,9 +159,7 @@ class _AddBoostModalState extends State<AddBoostModal> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(24),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -177,10 +175,14 @@ class _AddBoostModalState extends State<AddBoostModal> {
             const SizedBox(height: 18),
             const Text(
               "Crear impulso",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Da exposición adicional en destacados durante el período elegido. '
+              'Las estrellas y el orden en Explorar dependen de las reseñas.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
             Row(
@@ -223,16 +225,12 @@ class _AddBoostModalState extends State<AddBoostModal> {
                   children: [
                     const Text(
                       "Costo del impulso",
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       "${widget.dailyCost.toStringAsFixed(0)} Tinkus por día",
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
-                      ),
+                      style: TextStyle(color: Colors.grey.shade700),
                     ),
                     if (_days > 0) ...[
                       const SizedBox(height: 10),
@@ -274,10 +272,7 @@ class _DateButton extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
-  const _DateButton({
-    required this.label,
-    required this.onPressed,
-  });
+  const _DateButton({required this.label, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -286,17 +281,10 @@ class _DateButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
         foregroundColor: AppColors.darkBlue,
-        side: BorderSide(
-          color: AppColors.darkBlue.withValues(alpha: 0.25),
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        side: BorderSide(color: AppColors.darkBlue.withValues(alpha: 0.25)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      child: Text(
-        label,
-        overflow: TextOverflow.ellipsis,
-      ),
+      child: Text(label, overflow: TextOverflow.ellipsis),
     );
   }
 }

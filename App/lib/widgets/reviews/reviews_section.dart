@@ -11,6 +11,9 @@ import '../../extensions/review_extension.dart';
 
 import '../common/empty/app_empty.dart';
 import 'review_item.dart';
+import 'review_reason_dialog.dart';
+import '../../services/review_service.dart';
+import '../../helpers/error_message_helper.dart';
 import 'review_editor.dart';
 import 'review_stars.dart';
 
@@ -47,6 +50,41 @@ class ReviewsSection extends StatelessWidget {
 
           return Column(
             children: [
+              if (currentUser != null && !isMine)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.flag_outlined, size: 18),
+                    label: const Text('Denunciar'),
+                    onPressed: () async {
+                      final reason = await askReviewReason(
+                        context,
+                        'Denunciar rese?a',
+                      );
+                      if (reason == null || !context.mounted) return;
+                      try {
+                        await ReviewService(
+                          context.read<UserProvider>().authService,
+                        ).report(review.id, reason);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Denuncia registrada para revisi?n.',
+                              ),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(userFacingError(e))),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ),
               const Divider(),
               ReviewItem(
                 username: reviewUser?.username ?? "Usuario",
@@ -98,11 +136,15 @@ class ReviewsSection extends StatelessWidget {
                 r.myReview == null &&
                 !canWriteReview)
               Text(
-                blockedMessage ?? "No puedes escribir una reseña para este contenido.",
+                blockedMessage ??
+                    "No puedes escribir una reseña para este contenido.",
                 style: const TextStyle(color: Colors.grey),
               ),
 
-            if (user != null && !r.isOwner && r.myReview == null && canWriteReview)
+            if (user != null &&
+                !r.isOwner &&
+                r.myReview == null &&
+                canWriteReview)
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -148,7 +190,8 @@ class ReviewsSection extends StatelessWidget {
               const AppEmptyState(
                 icon: Icons.reviews_outlined,
                 title: 'Sin reseñas aún',
-                subtitle: 'Cuando alguien comparta su experiencia, aparecerá aquí.',
+                subtitle:
+                    'Cuando alguien comparta su experiencia, aparecerá aquí.',
                 iconColor: AppColors.darkBlue,
               )
             else
@@ -177,24 +220,20 @@ class _AverageHeader extends StatelessWidget {
           children: [
             Text(
               r.averageRating.toStringAsFixed(1),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(width: 8),
-            ReviewStars(
-              rating: r.averageRating,
-              size: 20,
-            ),
+            ReviewStars(rating: r.averageRating, size: 20),
           ],
         ),
         const SizedBox(height: 4),
         Text(
           countText,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
         ),
       ],
     );

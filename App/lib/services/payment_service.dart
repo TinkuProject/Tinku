@@ -9,11 +9,22 @@ import '../core/enums.dart';
 
 class PaymentService extends BaseService<PaymentModel> {
   PaymentService(AuthService authService, {http.Client? client})
-      : super("payments", authService, client: client);
+    : super("payments", authService, client: client);
 
   @override
   PaymentModel fromJson(Map<String, dynamic> json) {
     return PaymentModel.fromJson(json);
+  }
+
+  Future<PaymentModel?> recoverAttempt(String key) async {
+    final response = await request(
+      () async => client.get(
+        Uri.parse('$baseUrl/$endpoint/attempt/$key'),
+        headers: await headers(),
+      ),
+    );
+    if (response.statusCode == 204) return null;
+    return fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
   @override
@@ -22,14 +33,18 @@ class PaymentService extends BaseService<PaymentModel> {
   }
 
   Future<CommercialTerms> quote(PaymentType type, {int? targetId}) async {
-    final uri = Uri.parse('$baseUrl/$endpoint/quote').replace(queryParameters: {
-      'type': type.name,
-      if (targetId != null) 'targetId': '$targetId',
-    });
-    final response =
-        await request(() async => client.get(uri, headers: await headers()));
+    final uri = Uri.parse('$baseUrl/$endpoint/quote').replace(
+      queryParameters: {
+        'type': type.name,
+        if (targetId != null) 'targetId': '$targetId',
+      },
+    );
+    final response = await request(
+      () async => client.get(uri, headers: await headers()),
+    );
     return CommercialTerms.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>);
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   Future<PaymentModel> createPayment(CreatePaymentModel model) async {
@@ -49,17 +64,21 @@ class PaymentService extends BaseService<PaymentModel> {
     required XFile proof,
     required CreationRequest creation,
     int? targetId,
+    String? checkoutUserId,
   }) {
     final data = model.toJson();
-    return createDataWithFiles({
-      ...data,
-      'payment_request': {
-        'type': data['type'],
-        if (targetId != null) 'targetId': targetId,
+    return createDataWithFiles(
+      {
+        ...data,
+        if (checkoutUserId != null) 'checkout_user_id': checkoutUserId,
+        'payment_request': {
+          'type': data['type'],
+          if (targetId != null) 'targetId': targetId,
+        },
       },
-    }, files: [
-      proof
-    ], creation: creation);
+      files: [proof],
+      creation: creation,
+    );
   }
 
   // =========================

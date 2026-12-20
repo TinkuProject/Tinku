@@ -1,6 +1,7 @@
 // File: src/services/authService.js
 
 import { apiFetch } from '@/services/apiClient';
+import { sessionRequest } from '@/services/sessionManager';
 
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -69,6 +70,7 @@ export async function registerUser(payload) {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
+                    'X-Tinku-Web': '1',
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(payload),
@@ -113,12 +115,13 @@ export async function registerUser(payload) {
  */
 export async function loginUser(payload) {
     try {
-        const response = await fetch(
-            `${API_URL}/auth/login`,
+        const response = await sessionRequest(
+            '/api/backend/auth/login',
             {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
+                    'X-Tinku-Web': '1',
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(payload),
@@ -189,6 +192,7 @@ export async function getCurrentUser() {
                 cache: 'no-store',
                 headers: {
                     Accept: 'application/json',
+                    'X-Tinku-Web': '1',
 
                 },
             }
@@ -244,13 +248,14 @@ export async function refreshAccessToken(
     }
 
     try {
-        const response = await fetch(
-            `${API_URL}/auth/refresh`,
+        const response = await sessionRequest(
+            '/api/backend/auth/refresh',
             {
                 method: 'POST',
                 cache: 'no-store',
                 headers: {
                     Accept: 'application/json',
+                    'X-Tinku-Web': '1',
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
@@ -330,6 +335,7 @@ export async function changePassword(payload) {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
+                    'X-Tinku-Web': '1',
                     'Content-Type': 'application/json',
 
                 },
@@ -388,6 +394,7 @@ export async function adminChangeUserPassword(
                 method: 'PATCH',
                 headers: {
                     Accept: 'application/json',
+                    'X-Tinku-Web': '1',
                     'Content-Type': 'application/json',
 
                 },
@@ -447,6 +454,7 @@ export async function changeUserEmail(
                 method: 'PATCH',
                 headers: {
                     Accept: 'application/json',
+                    'X-Tinku-Web': '1',
                     'Content-Type': 'application/json',
 
                 },

@@ -1,3 +1,4 @@
+import '../../widgets/finance/checkout_recovery_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -60,17 +61,17 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar("Solicitud enviada para revisión."),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar("Solicitud enviada para revisión."));
 
       Navigator.pop(context, "Solicitud enviada correctamente");
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
     }
   }
 
@@ -85,16 +86,18 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar("Pago enviado. Consulta su confirmación en el historial."),
+        tinkuSnackBar(
+          "Pago enviado. Consulta su confirmación en el historial.",
+        ),
       );
 
       Navigator.pop(context, "Pago enviado");
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
     }
   }
 
@@ -124,10 +127,12 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     final prevPlan = previousComparablePlan();
     final showComparison =
         prevPlan != null &&
-            !isAnniversary(p) &&
-            p.includedTinku > prevPlan.includedTinku;
+        !isAnniversary(p) &&
+        p.includedTinku > prevPlan.includedTinku;
 
-    final tinkuDiff = showComparison ? p.includedTinku - prevPlan.includedTinku : 0;
+    final tinkuDiff = showComparison
+        ? p.includedTinku - prevPlan.includedTinku
+        : 0;
     final priceDiff = showComparison ? p.price - prevPlan.price : 0.0;
 
     final int baseTinku = p.price.round();
@@ -150,10 +155,10 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
             decoration: BoxDecoration(
               gradient: isBest
                   ? const LinearGradient(
-                colors: [Color(0xFFEAF0FF), Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
+                      colors: [Color(0xFFEAF0FF), Colors.white],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
                   : null,
               color: isBest ? null : Colors.white,
               borderRadius: BorderRadius.circular(18),
@@ -276,7 +281,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                           Expanded(
                             child: Text(
                               "Mejor que ${prevPlan.name}: "
-                                  "+$tinkuDiff tinku por solo +${priceDiff.toStringAsFixed(2)} Bs",
+                              "+$tinkuDiff tinku por solo +${priceDiff.toStringAsFixed(2)} Bs",
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -377,205 +382,217 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               : plans.isEmpty
               ? _buildEmptyState()
               : ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              const Text(
-                "Elige tu plan",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Column(
-                children: plans.map(_buildPlanCard).toList(),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F9FD),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE5EAF5)),
-                ),
-                child: Row(
+                  padding: const EdgeInsets.all(16),
                   children: [
-                    const Icon(
-                      Icons.summarize_rounded,
-                      color: AppColors.darkBlue,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
+                    const CheckoutRecoveryBanner(),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
                       child: Text(
-                        'Vas a comprar ${selectedPlan?.name ?? 'un plan'}',
+                        'Las renovaciones comienzan al finalizar tu vigencia actual. El tiempo pagado se conserva.',
                       ),
                     ),
-                    Text(
-                      '${selectedPlan?.price.toStringAsFixed(2) ?? "0"} Bs',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F9FD),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE5EAF5)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.credit_card, color: AppColors.darkBlue),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Pago con tarjeta',
-                            style: TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      stripeConfigured
-                          ? 'Paga de forma segura mediante Stripe.'
-                          : 'Esta versión de la app no tiene Stripe configurado.',
-                      style: const TextStyle(color: Colors.black54),
+                    const Text(
+                      "Elige tu plan",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      height: 48,
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed:
-                            stripeConfigured && _controller.canPayWithStripe
-                                ? _payWithStripe
-                                : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.darkBlue,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor:
-                              AppColors.darkBlue.withValues(alpha: 0.5),
-                          disabledForegroundColor: Colors.white70,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    Column(children: plans.map(_buildPlanCard).toList()),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF7F9FD),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE5EAF5)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.summarize_rounded,
+                            color: AppColors.darkBlue,
                           ),
-                        ),
-                        icon: _controller.saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Icon(Icons.credit_card),
-                        label: Text(
-                          _controller.saving
-                              ? 'Procesando...'
-                              : 'Pagar con tarjeta',
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Vas a comprar ${selectedPlan?.name ?? 'un plan'}',
+                            ),
+                          ),
+                          Text(
+                            '${selectedPlan?.price.toStringAsFixed(2) ?? "0"} Bs',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              if (qrUrl != null) ...[
-                const SizedBox(height: 16),
-                ExpansionTile(
-                  initiallyExpanded: !stripeConfigured,
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.qr_code_2,
-                    color: AppColors.darkBlue,
-                  ),
-                  title: const Text(
-                    'Pago con QR',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(
-                    stripeConfigured
-                        ? 'Úsalo solo si no puedes pagar con tarjeta.'
-                        : 'Sube tu comprobante para revisión administrativa.',
-                  ),
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 8),
-                        const Text(
-                          "Escanea el QR para pagar",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Center(
-                          child: Image.network(
-                            qrUrl,
-                            height: 200,
-                            width: 200,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ],
-                    ),
                     const SizedBox(height: 16),
-                    ReceiptUploader(
-                      onChanged: (file) {
-                        _controller.setReceiptFile(file);
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 48,
-                      child: ElevatedButton.icon(
-                        onPressed:
-                            _controller.canSubmit ? () => _buy(user) : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.darkBlue,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        icon: _controller.saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF7F9FD),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE5EAF5)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.credit_card,
+                                color: AppColors.darkBlue,
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Pago con tarjeta',
+                                  style: TextStyle(fontWeight: FontWeight.w800),
                                 ),
-                              )
-                            : const Icon(Icons.lock),
-                        label: Text(
-                          _controller.saving
-                              ? 'Enviando...'
-                              : selectedPlan != null
-                                  ? "Enviar comprobante"
-                                  : "Confirmar pago",
-                        ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            stripeConfigured
+                                ? 'Paga de forma segura mediante Stripe.'
+                                : 'Esta versión de la app no tiene Stripe configurado.',
+                            style: const TextStyle(color: Colors.black54),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 48,
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed:
+                                  stripeConfigured &&
+                                      _controller.canPayWithStripe
+                                  ? _payWithStripe
+                                  : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.darkBlue,
+                                foregroundColor: Colors.white,
+                                disabledBackgroundColor: AppColors.darkBlue
+                                    .withValues(alpha: 0.5),
+                                disabledForegroundColor: Colors.white70,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: _controller.saving
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
+                                      ),
+                                    )
+                                  : const Icon(Icons.credit_card),
+                              label: Text(
+                                _controller.saving
+                                    ? 'Procesando...'
+                                    : 'Pagar con tarjeta',
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    if (qrUrl != null) ...[
+                      const SizedBox(height: 16),
+                      ExpansionTile(
+                        initiallyExpanded: !stripeConfigured,
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.qr_code_2,
+                          color: AppColors.darkBlue,
+                        ),
+                        title: const Text(
+                          'Pago con QR',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(
+                          stripeConfigured
+                              ? 'Úsalo solo si no puedes pagar con tarjeta.'
+                              : 'Sube tu comprobante para revisión administrativa.',
+                        ),
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 8),
+                              const Text(
+                                "Escanea el QR para pagar",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Center(
+                                child: Image.network(
+                                  qrUrl,
+                                  height: 200,
+                                  width: 200,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          ReceiptUploader(
+                            onChanged: (file) {
+                              _controller.setReceiptFile(file);
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              onPressed: _controller.canSubmit
+                                  ? () => _buy(user)
+                                  : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.darkBlue,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: _controller.saving
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
+                                      ),
+                                    )
+                                  : const Icon(Icons.lock),
+                              label: Text(
+                                _controller.saving
+                                    ? 'Enviando...'
+                                    : selectedPlan != null
+                                    ? "Enviar comprobante"
+                                    : "Confirmar pago",
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
-              ],
-            ],
-          ),
         );
       },
     );

@@ -26,6 +26,7 @@ const arrayRpcFunctions = new Set([
 const locationTables = new Set([
   "users",
   "businesses",
+  "public_business_discovery",
   "events",
   "transport_routes",
   "tourist_places",
@@ -745,6 +746,8 @@ function buildOrExpression(expression: string, values: unknown[]) {
       if (operator === "eq") return `${quotePath(column)} = $${values.length}`;
       if (operator === "gt") return `${quotePath(column)} > $${values.length}`;
       if (operator === "lt") return `${quotePath(column)} < $${values.length}`;
+      if (operator === "gte") return `${quotePath(column)} >= $${values.length}`;
+      if (operator === "lte") return `${quotePath(column)} <= $${values.length}`;
 
       throw new Error(`Unsupported OR operator: ${operator}`);
     })

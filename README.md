@@ -13,7 +13,7 @@ El [catálogo funcional completo en PDF](docs/Tinku-functional-catalog.pdf) desc
 | Cuentas y sesión | Registro, verificación de correo, contraseña o Google, recuperación/cambio de contraseña, cambio de correo, renovación y cierre de sesión. App permite Recordarme, mostrar contraseña y entrar como invitado. | App y acceso Web; API valida identidad y estado de cuenta. |
 | Perfil | Datos personales, dirección, ubicación y foto; edición propia y gestión administrativa separadas. | App y perfil Web; operaciones administrativas en API/panel según rol. |
 | Inicio por rol | Contenido público y cercano; resumen de ventas, publicaciones y almacenes del socio; pendientes administrativos. | App; Dashboard Web para socio, admin y máster. |
-| Explorar y mapas | Búsqueda, tipo, categorías, cercanía, resultados paginados, marcadores y apertura de detalles. | App pública y API de consulta; acciones personales con sesión. |
+| Explorar y mapas | Búsqueda, tipo, categorías, negocios ordenados por valoración y cantidad de reseñas, cercanía, resultados paginados, marcadores y apertura de detalles. | App pública y API de consulta; acciones personales con sesión. |
 | Negocios y servicios | Creación, ficha, categorías, contacto, dirección, multimedia, revisión, estados y gestión propia. | Socio/admin en App y panel Web según sección; consulta pública en App. |
 | Reclamos y cambios | Reclamar negocios sin dueño con documentos privados, consultar historial y revisar solicitudes de titularidad o edición. | Socio en App; revisión App/Web y API administrativa. |
 | Productos | Categoría, precio de referencia/Tinkus, stock, volumen logístico, multimedia, edición y estados. | Gestión en App y recursos del panel; API separa producto de publicación comercial. |
@@ -45,6 +45,10 @@ La **App** concentra la experiencia de exploración, compra y operación de soci
 En App, **Comenzar aventura** y **Explorar sin iniciar sesión** abren el inicio público. El menú ofrece **Inicio**, **Negocios** y **Marketplace** también a invitados. Se puede consultar el catálogo; comprar y gestionar pedidos requiere iniciar sesión.
 
 La ubicación es opcional: Inicio realiza una sola consulta automática y recuerda si se rechaza. Durante la navegación no repite avisos; el botón **Activar** permite habilitarla después.
+
+La [visibilidad de negocios](docs/business-visibility.md) considera las estrellas y la cantidad de reseñas visibles, con un punto de partida neutral para negocios nuevos. **Impulsar** mantiene la exposición adicional en destacados mediante Tinkus; las calificaciones y el orden de Explorar dependen de las reseñas.
+
+Los [flujos actuales de operación](docs/current-flow-maintenance.md) detallan la moderación de reseñas en App/Web, consulta de eventos finalizados, recuperación de pagos al reabrir App, controles de comprobantes y referencias bancarias, renovación sin superposición de períodos y sesión Web con refresh en cookie HttpOnly y acceso en memoria.
 
 La barra inferior muestra **Inicio**, **Explorar** y **Marketplace** para invitados; agrega **Actividad** y **Cuenta** cuando hay una sesión iniciada.
 
