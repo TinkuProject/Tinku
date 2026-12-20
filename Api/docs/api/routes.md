@@ -85,7 +85,7 @@ Nota: las rutas heredadas que declaran roles pasan por el adaptador RBAC y se tr
 
 | Método | Ruta | Acceso | Uso |
 |---|---|---:|---|
-| GET | `/home-dashboard` | Partner/Admin | Devuelve en una sola consulta el resumen del inicio. Para socios incluye ventas, publicaciones, tareas y operación de almacenes propios; para admin/máster incluye negocios, eventos, almacenes y reclamos pendientes de aprobación. |
+| GET | `/home-dashboard` | Partner/Admin | Resumen del inicio y métricas `engagement` de 30 días. Socios: ventas, publicaciones, tareas, almacenes y acciones sobre negocios propios. Admin/máster: indicadores y pendientes globales. |
 
 El endpoint devuelve únicamente contadores relacionados con el usuario autenticado, salvo en el modo administrativo, donde los roles `admin` y `master` reciben los pendientes globales necesarios para moderación.
 
@@ -355,6 +355,8 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/event-tickets/:id` | Auth | Obtiene ticket por id con sus días. |
 | POST | `/notifications` | Admin | Crea una notificación manual desde administración. |
 | GET | `/notifications/me` | Auth | Lista notificaciones propias. |
+| GET | `/notifications/preferences` | Auth | Consulta preferencias propias de recordatorios de eventos, retiros y suscripciones. |
+| PUT | `/notifications/preferences` | Auth | Guarda `event_reminders`, `pickup_reminders` y `subscription_reminders` (booleanos); no permite cambiar preferencias ajenas. |
 | GET | `/notifications/me/paginated` | Auth | Lista notificaciones propias por páginas. |
 | POST | `/notifications/device-tokens` | Auth | Registra o actualiza un token de dispositivo para la entrega push del usuario. |
 | POST | `/notifications/device-tokens/remove` | Auth | Desregistra un token de dispositivo del usuario. |
@@ -372,7 +374,9 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | Método | Ruta | Acceso | Uso |
 |---|---|---:|---|
 | GET | `/nearby` | Público | Busca negocios/eventos/lugares cercanos por lat/lng/radio. |
-| GET | `/explore/feed` | Público | Feed paginado con búsqueda y filtros. Negocios ordenados por reputación; `type=event&include_past=true` incorpora eventos finalizados al historial. |
+| GET | `/explore/feed` | Público/Auth para personalización | Feed paginado: texto, categoría, `tag_id`, `open_now`, `has_promotion` y `personalized` (requiere sesión). Incluye etiquetas, conteos, estados de horario y promociones por entidad. `q=#etiqueta` busca la etiqueta completa; `include_past=true` incorpora eventos finalizados. Ver [reglas y respuestas](../../../docs/discovery-and-engagement.md). |
+| GET | `/explore/opening-status` | Público | Estado del horario de una entidad pública (`entity_type`, `entity_id`) según hora de Bolivia, próximo inicio y cierre. |
+| POST | `/explore/engagement` | Público/Auth opcional | Registra lotes de hasta 50 exposiciones/clics con UUID, deduplicación y límite de solicitudes; excluye acciones propias de usuarios identificados. |
 | GET | `/transport-lines` | Público | Lista líneas de transporte. |
 | GET | `/transport-lines/public/active-with-routes` | Público | Lista líneas activas con recorrido de ida suficiente para la visualización pública. |
 | GET | `/transport-lines/admin` | Admin | Lista líneas para gestión, incluidos estados no públicos. |

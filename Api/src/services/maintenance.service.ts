@@ -3,6 +3,7 @@ import { NotificationsDAO } from "../dao/notifications.dao";
 import { NotificationsService } from "./notifications.service";
 import { supabaseAdmin } from "../config/supabase-client.config";
 import { EventsDAO } from "../dao/events.dao";
+import { enqueueDueReminders } from './reminders.service';
 
 export function startMaintenance(): () => Promise<void> {
   const marketplace = new MarketplaceDAO();
@@ -18,6 +19,7 @@ export function startMaintenance(): () => Promise<void> {
         await Promise.all([
           marketplace.expirePickups(),
           events.finishExpiredActive(),
+          enqueueDueReminders(),
         ]);
         lastExpiration = Date.now();
       }

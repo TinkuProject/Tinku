@@ -21,6 +21,7 @@ class RoleHomeDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
+      key: ValueKey('${user.id}:${user.role}'),
       create: (context) => HomeDashboardController(
         HomeDashboardService(context.read<UserProvider>().authService),
       )..load(),
@@ -42,39 +43,121 @@ class _RoleHomeDashboardView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const CustomAppBar(guideScreen: 'home', title: 'Inicio'),
-      body: GuideTarget(id: 'home.content', child: summary == null && controller.loading
-          ? const AppLoader(message: 'Preparando tu resumen...')
-          : summary == null
-              ? _InitialError(onRetry: () => controller.load())
-              : RefreshIndicator(
-                  onRefresh: () => controller.load(refresh: true),
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                    children: [
-                      const GuideWelcomeCard(),
-                      _WelcomeHeader(
-                        username: user.username,
-                        isAdmin: summary.mode == 'admin',
-                      ),
-                      if (controller.error != null) ...[
-                        const SizedBox(height: 12),
-                        _RefreshWarning(message: controller.error!),
-                      ],
-                      const SizedBox(height: 22),
-                      if (summary.mode == 'admin' && summary.admin != null)
-                        _AdminDashboard(summary: summary.admin!)
-                      else ...[
-                        if (summary.partner != null)
-                          _PartnerDashboard(summary: summary.partner!),
-                        if ((summary.warehouse?.owned ?? 0) > 0) ...[
-                          const SizedBox(height: 26),
-                          _WarehouseDashboard(summary: summary.warehouse!),
-                        ],
+      body: GuideTarget(
+        id: 'home.content',
+        child: summary == null && controller.loading
+            ? const AppLoader(message: 'Preparando tu resumen...')
+            : summary == null
+            ? _InitialError(onRetry: () => controller.load())
+            : RefreshIndicator(
+                onRefresh: () => controller.load(refresh: true),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  children: [
+                    const GuideWelcomeCard(),
+                    _WelcomeHeader(
+                      username: user.username,
+                      isAdmin: summary.mode == 'admin',
+                    ),
+                    if (controller.error != null) ...[
+                      const SizedBox(height: 12),
+                      _RefreshWarning(message: controller.error!),
+                    ],
+                    const SizedBox(height: 22),
+                    _EngagementDashboard(data: summary.engagement),
+                    const SizedBox(height: 22),
+                    if (summary.mode == 'admin' && summary.admin != null)
+                      _AdminDashboard(summary: summary.admin!)
+                    else ...[
+                      if (summary.partner != null)
+                        _PartnerDashboard(summary: summary.partner!),
+                      if ((summary.warehouse?.owned ?? 0) > 0) ...[
+                        const SizedBox(height: 26),
+                        _WarehouseDashboard(summary: summary.warehouse!),
                       ],
                     ],
-                  ),
-                )),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _EngagementDashboard extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _EngagementDashboard({required this.data});
+  int count(dynamic value) => int.tryParse(value?.toString() ?? '') ?? 0;
+  @override
+  Widget build(BuildContext context) {
+    final actions = data['actions'] is Map ? data['actions'] as Map : {};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _SectionTitle(
+          title: 'Alcance y acciones · 30 días',
+          subtitle: 'Interacciones acumuladas; no son visitantes únicos.',
+        ),
+        const SizedBox(height: 12),
+        _MetricGrid(
+          items: [
+            _MetricData(
+              label: 'Tarjetas vistas',
+              value: count(actions['impression']),
+              icon: Icons.visibility_outlined,
+              color: AppColors.darkBlue,
+            ),
+            _MetricData(
+              label: 'Exposición con impulso',
+              value: count(actions['boost_impression']),
+              icon: Icons.campaign_outlined,
+              color: AppColors.mediumBlue,
+            ),
+            _MetricData(
+              label: 'Aperturas de ficha',
+              value: count(data['detail_views']),
+              icon: Icons.storefront_outlined,
+              color: AppColors.emerald,
+            ),
+            _MetricData(
+              label: 'Clics en WhatsApp',
+              value: count(actions['whatsapp']),
+              icon: Icons.chat_outlined,
+              color: AppColors.darkBlue,
+            ),
+            _MetricData(
+              label: 'Cómo llegar',
+              value: count(actions['directions']),
+              icon: Icons.directions_outlined,
+              color: AppColors.mediumBlue,
+            ),
+            _MetricData(
+              label: 'Clics en sitio web',
+              value: count(actions['website']),
+              icon: Icons.language,
+              color: AppColors.emerald,
+            ),
+            _MetricData(
+              label: 'Accesos a Marketplace',
+              value: count(actions['marketplace']),
+              icon: Icons.shopping_bag_outlined,
+              color: AppColors.darkBlue,
+            ),
+            _MetricData(
+              label: 'Pedidos entregados',
+              value: count(data['delivered_orders']),
+              icon: Icons.inventory_2_outlined,
+              color: AppColors.emerald,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Período UTC. Pedidos creados en el período que ya están entregados. Estos datos no atribuyen una venta a un impulso.',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+      ],
     );
   }
 }

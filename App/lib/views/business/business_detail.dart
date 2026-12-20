@@ -31,6 +31,8 @@ import '../../services/review_service.dart';
 import '../../services/user_service.dart';
 import '../../services/media_service.dart';
 import '../../services/marketplace_service.dart';
+import '../../services/engagement_service.dart';
+import '../marketplace/marketplace_page.dart';
 
 import '../../providers/user_provider.dart';
 import '../../utils/dialogs/auth_dialogs.dart';
@@ -47,11 +49,7 @@ class BusinessDetailPage extends StatefulWidget {
   final BusinessModel business;
   final String? type;
 
-  const BusinessDetailPage({
-    super.key,
-    required this.business,
-    this.type,
-  });
+  const BusinessDetailPage({super.key, required this.business, this.type});
 
   @override
   State<BusinessDetailPage> createState() => _BusinessDetailPageState();
@@ -98,16 +96,9 @@ class _BusinessDetailPageState extends State<BusinessDetailPage>
         BusinessService(auth),
         MediaService(auth),
       ),
-      MediaController(
-        StorageService(auth),
-        MediaService(auth),
-      ),
-      SocialLinksController(
-        SocialLinkService(auth),
-      )..init(),
-      OpeningHoursController(
-        OpeningHourService(auth),
-      ),
+      MediaController(StorageService(auth), MediaService(auth)),
+      SocialLinksController(SocialLinkService(auth))..init(),
+      OpeningHoursController(OpeningHourService(auth)),
       EntityTransportController(
         TransportLineService(auth),
         EntityTransportRelationService(auth),
@@ -173,12 +164,18 @@ class _BusinessDetailPageState extends State<BusinessDetailPage>
   void _openWhatsApp() {
     final phone = widget.business.phone;
     if (phone != null && phone.trim().isNotEmpty) {
+      EngagementService(
+        context.read<UserProvider>().authService,
+      ).record(widget.business.id, 'whatsapp');
       final url = Uri.parse("https://wa.me/${phone.replaceAll(' ', '')}");
       launchUrl(url, mode: LaunchMode.externalApplication);
     }
   }
 
   void _openMaps() {
+    EngagementService(
+      context.read<UserProvider>().authService,
+    ).record(widget.business.id, 'directions');
     final lat = widget.business.latitude;
     final lng = widget.business.longitude;
     launchUrl(
@@ -190,6 +187,9 @@ class _BusinessDetailPageState extends State<BusinessDetailPage>
   void _openWebsite() {
     final site = widget.business.website;
     if (site != null && site.trim().isNotEmpty) {
+      EngagementService(
+        context.read<UserProvider>().authService,
+      ).record(widget.business.id, 'website');
       final url = Uri.parse(site.startsWith("http") ? site : "https://$site");
       launchUrl(url, mode: LaunchMode.externalApplication);
     }
@@ -237,22 +237,23 @@ class _BusinessDetailPageState extends State<BusinessDetailPage>
               right: 0,
               bottom: 0,
               child: ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
                 child: Container(
                   color: Colors.white,
                   child: _loading
                       ? const Center(child: AppLoader())
                       : _error
-                          ? const Center(
-                              child: Text(
-                                'Error cargando datos',
-                                style: TextStyle(color: Colors.red),
-                              ),
-                            )
-                          : NestedScrollView(
-                              headerSliverBuilder:
-                                  (context, innerBoxIsScrolled) => [
+                      ? const Center(
+                          child: Text(
+                            'Error cargando datos',
+                            style: TextStyle(color: Colors.red),
+                          ),
+                        )
+                      : NestedScrollView(
+                          headerSliverBuilder: (context, innerBoxIsScrolled) =>
+                              [
                                 SliverToBoxAdapter(
                                   child: Padding(
                                     padding: const EdgeInsets.fromLTRB(
@@ -280,6 +281,29 @@ class _BusinessDetailPageState extends State<BusinessDetailPage>
                                           onOpenMaps: _openMaps,
                                           onOpenWebsite: _openWebsite,
                                         ),
+                                        TextButton.icon(
+                                          icon: const Icon(
+                                            Icons.shopping_bag_outlined,
+                                          ),
+                                          label: const Text(
+                                            'Ver productos en Marketplace',
+                                          ),
+                                          onPressed: () {
+                                            EngagementService(
+                                              context
+                                                  .read<UserProvider>()
+                                                  .authService,
+                                            ).record(b.id, 'marketplace');
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => MarketplacePage(
+                                                  businessId: b.id,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
                                         const SizedBox(height: 20),
                                       ],
                                     ),
@@ -300,37 +324,37 @@ class _BusinessDetailPageState extends State<BusinessDetailPage>
                                   ),
                                 ),
                               ],
-                              body: TabBarView(
-                                controller: _tab,
-                                children: [
-                                  DescriptionTab(
-                                    controller: c,
-                                    isService: _isService,
-                                  ),
-                                  b.ownerId != null
-                                      ? ReviewsSection(
-                                          controller: r,
-                                          targetId: b.id,
-                                          targetType: ReviewEntityType.business,
-                                          ownerUserId: b.ownerId!,
-                                        )
-                                      : const Center(
-                                          child: AppEmptyState(
-                                            icon: Icons.reviews_outlined,
-                                            title: 'Sin reseñas disponibles',
-                                            subtitle:
-                                                'Este contenido todavía no puede recibir reseñas.',
-                                          ),
-                                        ),
-                                  TransportSection(
-                                    latitude: b.latitude,
-                                    longitude: b.longitude,
-                                    placeName: b.name,
-                                    controller: c.transportC,
-                                  ),
-                                ],
+                          body: TabBarView(
+                            controller: _tab,
+                            children: [
+                              DescriptionTab(
+                                controller: c,
+                                isService: _isService,
                               ),
-                            ),
+                              b.ownerId != null
+                                  ? ReviewsSection(
+                                      controller: r,
+                                      targetId: b.id,
+                                      targetType: ReviewEntityType.business,
+                                      ownerUserId: b.ownerId!,
+                                    )
+                                  : const Center(
+                                      child: AppEmptyState(
+                                        icon: Icons.reviews_outlined,
+                                        title: 'Sin reseñas disponibles',
+                                        subtitle:
+                                            'Este contenido todavía no puede recibir reseñas.',
+                                      ),
+                                    ),
+                              TransportSection(
+                                latitude: b.latitude,
+                                longitude: b.longitude,
+                                placeName: b.name,
+                                controller: c.transportC,
+                              ),
+                            ],
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -358,10 +382,7 @@ class _PinnedTabBarDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return Material(
-      color: Colors.white,
-      child: tabBar,
-    );
+    return Material(color: Colors.white, child: tabBar);
   }
 
   @override

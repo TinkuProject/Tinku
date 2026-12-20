@@ -39,6 +39,21 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
   }
 
   @override
+  void didUpdateWidget(covariant SearchBarWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialValue != widget.initialValue &&
+        _controller.text != widget.initialValue) {
+      // Synchronize external filter changes without echoing a new search.
+      _controller.removeListener(_onTextChanged);
+      _controller.value = TextEditingValue(
+        text: widget.initialValue,
+        selection: TextSelection.collapsed(offset: widget.initialValue.length),
+      );
+      _controller.addListener(_onTextChanged);
+    }
+  }
+
+  @override
   void dispose() {
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
@@ -56,18 +71,12 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
       decoration: InputDecoration(
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
         hintText: widget.hintText,
-        prefixIcon: const Icon(
-          Icons.search,
-          color: AppColors.textSecondary,
-        ),
+        prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
         suffixIcon: hasText
             ? IconButton(
-          icon: const Icon(
-            Icons.clear,
-            color: AppColors.textSecondary,
-          ),
-          onPressed: _clear,
-        )
+                icon: const Icon(Icons.clear, color: AppColors.textSecondary),
+                onPressed: _clear,
+              )
             : null,
         filled: true,
         fillColor: Colors.white,

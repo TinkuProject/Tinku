@@ -1,3 +1,5 @@
+import { query as sqlQuery } from '../config/database.config';
+import { BusinessDiscoveryFilters, businessDiscoveryWhere } from '../utils/discovery-filters';
 import { DbClient } from "../types/db-client";
 import { Business } from "../dto/business.dto";
 import { BusinessCreateInput, BusinessUpdateInput, BusinessIdInput,
@@ -81,69 +83,18 @@ export class BusinessesDAO {
     return (data ?? []).map((i) => this.mapToEntity(i));
   }
 
-  async findActiveValidated(
-    limit?: number,
-    offset = 0,
-    filters: {
-      query?: string;
-      categoryId?: number;
-      businessType?: string;
-      excludeBusinessType?: string;
-    } = {}
-  ): Promise<Business[]> {
-    let query = this.db
-      .from("public_business_discovery")
-      .select("*")
-      .eq("status", "active")
-      .eq("validated", true)
-      .order("visibility_score", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false });
-
-    if (filters.query) query = query.ilike("name", `%${filters.query}%`);
-    if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
-    if (filters.businessType) {
-      query = query.eq("business_type", filters.businessType);
-    }
-    if (filters.excludeBusinessType) {
-      query = query.neq("business_type", filters.excludeBusinessType);
-    }
-
-    if (limit !== undefined) {
-      query = query.range(offset, offset + limit - 1);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-
-    return (data ?? []).map((i) => this.mapToEntity(i));
+  async findActiveValidated(limit?: number, offset=0, filters: BusinessDiscoveryFilters = {}): Promise<Business[]> {
+    const where=businessDiscoveryWhere(filters);
+    const paging=limit===undefined ? '' : ' LIMIT $'+where.values.push(limit)+' OFFSET $'+where.values.push(offset);
+    const {rows}=await sqlQuery('SELECT b.* FROM public_business_discovery b WHERE '+where.sql+
+      ' ORDER BY '+where.preference+'b.visibility_score DESC, b.created_at DESC, b.id DESC'+paging,where.values);
+    return rows.map(row=>this.mapToEntity(row));
   }
 
-  async countActiveValidated(
-    filters: {
-      query?: string;
-      categoryId?: number;
-      businessType?: string;
-      excludeBusinessType?: string;
-    } = {}
-  ): Promise<number> {
-    let query = this.db
-      .from(this.table)
-      .select("*", { count: "exact", head: true })
-      .eq("status", "active")
-      .eq("validated", true);
-
-    if (filters.query) query = query.ilike("name", `%${filters.query}%`);
-    if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
-    if (filters.businessType) query = query.eq("business_type", filters.businessType);
-    if (filters.excludeBusinessType) {
-      query = query.neq("business_type", filters.excludeBusinessType);
-    }
-
-    const { count, error } = await query;
-    if (error) throw error;
-    return count ?? 0;
+  async countActiveValidated(filters: BusinessDiscoveryFilters = {}): Promise<number> {
+    const where=businessDiscoveryWhere(filters);
+    const {rows}=await sqlQuery('SELECT count(*)::integer AS total FROM businesses b WHERE '+where.sql,where.values);
+    return rows[0]?.total ?? 0;
   }
 
   async findById(

@@ -19,6 +19,11 @@ const numberFormat = new Intl.NumberFormat('es-BO');
 const moneyFormat = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function Dashboard() {
+  const {user}=useUser();
+  return <DashboardView key={`${user?.id || ''}:${user?.role || ''}`} />;
+}
+
+function DashboardView() {
   const { user, loading: sessionLoading, apiFetch } = useUser();
   const router = useRouter();
   const [data, setData] = useState(null);
@@ -60,6 +65,7 @@ export default function Dashboard() {
       <DashboardHeader name={displayName} role={role} loading={loading} onReload={loadDashboard} />
       {error && <InlineError message={error} />}
       <PartnerDashboard data={data} />
+      <EngagementPanel data={data.engagement} />
     </div>;
   }
 
@@ -68,6 +74,7 @@ export default function Dashboard() {
 
   return <div className="p-4 md:p-8 space-y-6">
     <DashboardHeader name={displayName} role={role} loading={loading} onReload={loadDashboard} generatedAt={dashboard.generated_at} />
+    <EngagementPanel data={data.engagement} />
     {error && <InlineError message={error} />}
 
     <Section title="Resumen general" subtitle="Estado actual de las principales áreas de Tinku.">
@@ -127,6 +134,24 @@ export default function Dashboard() {
       </div>
     </Section>
   </div>;
+}
+
+function EngagementPanel({data}) {
+  if(!data)return null;
+  const actions=data.actions || {};
+  return <Section title="Alcance y acciones · últimos 30 días" subtitle="Interacciones acumuladas; no representan visitantes únicos.">
+    <CardGrid>
+      <Metric label="Tarjetas vistas" value={actions.impression || 0} icon={<FaStore/>} tone="sky"/>
+      <Metric label="Exposición con impulso" value={actions.boost_impression || 0} icon={<FaBolt/>} tone="violet"/>
+      <Metric label="Aperturas de ficha" value={data.detail_views} icon={<FaStore/>} tone="emerald"/>
+      <Metric label="Clics en WhatsApp" value={actions.whatsapp || 0} icon={<FaUsers/>} tone="sky"/>
+      <Metric label="Cómo llegar" value={actions.directions || 0} icon={<FaMapMarkerAlt/>} tone="amber"/>
+      <Metric label="Clics en sitio web" value={actions.website || 0} icon={<FaListAlt/>} tone="sky"/>
+      <Metric label="Accesos a Marketplace" value={actions.marketplace || 0} icon={<FaBoxOpen/>} tone="violet"/>
+      <Metric label="Pedidos entregados" value={data.delivered_orders} icon={<FaCheckCircle/>} tone="emerald"/>
+    </CardGrid>
+    <p className="mt-3 text-xs text-slate-600">Período UTC. Pedidos creados en el período y ya entregados. No se atribuyen ventas a un impulso. Las nuevas acciones se registran desde las versiones de App que las incorporan.</p>
+  </Section>;
 }
 
 function DashboardHeader({ name, role, loading, onReload, generatedAt }) {

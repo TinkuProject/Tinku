@@ -443,196 +443,224 @@ class _HomePageState extends State<HomePage>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const CustomAppBar(guideScreen: 'home', title: 'Inicio'),
-      body: GuideTarget(id: 'home.content', child: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            const SliverToBoxAdapter(child: GuideWelcomeCard()),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.darkBlue, AppColors.mediumBlue],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Row(
-                    children: [
-                      const UserAvatar(radius: 26),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_greeting()}, ${user?.username ?? 'Invitado'}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 18,
-                              ),
+      body: GuideTarget(
+        id: 'home.content',
+        child: SafeArea(
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: [
+              const SliverToBoxAdapter(child: GuideWelcomeCard()),
+              if (context.watch<UserProvider>().user != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.explore_outlined),
+                        title: const Text('Por descubrir'),
+                        subtitle: const Text(
+                          'Nuevos lugares según tus intereses y visitados',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ExplorePage(
+                              initialType: 'tourist_place',
+                              initialPersonalized: true,
                             ),
-                            const SizedBox(height: 6),
-                            if (locationLoading)
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.location_on,
-                                    size: 14,
-                                    color: Colors.white70,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      'Detectando ubicación...',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else if (locationEnabled)
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.location_on,
-                                    size: 14,
-                                    color: Colors.white70,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      userLocationText ??
-                                          'Ubicación no disponible',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              const SizedBox.shrink(),
-                          ],
+                          ),
                         ),
                       ),
-                    ],
+                    ),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppColors.darkBlue, AppColors.mediumBlue],
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Row(
+                      children: [
+                        const UserAvatar(radius: 26),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${_greeting()}, ${user?.username ?? 'Invitado'}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 18,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              if (locationLoading)
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.location_on,
+                                      size: 14,
+                                      color: Colors.white70,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        'Detectando ubicación...',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else if (locationEnabled)
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on,
+                                      size: 14,
+                                      color: Colors.white70,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        userLocationText ??
+                                            'Ubicación no disponible',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                const SizedBox.shrink(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: LocationStatusCard(
-                enabled: locationEnabled,
-                onTap: () => _initLocationFlow(userInitiated: true),
+              SliverToBoxAdapter(
+                child: LocationStatusCard(
+                  enabled: locationEnabled,
+                  onTap: () => _initLocationFlow(userInitiated: true),
+                ),
               ),
-            ),
-            _title("Explorar"),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 90,
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _typeItems.length,
-                  itemBuilder: (context, i) {
-                    final t = _typeItems[i];
+              _title("Explorar"),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 90,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _typeItems.length,
+                    itemBuilder: (context, i) {
+                      final t = _typeItems[i];
 
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: CategoryCircleItem(
-                        icon: t['icon'] as IconData,
-                        label: t['label'] as String,
-                        color: t['color'] as Color,
-                        onTap: () => _openType(t['key'] as String),
-                      ),
-                    );
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 16),
+                        child: CategoryCircleItem(
+                          icon: t['icon'] as IconData,
+                          label: t['label'] as String,
+                          color: t['color'] as Color,
+                          onTap: () => _openType(t['key'] as String),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              _title("Cerca de ti"),
+              SliverToBoxAdapter(
+                child: NearbySection(
+                  controller: nearbyC,
+                  onTapItem: (item) async {
+                    switch (item.entityType) {
+                      case VisitEntity.business:
+                        final business = await businessService.getById(
+                          item.entityId,
+                        );
+                        if (business == null || !context.mounted) return;
+
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                BusinessDetailPage(business: business),
+                          ),
+                        );
+                        break;
+
+                      case VisitEntity.event:
+                        final event = await eventService.getById(item.entityId);
+                        if (event == null || !context.mounted) return;
+
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => EventDetailPage(event: event),
+                          ),
+                        );
+                        break;
+
+                      case VisitEntity.tourist_place:
+                        final place = await touristPlaceService.getById(
+                          item.entityId,
+                        );
+                        if (place == null || !context.mounted) return;
+
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => TouristPlaceDetail(place: place),
+                          ),
+                        );
+                        break;
+                    }
                   },
                 ),
               ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            _title("Cerca de ti"),
-            SliverToBoxAdapter(
-              child: NearbySection(
-                controller: nearbyC,
-                onTapItem: (item) async {
-                  switch (item.entityType) {
-                    case VisitEntity.business:
-                      final business = await businessService.getById(
-                        item.entityId,
-                      );
-                      if (business == null || !context.mounted) return;
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              BusinessDetailPage(business: business),
-                        ),
-                      );
-                      break;
-
-                    case VisitEntity.event:
-                      final event = await eventService.getById(item.entityId);
-                      if (event == null || !context.mounted) return;
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => EventDetailPage(event: event),
-                        ),
-                      );
-                      break;
-
-                    case VisitEntity.tourist_place:
-                      final place = await touristPlaceService.getById(
-                        item.entityId,
-                      );
-                      if (place == null || !context.mounted) return;
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TouristPlaceDetail(place: place),
-                        ),
-                      );
-                      break;
-                  }
-                },
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              _title("Descuentos"),
+              SliverToBoxAdapter(
+                child: DiscountsSection(
+                  controller: discountsC,
+                  pageController: discountsPageController,
+                  onTap: _openDiscountBusiness,
+                ),
               ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            _title("Descuentos"),
-            SliverToBoxAdapter(
-              child: DiscountsSection(
-                controller: discountsC,
-                pageController: discountsPageController,
-                onTap: _openDiscountBusiness,
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              _title("Novedades"),
+              SliverToBoxAdapter(
+                child: BoostsSection(
+                  controller: boostsC,
+                  pageController: boostsPageController,
+                ),
               ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            _title("Novedades"),
-            SliverToBoxAdapter(
-              child: BoostsSection(
-                controller: boostsC,
-                pageController: boostsPageController,
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
-          ],
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 

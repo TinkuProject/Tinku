@@ -4,6 +4,8 @@ import { TouristPlaceCreateInput, TouristPlaceUpdateInput,
   TouristPlaceIdInput, TouristPlaceCategoryInput,
 } from "../validation/tourist-places.validation";
 import { buildPoint, parseLocation } from "../utils/location";
+import { query as sqlQuery } from "../config/database.config";
+import { TouristDiscoveryFilters, touristDiscoveryWhere } from "../utils/tourist-discovery";
 
 export class TouristPlacesDAO {
   private table = "tourist_places";
@@ -76,37 +78,49 @@ export class TouristPlacesDAO {
   async findPublic(
     limit?: number,
     offset = 0,
-    filters: { query?: string; categoryId?: number } = {}
+    filters: TouristDiscoveryFilters = {}
   ): Promise<TouristPlace[]> {
-    let query = this.db
-      .from(this.table)
-      .select("*")
-      .eq("status", "active")
-      .order("created_at", { ascending: false });
-
-    if (filters.query) query = query.ilike("name", `%${filters.query}%`);
-    if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
-    if (limit !== undefined) query = query.range(offset, offset + limit - 1);
-
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data ?? []).map((item) => this.mapToEntity(item));
+    const where = touristDiscoveryWhere(filters);
+    const paging = limit === undefined ? '' :
+      ` LIMIT $${where.values.push(limit)} OFFSET $${where.values.push(offset)}`;
+    const { rows } = await sqlQuery(`SELECT p.*
+      FROM tourist_places p WHERE ${where.sql}
+      ORDER BY ${where.preference}p.created_at DESC, p.id DESC${paging}`, where.values);
+    return rows.map((item) => this.mapToEntity(item));
   }
 
   async countPublic(
-    filters: { query?: string; categoryId?: number } = {}
+    filters: TouristDiscoveryFilters = {}
   ): Promise<number> {
-    let query = this.db
-      .from(this.table)
-      .select("*", { count: "exact", head: true })
-      .eq("status", "active");
+    const where = touristDiscoveryWhere(filters);
+    const { rows } = await sqlQuery(`SELECT count(*)::integer AS total
+      FROM tourist_places p WHERE ${where.sql}`, where.values);
+    return rows[0]?.total ?? 0;
+  }
 
-    if (filters.query) query = query.ilike("name", `%${filters.query}%`);
-    if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
+  async discoveryTags(filters: TouristDiscoveryFilters = {}) {
+    // Counts describe the current search/category before selecting an interest.
+    const contextFilters = { ...filters };
+    delete contextFilters.tagId;
+    const where = touristDiscoveryWhere(contextFilters);
+    const { rows } = await sqlQuery(`SELECT t.id, t.name, count(DISTINCT p.id)::integer AS place_count
+      FROM tags t JOIN tourist_place_tags pt ON pt.tag_id = t.id
+      JOIN tourist_places p ON p.id = pt.tourist_place_id
+      WHERE t.status = 'active' AND ${where.sql}
+      GROUP BY t.id, t.name ORDER BY place_count DESC, t.name, t.id LIMIT 24`, where.values);
+    return rows;
+  }
 
-    const { count, error } = await query;
-    if (error) throw error;
-    return count ?? 0;
+  async tagsForPublicPlaces(ids: number[]) {
+    if (!ids.length) return {};
+    const { rows } = await sqlQuery(`SELECT pt.tourist_place_id, t.id, t.name
+      FROM tourist_place_tags pt JOIN tags t ON t.id = pt.tag_id
+      JOIN tourist_places p ON p.id = pt.tourist_place_id
+      WHERE p.status = 'active' AND t.status = 'active' AND p.id = ANY($1::bigint[])
+      ORDER BY t.name, t.id`, [ids]);
+    const result: Record<string, { id: number; name: string }[]> = {};
+    for (const row of rows) (result[row.tourist_place_id] ??= []).push({ id: row.id, name: row.name });
+    return result;
   }
 
   async findMine(userId: string, limit?: number, offset = 0): Promise<TouristPlace[]> {

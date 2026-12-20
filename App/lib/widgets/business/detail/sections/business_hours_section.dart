@@ -4,10 +4,7 @@ import '../../../../models/opening_hour_model.dart';
 class BusinessHoursSection extends StatelessWidget {
   final List<OpeningHourModel> hours;
 
-  const BusinessHoursSection({
-    super.key,
-    required this.hours,
-  });
+  const BusinessHoursSection({super.key, required this.hours});
 
   static const Map<String, String> _dayNamesEs = {
     'monday': 'Lunes',
@@ -30,8 +27,8 @@ class BusinessHoursSection extends StatelessWidget {
   ];
 
   Map<String, List<OpeningHourModel>> _groupHoursByDay(
-      List<OpeningHourModel> list,
-      ) {
+    List<OpeningHourModel> list,
+  ) {
     final map = <String, List<OpeningHourModel>>{};
 
     for (final h in list) {
@@ -136,7 +133,9 @@ class BusinessHoursSection extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
-                        isOpen ? Icons.access_time_rounded : Icons.block_rounded,
+                        isOpen
+                            ? Icons.access_time_rounded
+                            : Icons.block_rounded,
                         color: isOpen ? Colors.blue : Colors.grey,
                         size: 24,
                       ),
@@ -170,7 +169,7 @@ class BusinessHoursSection extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  isOpen ? 'Abierto' : 'Cerrado',
+                                  isOpen ? 'Con atención' : 'No informado',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -196,7 +195,7 @@ class BusinessHoursSection extends StatelessWidget {
                               children: dayHours.map((h) {
                                 return _TimeChip(
                                   label:
-                                  "${_normalizeTime(h.startTime)} - ${_normalizeTime(h.endTime)}",
+                                      "${_normalizeTime(h.startTime)} - ${_normalizeTime(h.endTime)}",
                                 );
                               }).toList(),
                             ),

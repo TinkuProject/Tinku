@@ -6,8 +6,20 @@ import { notificationCreateSchema, notificationUpdateSchema, notificationIdParam
 import { handleError } from "../utils/handleError";
 import { getUserClientFromRequest, supabaseAdmin } from "../config/supabase-client.config";
 import { OwnershipService } from "../services/ownership.service";
+import { z } from 'zod';
+import { getReminderPreferences, saveReminderPreferences } from '../services/reminders.service';
 
 export class NotificationsController {
+  getPreferences = async (req: Request, res: Response) => {
+    try { res.setHeader('Cache-Control','private, no-store'); res.json(await getReminderPreferences(req.user!.id)); }
+    catch (error) { handleError(res,error); }
+  };
+  savePreferences = async (req: Request, res: Response) => {
+    try {
+      const input = z.object({event_reminders:z.boolean(),pickup_reminders:z.boolean(),subscription_reminders:z.boolean()}).strict().parse(req.body);
+      res.json(await saveReminderPreferences(req.user!.id,input));
+    } catch (error) { handleError(res,error); }
+  };
 
   private getService(req: Request): NotificationsService {
     const db = getUserClientFromRequest(req);

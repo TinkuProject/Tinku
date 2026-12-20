@@ -94,80 +94,30 @@ export class DiscountsDAO {
     return (data || []).map((row) => this.mapToDomain(row));
   }
 
-  async getActive(): Promise<Discount[]> {
-    const now = new Date().toISOString();
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-
-    const { data, error } = await this.db
-      .from(this.table)
-      .select("*")
-      .eq("status", "active")
-      .lte("start_date", now)
-      .gte("end_date", todayStart.toISOString())
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data || []).map((row) => this.mapToDomain(row));
+  private async activeForBusinesses(ids?: number[]): Promise<Discount[]> {
+    if(ids && !ids.length)return [];
+    const {rows}=await query(`SELECT d.* FROM discounts d JOIN businesses b ON b.id=d.business_id
+      WHERE d.status='active' AND d.start_date<=CURRENT_TIMESTAMP AND d.end_date>CURRENT_TIMESTAMP
+      AND b.status='active' AND b.validated=true AND ($1::bigint[] IS NULL OR d.business_id=ANY($1::bigint[]))
+      ORDER BY d.created_at DESC,d.id DESC`,[ids ?? null]);
+    return rows.map(row=>this.mapToDomain(row));
   }
 
-  async getActiveByBusinessId(businessId: number): Promise<Discount[]> {
-    const now = new Date().toISOString();
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+  getActive(): Promise<Discount[]> {return this.activeForBusinesses();}
+  getActiveByBusinessId(id:number): Promise<Discount[]> {return this.activeForBusinesses([id]);}
 
-    const { data, error } = await this.db
-      .from(this.table)
-      .select("*")
-      .eq("business_id", businessId)
-      .eq("status", "active")
-      .lte("start_date", now)
-      .gte("end_date", todayStart.toISOString())
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data || []).map((row) => this.mapToDomain(row));
-  }
-
-  async getByBusinessIds(
-    businessIds: number[],
-    activeOnly = false
-  ): Promise<Record<string, Discount[]>> {
-    const uniqueIds = [...new Set(businessIds)];
-    const now = new Date().toISOString();
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-
-    let query = this.db
-      .from(this.table)
-      .select("*")
-      .in("business_id", uniqueIds)
-      .order("created_at", { ascending: false });
-
-    if (activeOnly) {
-      query = query
-        .eq("status", "active")
-        .lte("start_date", now)
-        .gte("end_date", todayStart.toISOString());
+  async getByBusinessIds(businessIds: number[],activeOnly=false): Promise<Record<string,Discount[]>> {
+    const ids=[...new Set(businessIds)];
+    if(!ids.length)return {};
+    let rows:Discount[];
+    if(activeOnly) rows=await this.activeForBusinesses(ids);
+    else {
+      const {data,error}=await this.db.from(this.table).select('*').in('business_id',ids).order('created_at',{ascending:false});
+      if(error)throw error;
+      rows=(data ?? []).map(row=>this.mapToDomain(row));
     }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-
-    const result: Record<string, Discount[]> = {};
-
-    for (const row of data || []) {
-      const mapped = this.mapToDomain(row);
-      const key = String(mapped.business_id);
-
-      if (!result[key]) {
-        result[key] = [];
-      }
-
-      result[key].push(mapped);
-    }
-
+    const result:Record<string,Discount[]>={};
+    for(const row of rows)(result[row.business_id] ??= []).push(row);
     return result;
   }
 

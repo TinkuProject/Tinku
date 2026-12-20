@@ -7,10 +7,10 @@ enum NotificationHistorySection { today, thisWeek, older }
 
 extension NotificationHistorySectionLabel on NotificationHistorySection {
   String get label => switch (this) {
-        NotificationHistorySection.today => 'Hoy',
-        NotificationHistorySection.thisWeek => 'Esta semana',
-        NotificationHistorySection.older => 'Anteriores',
-      };
+    NotificationHistorySection.today => 'Hoy',
+    NotificationHistorySection.thisWeek => 'Esta semana',
+    NotificationHistorySection.older => 'Anteriores',
+  };
 }
 
 class NotificationDirectAction {
@@ -56,8 +56,8 @@ class NotificationHistoryHelper {
       );
     }
 
-    final text =
-        '${notification.title ?? ''} ${notification.message}'.toLowerCase();
+    final text = '${notification.title ?? ''} ${notification.message}'
+        .toLowerCase();
     final isAdmin = role == UserRole.admin || role == UserRole.master;
 
     if (text.contains('reseña')) {
@@ -154,24 +154,30 @@ class NotificationHistoryHelper {
   }
 
   static String _labelForType(String? type) => switch (type) {
-        'marketplace_order' => 'Ver pedido',
-        'review' => 'Ver reseña',
-        'business_claim' => 'Ver reclamo',
-        'warehouse' => 'Ver almacén',
-        'event' => 'Ver evento',
-        'cashout' => 'Ver retiro',
-        'payment' => 'Ver monedero',
-        _ => 'Ver detalle',
-      };
+    'event_reminder' => 'Ver calendario',
+    'pickup_reminder' => 'Ver pedido',
+    'subscription_reminder' => 'Ver monedero',
+    'marketplace_order' => 'Ver pedido',
+    'review' => 'Ver reseña',
+    'business_claim' => 'Ver reclamo',
+    'warehouse' => 'Ver almacén',
+    'event' => 'Ver evento',
+    'cashout' => 'Ver retiro',
+    'payment' => 'Ver monedero',
+    _ => 'Ver detalle',
+  };
 
   static IconData _iconForType(String? type) => switch (type) {
-        'marketplace_order' => Icons.receipt_long_outlined,
-        'review' => Icons.reviews_outlined,
-        'business_claim' => Icons.fact_check_outlined,
-        'warehouse' => Icons.warehouse_outlined,
-        'event' => Icons.event_outlined,
-        'cashout' => Icons.currency_exchange,
-        'payment' => Icons.account_balance_wallet_outlined,
-        _ => Icons.open_in_new,
-      };
+    'event_reminder' => Icons.calendar_month_outlined,
+    'pickup_reminder' => Icons.receipt_long_outlined,
+    'subscription_reminder' => Icons.account_balance_wallet_outlined,
+    'marketplace_order' => Icons.receipt_long_outlined,
+    'review' => Icons.reviews_outlined,
+    'business_claim' => Icons.fact_check_outlined,
+    'warehouse' => Icons.warehouse_outlined,
+    'event' => Icons.event_outlined,
+    'cashout' => Icons.currency_exchange,
+    'payment' => Icons.account_balance_wallet_outlined,
+    _ => Icons.open_in_new,
+  };
 }

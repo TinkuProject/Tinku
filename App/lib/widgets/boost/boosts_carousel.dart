@@ -1,3 +1,5 @@
+import '../../core/enums.dart';
+import '../business/engagement_impression.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/boost/boost_controller.dart';
@@ -60,11 +62,15 @@ class BoostsCarousel extends StatelessWidget {
             final price = data?['price'] as double?;
             final rating = data?['rating'] as double?;
             final priceLabel = PriceLevelHelper.label(price);
-            final ratingLabel =
-                rating == null ? "Sin reseñas" : rating.toStringAsFixed(1);
+            final ratingLabel = rating == null
+                ? "Sin reseñas"
+                : rating.toStringAsFixed(1);
 
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10),
+            final card = Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 10,
+              ),
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -74,10 +80,7 @@ class BoostsCarousel extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
                       gradient: const LinearGradient(
-                        colors: [
-                          Colors.white,
-                          AppColors.surfaceSoft,
-                        ],
+                        colors: [Colors.white, AppColors.surfaceSoft],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -98,12 +101,12 @@ class BoostsCarousel extends StatelessWidget {
                           ),
                           child: imageUrl != null
                               ? Image.network(
-                            imageUrl,
-                            width: double.infinity,
-                            height: 125,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _fallback(icon),
-                          )
+                                  imageUrl,
+                                  width: double.infinity,
+                                  height: 125,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => _fallback(icon),
+                                )
                               : _fallback(icon),
                         ),
                         Expanded(
@@ -137,10 +140,14 @@ class BoostsCarousel extends StatelessWidget {
                                         ),
                                         decoration: BoxDecoration(
                                           color: AppColors.emerald,
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                         ),
                                         child: Semantics(
-                                          label: PriceLevelHelper.description(price),
+                                          label: PriceLevelHelper.description(
+                                            price,
+                                          ),
                                           child: Text(
                                             priceLabel,
                                             style: const TextStyle(
@@ -177,6 +184,13 @@ class BoostsCarousel extends StatelessWidget {
                 ),
               ),
             );
+            return boost.entityType == VisitEntity.business
+                ? EngagementImpression(
+                    businessId: boost.entityId,
+                    boostId: boost.id,
+                    child: card,
+                  )
+                : card;
           },
         ),
       ],
@@ -189,22 +203,14 @@ Widget _fallback(IconData icon) {
     height: 125,
     width: double.infinity,
     color: AppColors.darkBlue.withValues(alpha: 0.08),
-    child: Center(
-      child: Icon(
-        icon,
-        size: 48,
-        color: AppColors.darkBlue,
-      ),
-    ),
+    child: Center(child: Icon(icon, size: 48, color: AppColors.darkBlue)),
   );
 }
 
 class _RatingBadge extends StatelessWidget {
   final String text;
 
-  const _RatingBadge({
-    required this.text,
-  });
+  const _RatingBadge({required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -218,11 +224,7 @@ class _RatingBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.star_rounded,
-              size: 13,
-              color: Colors.amber,
-            ),
+            const Icon(Icons.star_rounded, size: 13, color: Colors.amber),
             const SizedBox(width: 3),
             Flexible(
               child: Text(

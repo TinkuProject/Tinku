@@ -6,6 +6,7 @@ import '../sections/business_hours_section.dart';
 import '../sections/business_certifications_section.dart';
 import '../sections/business_discounts_section.dart';
 import '../sections/business_products_section.dart';
+import '../../../schedule/opening_status_banner.dart';
 
 class DescriptionTab extends StatelessWidget {
   final BusinessDetailController controller;
@@ -22,42 +23,40 @@ class DescriptionTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-          /// 🧾 CERTIFICACIONES
-          BusinessCertificationsSection(
-            certifications: controller.certificationsC.certifications,
-            mediaMap: controller.certificationsC.certificationMedia,
-          ),
+        /// 🧾 CERTIFICACIONES
+        BusinessCertificationsSection(
+          certifications: controller.certificationsC.certifications,
+          mediaMap: controller.certificationsC.certificationMedia,
+        ),
 
-          const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
-          /// 💸 DESCUENTOS
-          BusinessDiscountsSection(
-            discounts: controller.discounts,
-          ),
+        /// 💸 DESCUENTOS
+        BusinessDiscountsSection(discounts: controller.discounts),
 
-          const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
-          /// 🛍️ PRODUCTOS / SERVICIOS
-          BusinessProductsSection(
-            products: controller.productsC.products,
-            controller: controller.carouselC,
-            isService: isService,
-          ),
+        /// 🛍️ PRODUCTOS / SERVICIOS
+        BusinessProductsSection(
+          products: controller.productsC.products,
+          controller: controller.carouselC,
+          isService: isService,
+        ),
 
-          const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
-          /// 🌐 REDES
-          BusinessSocialSection(
-            controller: controller.socialsC,
-          ),
+        /// 🌐 REDES
+        BusinessSocialSection(controller: controller.socialsC),
 
-          const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
-          /// ⏰ HORARIOS
-          BusinessHoursSection(
-            hours: controller.hoursC.operatingHours,
-          ),
-        ]
-      );
+        /// ⏰ HORARIOS
+        BusinessHoursSection(hours: controller.hoursC.operatingHours),
+        OpeningStatusBanner(
+          entityType: 'business',
+          entityId: controller.business.id,
+        ),
+      ],
+    );
   }
 }

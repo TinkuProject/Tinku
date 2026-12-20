@@ -27,6 +27,7 @@ class MarketplaceService {
   }
 
   Future<List<MarketplacePublicationModel>> getPublications({
+    int? businessId,
     String? q,
     String? availability,
     String? volume,
@@ -40,6 +41,7 @@ class MarketplaceService {
       queryParameters: {
         'limit': '$limit',
         'offset': '$offset',
+        if (businessId != null) 'business_id': '$businessId',
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         if (availability != null && availability != 'all')
           'availability': availability,

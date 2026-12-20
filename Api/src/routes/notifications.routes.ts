@@ -7,9 +7,11 @@ const router = Router();
 const controller = new NotificationsController();
 
 // =========================
-// PROTECTED (TODO requiere usuario)
+// Todas las operaciones requieren usuario autenticado.
 // =========================
 router.use(authMiddleware);
+router.get('/preferences', controller.getPreferences);
+router.put('/preferences', controller.savePreferences);
 
 // crear notificación manual solo desde administración.
 // Los flujos internos usan NotificationsService directamente.

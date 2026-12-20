@@ -54,6 +54,11 @@ function getPlaceId(place) {
   return Number(place?.id ?? place?._id ?? place?.place_id);
 }
 
+function normalizeInterest(value) {
+  return String(value || '').trim().replace(/^#+/, '').trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+}
+
 export default function TouristPlaceManager() {
   const createEntity = useEntityCreation();
   const {
@@ -485,6 +490,16 @@ export default function TouristPlaceManager() {
   const [view, setView] = useState('places');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [tagFilter, setTagFilter] = useState('');
+
+  const discoverTag = (name) => {
+    const tag = (tags || []).find((item) => item.status === 'active' &&
+      normalizeInterest(item.name) === normalizeInterest(name));
+    setTagFilter(tag ? String(tag.id) : '');
+    setQuery(tag ? '' : `#${name.replace(/^#+/, '')}`);
+    setView('places');
+    setViewPlace(null);
+  };
 
   const filteredPlaces = useMemo(() => {
     const list = Array.isArray(items) ? items : [];
@@ -501,20 +516,23 @@ export default function TouristPlaceManager() {
           return true;
         });
 
-    const q = query.trim().toLowerCase();
-
-    if (!q) return byStatus;
+    const q = normalizeInterest(query);
+    const hashtagOnly = query.trim().startsWith('#');
 
     return byStatus.filter((p) => {
       const id = getPlaceId(p);
-      const tagsStr = (tagsByPlace[String(id)]?.names || []).join(' ');
+      const placeTags = tagsByPlace[String(id)];
+      if (tagFilter && !(placeTags?.ids || []).some((tagId) => String(tagId) === tagFilter)) return false;
+      if (!q) return !hashtagOnly;
+      const names = (placeTags?.names || []).map(normalizeInterest);
+      if (hashtagOnly) return names.includes(q);
       const catName = getCategoryName(p);
 
-      return [p.name, p.description, p.address, catName, tagsStr]
+      return [p.name, p.description, p.address, catName, ...names]
         .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q));
+        .some((v) => normalizeInterest(v).includes(q));
     });
-  }, [items, query, statusFilter, tagsByPlace, categoryOptions]);
+  }, [items, query, statusFilter, tagFilter, tagsByPlace, categoryOptions]);
 
   const handleReload = async () => {
     try {
@@ -631,6 +649,18 @@ export default function TouristPlaceManager() {
 
             <div className="flex flex-wrap items-center gap-2">
               <select
+                aria-label="Filtrar lugares por etiqueta"
+                value={tagFilter}
+                onChange={(e) => setTagFilter(e.target.value)}
+                className="max-w-full px-3 py-2 rounded-lg border bg-white text-sm text-slate-800"
+                style={{ borderColor: UI.border }}
+              >
+                <option value="">Todas las etiquetas</option>
+                {tagOptions.map((tag) => <option key={tag.value} value={tag.value}>
+                  #{tag.label.replace(/^#+/, '')}
+                </option>)}
+              </select>
+              <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="px-3 py-2 rounded-lg border bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0077B6]/30"
@@ -680,6 +710,7 @@ export default function TouristPlaceManager() {
                       imageUrl={imgs[0]}
                       imageCount={imgs.length}
                       tags={tagsForCard}
+                      onTagClick={discoverTag}
                       onView={handleView}
                       onEdit={handleEdit}
                       onDelete={handleDelete}
@@ -1047,13 +1078,16 @@ export default function TouristPlaceManager() {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {viewPlace.tags.map((t, idx) => (
-                          <span
+                          <button
+                            type="button"
                             key={`${t}-${idx}`}
-                            className="px-3 py-1 rounded-full text-[11px] font-medium bg-[#E0F4FF] text-[#0B63A1] border"
+                            onClick={() => discoverTag(t)}
+                            title={`Ver lugares con ${t}`}
+                            className="px-3 py-1 rounded-full text-[11px] font-medium bg-[#E0F4FF] text-[#0B63A1] border hover:underline"
                             style={{ borderColor: UI.border }}
                           >
-                            {t}
-                          </span>
+                            #{t.replace(/^#+/, '')}
+                          </button>
                         ))}
                       </div>
                     </div>

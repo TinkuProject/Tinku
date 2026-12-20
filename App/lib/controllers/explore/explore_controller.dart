@@ -7,6 +7,9 @@ import '../../models/business_model.dart';
 import '../../models/event_model.dart';
 import '../../models/tourist_place_model.dart';
 import '../../models/category_model.dart';
+import '../../models/tourism_interest.dart';
+import '../../models/opening_status.dart';
+import '../../models/discount_model.dart';
 
 import '../../services/map_marker_service.dart';
 import '../../services/explore_feed_service.dart';
@@ -23,6 +26,13 @@ class ExploreController extends ChangeNotifier {
   // =========================
   bool loading = true;
   bool loadingMore = false;
+  bool filtering = false;
+  bool _disposed = false;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   bool hasMore = false;
   int totalResults = 0;
   String? error;
@@ -42,6 +52,15 @@ class ExploreController extends ChangeNotifier {
   String selectedType = 'Todos';
   int? selectedCategoryId;
   String query = '';
+  TourismInterest? selectedInterest;
+  List<TourismInterest> interests = [];
+  final Map<int, List<TourismInterest>> touristPlaceTags = {};
+  bool openNow = false;
+  bool hasPromotion = false;
+  bool personalized = false;
+  final Map<int, OpeningStatus> businessOpeningStatus = {};
+  final Map<int, OpeningStatus> touristOpeningStatus = {};
+  final Map<int, List<DiscountModel>> businessPromotions = {};
 
   final TextEditingController searchCtrl = TextEditingController();
 
@@ -66,6 +85,9 @@ class ExploreController extends ChangeNotifier {
   Future<void> init() async {
     searchCtrl.addListener(() {
       query = searchCtrl.text.trim();
+      ++_feedRequestId;
+      ++_markerRequestId;
+      filtering = true;
       _searchDebounce?.cancel();
       _searchDebounce = Timer(
         const Duration(milliseconds: 350),
@@ -80,14 +102,43 @@ class ExploreController extends ChangeNotifier {
   void updateType(String type) {
     selectedType = type;
     selectedCategoryId = null;
+    selectedInterest = null;
+    openNow = false;
+    hasPromotion = false;
+    personalized = false;
+    _searchDebounce?.cancel();
     unawaited(_reloadForFilters());
     notifyListeners();
   }
 
   void updateCategory(int? id) {
+    _searchDebounce?.cancel();
     selectedCategoryId = id;
     unawaited(_reloadForFilters());
     notifyListeners();
+  }
+
+  void updateInterest(TourismInterest? interest) {
+    _searchDebounce?.cancel();
+    selectedType = 'tourist_place';
+    hasPromotion = false;
+    selectedInterest = interest;
+    unawaited(_reloadForFilters());
+    notifyListeners();
+  }
+
+  void updateDiscoveryFilters({bool? open, bool? promotions, bool? forYou}) {
+    openNow = open ?? openNow;
+    hasPromotion = promotions ?? hasPromotion;
+    personalized = forYou ?? personalized;
+    _searchDebounce?.cancel();
+    unawaited(_reloadForFilters());
+  }
+
+  void discoverInterest(TourismInterest interest) {
+    selectedCategoryId = null;
+    searchCtrl.clear();
+    updateInterest(interest);
   }
 
   // =========================
@@ -99,17 +150,17 @@ class ExploreController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _loadFromFeed(reset: true);
-      await _loadMarkers();
+      if (await _loadFromFeed(reset: true)) await _reloadMarkersForFilters();
     } catch (_) {
       error = 'No se pudo cargar Explorar. Desliza para reintentar.';
     } finally {
       loading = false;
+      filtering = false;
       notifyListeners();
     }
   }
 
-  Future<void> _loadFromFeed({required bool reset}) async {
+  Future<bool> _loadFromFeed({required bool reset}) async {
     final requestId = ++_feedRequestId;
     final nextOffset = reset ? 0 : _offset + _pageSize;
     final feed = await _exploreFeedService.getFeed(
@@ -118,9 +169,24 @@ class ExploreController extends ChangeNotifier {
       query: query,
       type: selectedType == 'Todos' ? 'all' : selectedType,
       categoryId: selectedCategoryId,
+      tagId: selectedInterest?.id,
+      openNow: openNow,
+      hasPromotion: hasPromotion,
+      personalized: personalized,
     );
 
-    if (requestId != _feedRequestId) return;
+    if (_disposed || requestId != _feedRequestId) return false;
+    interests = feed.touristTags;
+    if (reset) touristPlaceTags.clear();
+    touristPlaceTags.addAll(feed.touristPlaceTags);
+    if (reset) {
+      businessOpeningStatus.clear();
+      touristOpeningStatus.clear();
+      businessPromotions.clear();
+    }
+    businessOpeningStatus.addAll(feed.businessOpeningStatus);
+    touristOpeningStatus.addAll(feed.touristOpeningStatus);
+    businessPromotions.addAll(feed.businessPromotions);
 
     allBusinesses = reset
         ? feed.businesses
@@ -154,27 +220,42 @@ class ExploreController extends ChangeNotifier {
     if (reset) {
       _retainCurrentCacheEntries();
     }
+    return true;
   }
 
   Future<void> _reloadForFilters() async {
+    final requestId = _feedRequestId + 1;
+    ++_markerRequestId;
+    filtering = true;
     error = null;
+    notifyListeners();
     try {
-      await _loadFromFeed(reset: true);
-      await _reloadMarkersForFilters();
+      if (await _loadFromFeed(reset: true)) await _reloadMarkersForFilters();
     } catch (_) {
-      error = 'No se pudieron actualizar los resultados.';
-      notifyListeners();
+      if (requestId == _feedRequestId) {
+        error = 'No se pudieron actualizar los resultados. Intenta nuevamente.';
+        allBusinesses = [];
+        allTouristPlaces = [];
+        allEvents = [];
+        markers = {};
+        totalResults = 0;
+        hasMore = false;
+      }
+    } finally {
+      if (requestId == _feedRequestId) {
+        filtering = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> loadMore() async {
-    if (loading || loadingMore || !hasMore) return;
+    if (loading || filtering || loadingMore || !hasMore) return;
     loadingMore = true;
     notifyListeners();
 
     try {
-      await _loadFromFeed(reset: false);
-      await _reloadMarkersForFilters();
+      if (await _loadFromFeed(reset: false)) await _reloadMarkersForFilters();
     } catch (_) {
       error = 'No se pudieron cargar más resultados.';
     } finally {
@@ -282,10 +363,7 @@ class ExploreController extends ChangeNotifier {
       list = list.where((p) => p.categoryId == selectedCategoryId).toList();
     }
 
-    if (query.isNotEmpty) {
-      final q = query.toLowerCase();
-      list = list.where((p) => p.name.toLowerCase().contains(q)).toList();
-    }
+    // The API matches names, descriptions and tags before pagination.
 
     return list;
   }
@@ -310,14 +388,6 @@ class ExploreController extends ChangeNotifier {
   // =========================
   // MAP
   // =========================
-  Future<void> _loadMarkers() async {
-    markers = await MapMarkerService.buildMarkers(
-      businesses: businesses,
-      touristPlaces: touristPlaces,
-      events: events,
-    );
-  }
-
   Future<void> _reloadMarkersForFilters() async {
     final requestId = ++_markerRequestId;
 
@@ -330,7 +400,7 @@ class ExploreController extends ChangeNotifier {
       events: events,
     );
 
-    if (requestId != _markerRequestId) return;
+    if (_disposed || requestId != _markerRequestId) return;
 
     markers = nextMarkers;
     notifyListeners();
@@ -356,6 +426,9 @@ class ExploreController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    ++_feedRequestId;
+    ++_markerRequestId;
     _searchDebounce?.cancel();
     searchCtrl.dispose();
     super.dispose();

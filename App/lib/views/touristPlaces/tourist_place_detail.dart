@@ -7,8 +7,14 @@ import '../../models/media_model.dart';
 import '../../models/opening_hour_model.dart';
 
 import '../../models/tag_model.dart';
+import '../../models/tourism_interest.dart';
+import '../explore/explore.dart';
 import '../../models/tourist_place_model.dart';
-import '../../models/transport_line_model.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../controllers/shared/transport/entity_transport_controller.dart';
+import '../../services/transport_route_service.dart';
+import '../../widgets/transport/transport_section.dart';
+import '../../widgets/schedule/opening_status_banner.dart';
 import '../../models/user_visit_model.dart';
 import '../../services/category_service.dart';
 import '../../services/entity_transport_relation_service.dart';
@@ -17,7 +23,6 @@ import '../../services/user_visit_service.dart';
 import '../../services/media_service.dart';
 import '../../services/opening_hour_service.dart';
 import '../../providers/user_provider.dart';
-import '../../ui/themes/colors.dart';
 import '../../utils/dialogs/auth_dialogs.dart';
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/layout/section_block.dart';
@@ -49,7 +54,8 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
   late Future<List<MediaModel>> _mediaFuture;
   late Future<List<TagModel>> _tagsFuture;
   late Future<List<OpeningHourModel>> _hoursFuture;
-  late Future<List<TransportLineModel>> _transportFuture;
+  late Future<void> _transportFuture;
+  late EntityTransportController _transportController;
 
   @override
   void didChangeDependencies() {
@@ -76,7 +82,15 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
       entityId: widget.place.id,
       entityType: OpeningEntity.tourist_place,
     );
-    _transportFuture = _loadTransportLines();
+    _transportController = EntityTransportController(
+      _transportService,
+      _relationService,
+      TransportRouteService(auth),
+    );
+    _transportFuture = _transportController.loadSelectedOnly(
+      entityType: VisitEntity.tourist_place,
+      entityId: widget.place.id,
+    );
 
     _fetchCategoryName();
     _checkIfVisited();
@@ -85,8 +99,9 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
   }
 
   Future<void> _fetchCategoryName() async {
-    final name =
-    await _categoryService.getCategoryName(widget.place.categoryId);
+    final name = await _categoryService.getCategoryName(
+      widget.place.categoryId,
+    );
     if (!mounted) return;
     setState(() {
       categoryName = name;
@@ -127,17 +142,23 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
     await _checkIfVisited();
   }
 
-  Future<List<TransportLineModel>> _loadTransportLines() async {
-    final relations = await _relationService.getByEntity(
-      entityType: VisitEntity.tourist_place,
-      entityId: widget.place.id,
-    );
+  @override
+  void dispose() {
+    _transportController.dispose();
+    super.dispose();
+  }
 
-    final ids = relations.map((r) => r.transportLineId).toList();
-
-    if (ids.isEmpty) return [];
-
-    return _transportService.getByIds(ids);
+  Future<void> _openDirections() async {
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '${widget.place.latitude},${widget.place.longitude}',
+    });
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+        mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir el mapa.')),
+      );
+    }
   }
 
   @override
@@ -178,7 +199,6 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-
                       /// 📍 DIRECCIÓN (INFO RÁPIDA)
                       Container(
                         margin: const EdgeInsets.only(bottom: 20),
@@ -202,6 +222,16 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                       ),
 
                       /// 📝 DESCRIPCIÓN
+                      OutlinedButton.icon(
+                        onPressed: _openDirections,
+                        icon: const Icon(Icons.directions),
+                        label: const Text('Cómo llegar'),
+                      ),
+                      OpeningStatusBanner(
+                        entityType: 'tourist_place',
+                        entityId: place.id,
+                      ),
+                      const SizedBox(height: 16),
                       if (place.description != null &&
                           place.description!.isNotEmpty)
                         Padding(
@@ -220,8 +250,7 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                       FutureBuilder<List<TagModel>>(
                         future: _tagsFuture,
                         builder: (context, snapshot) {
-                          if (!snapshot.hasData ||
-                              snapshot.data!.isEmpty) {
+                          if (!snapshot.hasData || snapshot.data!.isEmpty) {
                             return const SizedBox.shrink();
                           }
 
@@ -237,24 +266,20 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                                 spacing: 10,
                                 runSpacing: 10,
                                 children: tags.map((tag) {
-                                  return Container(
-                                    padding:
-                                    const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.lightBlue
-                                          .withValues(alpha: 0.1),
-                                      borderRadius:
-                                      BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      tag.name,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight:
-                                        FontWeight.w500,
+                                  final interest = TourismInterest(
+                                    id: tag.id,
+                                    name: tag.name,
+                                  );
+                                  return ActionChip(
+                                    label: Text(interest.label),
+                                    tooltip:
+                                        'Descubrir lugares con ${interest.label}',
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ExplorePage(
+                                          initialInterest: interest,
+                                        ),
                                       ),
                                     ),
                                   );
@@ -273,13 +298,11 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                           title: "Ubicación",
                           icon: Icons.map,
                           child: ClipRRect(
-                            borderRadius:
-                            BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(18),
                             child: SizedBox(
                               height: 200,
                               child: GoogleMap(
-                                initialCameraPosition:
-                                CameraPosition(
+                                initialCameraPosition: CameraPosition(
                                   target: LatLng(
                                     place.latitude,
                                     place.longitude,
@@ -288,18 +311,13 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                                 ),
                                 markers: {
                                   Marker(
-                                    markerId:
-                                    const MarkerId("place"),
+                                    markerId: const MarkerId("place"),
                                     position: LatLng(
                                       place.latitude,
                                       place.longitude,
                                     ),
-                                    onTap: () async {
-                                      final allowed =
-                                      await _requireAuth();
-                                      if (!allowed) return;
-                                    },
-                                  )
+                                    onTap: _openDirections,
+                                  ),
                                 },
                                 zoomControlsEnabled: false,
                               ),
@@ -312,8 +330,7 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                       FutureBuilder<List<OpeningHourModel>>(
                         future: _hoursFuture,
                         builder: (context, snapshot) {
-                          if (!snapshot.hasData ||
-                              snapshot.data!.isEmpty) {
+                          if (!snapshot.hasData || snapshot.data!.isEmpty) {
                             return const SizedBox.shrink();
                           }
 
@@ -321,44 +338,33 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
 
                           return AnimatedOpacity(
                             opacity: 1,
-                            duration:
-                            const Duration(milliseconds: 400),
+                            duration: const Duration(milliseconds: 400),
                             child: SectionBlock(
                               title: "Horarios",
                               icon: Icons.access_time,
                               child: Column(
                                 children: hours.map((h) {
                                   return Container(
-                                    margin:
-                                    const EdgeInsets.only(
-                                        bottom: 8),
-                                    padding:
-                                    const EdgeInsets.symmetric(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color:
-                                      Colors.grey.shade100,
-                                      borderRadius:
-                                      BorderRadius.circular(
-                                          10),
+                                      color: Colors.grey.shade100,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Row(
                                       mainAxisAlignment:
-                                      MainAxisAlignment
-                                          .spaceBetween,
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           weekDayToString(h.weekDay),
-                                          style:
-                                          const TextStyle(
-                                            fontWeight:
-                                            FontWeight.w500,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
-                                        Text(
-                                            "${h.startTime} - ${h.endTime}"),
+                                        Text("${h.startTime} - ${h.endTime}"),
                                       ],
                                     ),
                                   );
@@ -370,45 +376,39 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                       ),
 
                       /// 🚌 TRANSPORTE
-                      FutureBuilder<List<TransportLineModel>>(
+                      FutureBuilder<void>(
                         future: _transportFuture,
                         builder: (context, snapshot) {
-                          if (!snapshot.hasData ||
-                              snapshot.data!.isEmpty) {
-                            return const SizedBox.shrink();
+                          if (snapshot.hasError) {
+                            return TextButton.icon(
+                              onPressed: () => setState(() {
+                                _transportFuture = _transportController
+                                    .loadSelectedOnly(
+                                      entityType: VisitEntity.tourist_place,
+                                      entityId: place.id,
+                                    );
+                              }),
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Reintentar transporte'),
+                            );
                           }
-
-                          final lines = snapshot.data!;
-
-                          return AnimatedOpacity(
-                            opacity: 1,
-                            duration:
-                            const Duration(milliseconds: 400),
-                            child: SectionBlock(
-                              title: "Transporte",
-                              icon:
-                              Icons.directions_bus,
-                              child: Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: lines.map((line) {
-                                  return Container(
-                                    padding:
-                                    const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors
-                                          .mediumBlue
-                                          .withValues(alpha: 0.1),
-                                      borderRadius:
-                                      BorderRadius.circular(
-                                          20),
-                                    ),
-                                    child: Text(line.name),
-                                  );
-                                }).toList(),
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          return AnimatedBuilder(
+                            animation: _transportController,
+                            builder: (_, __) => SectionBlock(
+                              title: 'Transporte',
+                              icon: Icons.directions_bus,
+                              child: TransportSection(
+                                latitude: place.latitude,
+                                longitude: place.longitude,
+                                placeName: place.name,
+                                controller: _transportController,
+                                embedded: true,
                               ),
                             ),
                           );

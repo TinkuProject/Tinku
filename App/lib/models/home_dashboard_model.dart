@@ -3,17 +3,22 @@ class HomeDashboardModel {
   final PartnerHomeSummary? partner;
   final WarehouseHomeSummary? warehouse;
   final AdminHomeSummary? admin;
+  final Map<String, dynamic> engagement;
 
   const HomeDashboardModel({
     required this.mode,
     this.partner,
     this.warehouse,
     this.admin,
+    this.engagement = const {},
   });
 
   factory HomeDashboardModel.fromJson(Map<String, dynamic> json) {
     return HomeDashboardModel(
       mode: json['mode']?.toString() ?? 'partner',
+      engagement: json['engagement'] is Map
+          ? Map<String, dynamic>.from(json['engagement'])
+          : {},
       partner: json['partner'] is Map
           ? PartnerHomeSummary.fromJson(
               Map<String, dynamic>.from(json['partner'] as Map),

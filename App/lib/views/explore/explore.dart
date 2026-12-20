@@ -7,6 +7,7 @@ import '../../providers/user_provider.dart';
 import '../../controllers/explore/explore_controller.dart';
 
 import '../../services/explore_feed_service.dart';
+import '../../models/tourism_interest.dart';
 
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
@@ -25,19 +26,34 @@ import '../touristPlaces/tourist_place_detail.dart';
 
 class ExplorePage extends StatelessWidget {
   final String? initialType;
+  final TourismInterest? initialInterest;
+  final bool initialPersonalized;
 
-  const ExplorePage({super.key, this.initialType});
+  const ExplorePage({
+    super.key,
+    this.initialType,
+    this.initialInterest,
+    this.initialPersonalized = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.read<UserProvider>().authService;
+    final userProvider = context.watch<UserProvider>();
+    final auth = userProvider.authService;
 
     return ChangeNotifierProvider(
+      key: ValueKey(userProvider.user?.id),
       create: (_) {
         final controller = ExploreController(ExploreFeedService(auth));
+        controller.personalized =
+            initialPersonalized && userProvider.user != null;
 
         if (initialType != null) {
           controller.selectedType = initialType!;
+        }
+        if (initialInterest != null) {
+          controller.selectedType = 'tourist_place';
+          controller.selectedInterest = initialInterest;
         }
 
         controller.init();
@@ -108,6 +124,7 @@ class _ExploreViewState extends State<_ExploreView> {
                   id: 'explore.filters',
                   child: _ExploreFilters(controller: controller),
                 ),
+                if (controller.filtering) const LinearProgressIndicator(),
 
                 /// 📜 CONTENIDO SCROLLEABLE
                 Expanded(
@@ -122,6 +139,26 @@ class _ExploreViewState extends State<_ExploreView> {
                           id: 'explore.search',
                           child: _SearchSection(controller: controller),
                         ),
+                        if (controller.isTourist)
+                          _TourismInterests(controller: controller),
+                        if (controller.error != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: [
+                                Text(
+                                  controller.error!,
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: controller.refresh,
+                                  child: const Text('Reintentar'),
+                                ),
+                              ],
+                            ),
+                          ),
 
                         /// MAPA
                         GuideTarget(
@@ -132,7 +169,7 @@ class _ExploreViewState extends State<_ExploreView> {
                         const SizedBox(height: 20),
 
                         /// HEADER RESULTADOS
-                        _ResultsHeader(total: totalResults),
+                        _ResultsHeader(total: controller.totalResults),
 
                         const SizedBox(height: 10),
 
@@ -152,6 +189,16 @@ class _ExploreViewState extends State<_ExploreView> {
                                   getCategory: controller.categoryLabel,
                                   getRating: controller.getRating,
                                   getPrice: controller.getPrice,
+                                  getTouristTags: (id) =>
+                                      controller.touristPlaceTags[id] ?? [],
+                                  onTouristTagTap: controller.discoverInterest,
+                                  getBusinessStatus: (id) =>
+                                      controller.businessOpeningStatus[id],
+                                  getTouristStatus: (id) =>
+                                      controller.touristOpeningStatus[id],
+                                  getPromotions: (id) =>
+                                      controller.businessPromotions[id] ?? [],
+                                  personalized: controller.personalized,
                                   onBusinessTap: (b) {
                                     Navigator.push(
                                       context,
@@ -251,6 +298,49 @@ class _ExploreFilters extends StatelessWidget {
 
           const SizedBox(height: 8),
 
+          if (controller.isBusiness ||
+              controller.isService ||
+              controller.isTourist)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: const Text('Abierto ahora'),
+                    selected: controller.openNow,
+                    onSelected: (value) =>
+                        controller.updateDiscoveryFilters(open: value),
+                  ),
+                  const SizedBox(width: 8),
+                  if (controller.isBusiness || controller.isService) ...[
+                    FilterChip(
+                      label: const Text('Con promociones'),
+                      selected: controller.hasPromotion,
+                      onSelected: (value) =>
+                          controller.updateDiscoveryFilters(promotions: value),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  if (context.watch<UserProvider>().user != null)
+                    FilterChip(
+                      label: const Text('Por descubrir'),
+                      selected: controller.personalized,
+                      onSelected: (value) =>
+                          controller.updateDiscoveryFilters(forYou: value),
+                    ),
+                ],
+              ),
+            ),
+          if (controller.personalized)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Text(
+                'Nuevas opciones según tus categorías, favoritos y lugares visitados.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+
           /// 🏷️ CATEGORÍAS
           if (controller.selectedType != 'Todos')
             CategoryChipSelector(
@@ -274,11 +364,74 @@ class _SearchSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
       child: SearchBarWidget(
-        hintText: "Buscar lugares...",
+        hintText: controller.isTourist
+            ? 'Buscar nombre, interés o #etiqueta'
+            : 'Buscar lugares...',
         initialValue: controller.query,
         onChanged: (v) => controller.searchCtrl.text = v,
         onSubmitted: (_) =>
             context.read<GuideController?>()?.action('explore.search'),
+      ),
+    );
+  }
+}
+
+class _TourismInterests extends StatelessWidget {
+  final ExploreController controller;
+  const _TourismInterests({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = controller.selectedInterest;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Descubre por intereses',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const Text(
+            'Toca una etiqueta para ver lugares que la comparten.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          ),
+          if (selected != null)
+            InputChip(
+              label: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: Text(selected.label, overflow: TextOverflow.ellipsis),
+              ),
+              deleteButtonTooltipMessage: 'Quitar filtro de interés',
+              onDeleted: () => controller.updateInterest(null),
+            ),
+          if (controller.interests.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: controller.interests
+                    .map(
+                      (tag) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          tooltip: '${tag.label}: ${tag.placeCount} lugares',
+                          label: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 260),
+                            child: Text(
+                              '${tag.label} (${tag.placeCount})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          selected: selected?.id == tag.id,
+                          onSelected: (value) =>
+                              controller.updateInterest(value ? tag : null),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+        ],
       ),
     );
   }

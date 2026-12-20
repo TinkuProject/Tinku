@@ -72,6 +72,10 @@ La disposición de los campos y los servicios REST completos siguen definidos en
 
 ## Comprobaciones y despliegue
 
+Dashboard muestra alcance y acciones de los últimos 30 días: el socio consulta sus negocios y administración el agregado global. Perfil permite configurar los recordatorios de eventos, retiros y suscripciones. Ver [métricas, recordatorios y alcance por plataforma](../docs/discovery-and-engagement.md).
+
+El panel de lugares turísticos permite combinar estado, texto y etiqueta. Las etiquetas de tarjetas y detalles abren la lista filtrada; `#etiqueta` busca coincidencia completa, sin distinguir mayúsculas ni tildes. Ver [descubrimiento de turismo](../docs/tourism-discovery.md).
+
 ```bash
 npm test
 npm run lint

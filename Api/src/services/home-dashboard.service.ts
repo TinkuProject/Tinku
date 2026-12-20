@@ -1,5 +1,6 @@
 import { UserRole } from "../constants/enums.constants";
 import { HomeDashboardDAO } from "../dao/home-dashboard.dao";
+import { engagementSummary } from './engagement.service';
 
 export class HomeDashboardService {
   constructor(private readonly dao: HomeDashboardDAO) {}
@@ -9,6 +10,7 @@ export class HomeDashboardService {
       return {
         mode: "admin" as const,
         admin: await this.dao.getAdminSummary(userId, role),
+        engagement: await engagementSummary({id:userId,role}),
       };
     }
 
@@ -16,6 +18,7 @@ export class HomeDashboardService {
     return {
       mode: "partner" as const,
       ...summary,
+      engagement: await engagementSummary({id:userId,role}),
     };
   }
 }

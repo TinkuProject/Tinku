@@ -13,6 +13,7 @@ import '../../services/notification_service.dart';
 import '../../ui/themes/colors.dart';
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
+import 'reminder_preferences_page.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -262,9 +263,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final sections = order.where(groups.containsKey).toList();
 
     return Scaffold(
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         guideScreen: 'notifications',
         title: 'Notificaciones',
+        actions: [
+          IconButton(
+            tooltip: 'Preferencias de recordatorios',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ReminderPreferencesPage(),
+              ),
+            ),
+          ),
+        ],
       ),
       body: GuideTarget(
         id: 'notifications.content',

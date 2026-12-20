@@ -19,6 +19,7 @@ export default function TouristPlaceCard({
   imageCount = 0,
   tags = [],
   onView,
+  onTagClick,
   onEdit,
   onDelete,
   onPause,
@@ -96,18 +97,21 @@ export default function TouristPlaceCard({
           {!!visible.length && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {visible.map((t, i) => (
-                <span
+                <button
+                  type="button"
                   key={`${t}-${i}`}
-                  className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border"
+                  onClick={() => onTagClick?.(t)}
+                  disabled={!onTagClick}
+                  className="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border hover:underline focus-visible:outline focus-visible:outline-2"
                   style={{
                     color: UI.primary,
                     borderColor: UI.primary,
                     background: '#E9F3FF',
                   }}
-                  title={t}
+                  title={`Ver lugares con ${t}`}
                 >
-                  {t}
-                </span>
+                  #{t.replace(/^#+/, '')}
+                </button>
               ))}
               {rest > 0 && (
                 <span

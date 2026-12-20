@@ -21,7 +21,7 @@ El [catálogo funcional completo en PDF](docs/Tinku-functional-catalog.pdf) desc
 | Promociones e impulsos | Descuentos por porcentaje y período; boosts con vigencia y cargos para destacar contenido elegible. | Gestión de socio en App y visualización pública de contenido activo. |
 | Eventos | Alta/edición, categorías, ubicación, fechas, capacidad, precio, revisión, cancelación/finalización y disponibilidad. | Consulta/organización en App; gestión administrativa Web/API. |
 | Reservas y asistencia | Reserva gratuita o con Tinkus, generación de tickets por unidad y por día, calendario, QR vigente, escaneo y rechazo de duplicados. | Usuario/organizador en App; operaciones y reglas en API. |
-| Turismo | Lugares con ubicación, categorías, etiquetas, imágenes, horarios e interacciones; administración de contenido. | Exploración App; administración App/Web/API. |
+| Turismo | Lugares con ubicación, categorías, imágenes, horarios e interacciones; búsqueda por intereses y `#etiquetas`, filtros y etiquetas tocables para descubrir destinos. | Exploración App; administración App/Web/API. |
 | Transporte | Tipos de vehículo, líneas, puntos ordenados de ida/vuelta, edición/reordenamiento, varias líneas en mapa y relaciones cercanas a entidades. | Consulta pública App; administración Web/API. Sin seguimiento vehicular en vivo. |
 | Marketplace | Buscar/filtrar productos; publicar stock y precio en Tinkus, estimar cargos, pausar/actualizar y consultar historial; comprar y seguir pedidos. | Catálogo público App; compras con sesión y gestión comercial de socios. |
 | Preparación y retiro | Tienda y almacén: marcado de pedido listo, vigencia, código/QR exclusivo del comprador, validación de entrega, liquidación del vendedor y recompensa logística cuando corresponde. | Mis compras, Pedidos recibidos y Almacenes → Pedidos para retirar en App; control en API. |
@@ -47,6 +47,10 @@ En App, **Comenzar aventura** y **Explorar sin iniciar sesión** abren el inicio
 La ubicación es opcional: Inicio realiza una sola consulta automática y recuerda si se rechaza. Durante la navegación no repite avisos; el botón **Activar** permite habilitarla después.
 
 La [visibilidad de negocios](docs/business-visibility.md) considera las estrellas y la cantidad de reseñas visibles, con un punto de partida neutral para negocios nuevos. **Impulsar** mantiene la exposición adicional en destacados mediante Tinkus; las calificaciones y el orden de Explorar dependen de las reseñas.
+
+El [descubrimiento de turismo por intereses](docs/tourism-discovery.md) conecta etiquetas de tarjetas y detalles con búsquedas y filtros, incluyendo `#etiquetas` y cantidades de destinos disponibles.
+
+La [exploración y seguimiento de actividad](docs/discovery-and-engagement.md) incorpora horarios actuales de Bolivia, filtros de promociones y recomendaciones opcionales, transporte turístico con ida/vuelta, recordatorios configurables y métricas comerciales en App y Dashboard Web.
 
 Los [flujos actuales de operación](docs/current-flow-maintenance.md) detallan la moderación de reseñas en App/Web, consulta de eventos finalizados, recuperación de pagos al reabrir App, controles de comprobantes y referencias bancarias, renovación sin superposición de períodos y sesión Web con refresh en cookie HttpOnly y acceso en memoria.
 

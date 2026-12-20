@@ -20,7 +20,8 @@ import '../../widgets/common/network_image_with_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
 
 class MarketplacePage extends StatefulWidget {
-  const MarketplacePage({super.key});
+  final int? businessId;
+  const MarketplacePage({super.key, this.businessId});
 
   @override
   State<MarketplacePage> createState() => _MarketplacePageState();
@@ -42,6 +43,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
       ProductService(auth),
       BusinessService(auth),
     )..addListener(_rebuild);
+    c.publicBusinessId = widget.businessId;
     Future.microtask(c.loadPublic);
   }
 
@@ -268,10 +270,12 @@ class _MarketplacePageState extends State<MarketplacePage> {
     final currentUserId = context.watch<UserProvider>().user?.id;
 
     return Scaffold(
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         guideScreen: 'marketplace',
         title: 'Marketplace',
-        subtitle: 'Productos publicados en Tinku',
+        subtitle: widget.businessId == null
+            ? 'Productos publicados en Tinku'
+            : 'Productos de este negocio',
       ),
       backgroundColor: AppColors.background,
       body: GuideTarget(

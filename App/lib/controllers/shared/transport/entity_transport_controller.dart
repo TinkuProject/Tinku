@@ -16,10 +16,10 @@ import '../../../utils/transport/transport_line_color_manager.dart';
 
 class EntityTransportController extends ChangeNotifier {
   EntityTransportController(
-      this._transportService,
-      this._relationService,
-      this._routeService,
-      );
+    this._transportService,
+    this._relationService,
+    this._routeService,
+  );
 
   final TransportLineService _transportService;
   final EntityTransportRelationService _relationService;
@@ -36,16 +36,25 @@ class EntityTransportController extends ChangeNotifier {
   Set<Polyline> polylines = {};
 
   bool loading = false;
+  String? routesError;
+  bool _disposed = false;
+  int _routesRequestId = 0;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
+  @override
+  void dispose() {
+    _disposed = true;
+    ++_routesRequestId;
+    super.dispose();
+  }
 
   // =========================
   // CONTEXT
   // =========================
-  void setContext({
-    required VisitEntity entityType,
-    required int entityId,
-  }) {
-  }
+  void setContext({required VisitEntity entityType, required int entityId}) {}
 
   Future<void> toggleTransportLine(String id) async {
     final list = List<String>.from(selectedTransportLines);
@@ -95,6 +104,7 @@ class EntityTransportController extends ChangeNotifier {
   // LOAD ROUTES + POLYLINES
   // =========================
   Future<void> loadRoutesForSelected() async {
+    final requestId = ++_routesRequestId;
     if (selectedTransportLines.isEmpty) {
       routesByLine.clear();
       polylines.clear();
@@ -103,7 +113,14 @@ class EntityTransportController extends ChangeNotifier {
     }
 
     final lineIds = selectedTransportLines.map(int.parse).toList();
-    final routesMap = await _routeService.getByLines(lineIds: lineIds);
+    final Map<int, List<TransportRouteModel>> routesMap;
+    try {
+      routesMap = await _routeService.getByLines(lineIds: lineIds);
+    } catch (error) {
+      if (_disposed || requestId != _routesRequestId) return;
+      rethrow;
+    }
+    if (_disposed || requestId != _routesRequestId) return;
 
     routesByLine = {
       for (final entry in routesMap.entries) entry.key.toString(): entry.value,
@@ -194,9 +211,7 @@ class EntityTransportController extends ChangeNotifier {
       ..addAll(entityTransportLines);
     transportLines
       ..clear()
-      ..addAll({
-        for (final line in lines) line.id.toString(): line.name,
-      });
+      ..addAll({for (final line in lines) line.id.toString(): line.name});
     routesByLine
       ..clear()
       ..addAll(routes);
@@ -209,7 +224,11 @@ class EntityTransportController extends ChangeNotifier {
   // SET SELECTION
   // =========================
   Future<void> setSelected(List<String> values) async {
+    routesError = null;
     selectedTransportLines = List<String>.from(values);
+    polylines = {};
+    routesByLine = {};
+    notifyListeners();
     await loadRoutesForSelected();
   }
 
@@ -239,13 +258,13 @@ class EntityTransportController extends ChangeNotifier {
   // RESET
   // =========================
   void reset() {
+    ++_routesRequestId;
     entityTransportLines.clear();
     selectedTransportLines.clear();
     routesByLine.clear();
     polylines.clear();
     notifyListeners();
   }
-
 
   void toggleLine(String id) {
     final newList = List<String>.from(selectedTransportLines);
@@ -256,7 +275,11 @@ class EntityTransportController extends ChangeNotifier {
       newList.add(id);
     }
 
-    setSelected(newList);
+    setSelected(newList).catchError((Object _) {
+      routesError =
+          'No se pudieron cargar los recorridos. Vuelve a seleccionar la línea para reintentar.';
+      notifyListeners();
+    });
   }
 
   Set<Polyline> _buildPolylinesFromRoutes(
@@ -270,32 +293,36 @@ class EntityTransportController extends ChangeNotifier {
 
       final grouped = TransportHelper.splitAndSort(entry.value);
 
-      final out = removeDuplicateLatLng(toLatLngList(
-        grouped[RouteDirection.outbound] ?? [],
-      ));
+      final out = removeDuplicateLatLng(
+        toLatLngList(grouped[RouteDirection.outbound] ?? []),
+      );
 
-      final ret = removeDuplicateLatLng(toLatLngList(
-        grouped[RouteDirection.return_] ?? [],
-      ));
+      final ret = removeDuplicateLatLng(
+        toLatLngList(grouped[RouteDirection.return_] ?? []),
+      );
 
       final base = TransportLineColorManager.getBaseColor(lineId);
 
       if (out.length >= 2) {
-        newPolys.add(Polyline(
-          polylineId: PolylineId("line-$lineId-out"),
-          points: out,
-          color: base,
-          width: 5,
-        ));
+        newPolys.add(
+          Polyline(
+            polylineId: PolylineId("line-$lineId-out"),
+            points: out,
+            color: base,
+            width: 5,
+          ),
+        );
       }
 
       if (ret.length >= 2) {
-        newPolys.add(Polyline(
-          polylineId: PolylineId("line-$lineId-ret"),
-          points: ret,
-          color: base.withValues(alpha: 0.5),
-          width: 5,
-        ));
+        newPolys.add(
+          Polyline(
+            polylineId: PolylineId("line-$lineId-ret"),
+            points: ret,
+            color: base.withValues(alpha: 0.5),
+            width: 5,
+          ),
+        );
       }
     }
 

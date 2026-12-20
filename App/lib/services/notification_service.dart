@@ -5,8 +5,28 @@ import 'base_service.dart';
 import 'auth_service.dart';
 
 class NotificationService extends BaseService<NotificationModel> {
+  Future<Map<String, bool>> getReminderPreferences() async {
+    final response = await request(
+      () async => client.get(
+        Uri.parse('$baseUrl/$endpoint/preferences'),
+        headers: await headers(),
+      ),
+    );
+    return Map<String, bool>.from(jsonDecode(response.body));
+  }
+
+  Future<void> saveReminderPreferences(Map<String, bool> values) async {
+    await request(
+      () async => client.put(
+        Uri.parse('$baseUrl/$endpoint/preferences'),
+        headers: await headers(),
+        body: jsonEncode(values),
+      ),
+    );
+  }
+
   NotificationService(AuthService authService)
-      : super("notifications", authService);
+    : super("notifications", authService);
 
   @override
   NotificationModel fromJson(Map<String, dynamic> json) {
@@ -18,10 +38,7 @@ class NotificationService extends BaseService<NotificationModel> {
     return model.toJson();
   }
 
-  Future<void> notifyAdmins({
-    required String message,
-    String? senderId,
-  }) async {
+  Future<void> notifyAdmins({required String message, String? senderId}) async {
     await request(
       () async => client.post(
         Uri.parse('$baseUrl/$endpoint/broadcast/admins'),
@@ -60,9 +77,9 @@ class NotificationService extends BaseService<NotificationModel> {
     int limit = 20,
     int offset = 0,
   }) async {
-    final uri = Uri.parse('$baseUrl/$endpoint/me/paginated').replace(
-      queryParameters: {'limit': '$limit', 'offset': '$offset'},
-    );
+    final uri = Uri.parse(
+      '$baseUrl/$endpoint/me/paginated',
+    ).replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
     final response = await request(
       () async => client.get(uri, headers: await headers()),
     );

@@ -34,6 +34,7 @@ class MarketplaceController extends ChangeNotifier {
   int? minTinkus;
   int? maxTinkus;
   String sort = 'newest';
+  int? publicBusinessId;
   bool get hasPublicFilters =>
       availability != 'all' ||
       volume != null ||
@@ -58,9 +59,9 @@ class MarketplaceController extends ChangeNotifier {
   }
 
   Map<int, String> get businessSelectorItems => {
-        0: 'Todos mis negocios',
-        for (final business in businesses) business.id: business.name,
-      };
+    0: 'Todos mis negocios',
+    for (final business in businesses) business.id: business.name,
+  };
 
   Future<void> loadPublic() async {
     final requestVersion = ++_publicRequestVersion;
@@ -71,6 +72,7 @@ class MarketplaceController extends ChangeNotifier {
 
     try {
       final loaded = await _marketplaceService.getPublications(
+        businessId: publicBusinessId,
         q: search,
         availability: availability,
         volume: volume,
@@ -100,6 +102,7 @@ class MarketplaceController extends ChangeNotifier {
     notifyListeners();
     try {
       final loaded = await _marketplaceService.getPublications(
+        businessId: publicBusinessId,
         q: search,
         availability: availability,
         volume: volume,
@@ -183,10 +186,7 @@ class MarketplaceController extends ChangeNotifier {
     _publicRequestVersion++;
     _marketplaceService.cancelPublicationsRequest();
     _searchDebounce?.cancel();
-    _searchDebounce = Timer(
-      const Duration(milliseconds: 350),
-      loadPublic,
-    );
+    _searchDebounce = Timer(const Duration(milliseconds: 350), loadPublic);
     notifyListeners();
   }
 
