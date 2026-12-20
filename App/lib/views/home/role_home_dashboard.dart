@@ -65,8 +65,6 @@ class _RoleHomeDashboardView extends StatelessWidget {
                       _RefreshWarning(message: controller.error!),
                     ],
                     const SizedBox(height: 22),
-                    _EngagementDashboard(data: summary.engagement),
-                    const SizedBox(height: 22),
                     if (summary.mode == 'admin' && summary.admin != null)
                       _AdminDashboard(summary: summary.admin!)
                     else ...[
@@ -76,6 +74,10 @@ class _RoleHomeDashboardView extends StatelessWidget {
                         const SizedBox(height: 26),
                         _WarehouseDashboard(summary: summary.warehouse!),
                       ],
+                    ],
+                    if (summary.engagement.isNotEmpty) ...[
+                      const SizedBox(height: 26),
+                      _EngagementDashboard(data: summary.engagement),
                     ],
                   ],
                 ),

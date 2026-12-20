@@ -117,6 +117,9 @@ exacta; datos offline pueden perderse y visitantes anónimos no se identifican.
 fichas en el período y pedidos creados en el período que ya figuran entregados.
 Son los últimos 30 días calendario UTC, incluido hoy. Socios ven sus negocios;
 admin/máster ven el agregado global. App y Dashboard Web muestran estos valores.
+En App, las tareas comerciales, de almacenes o de aprobación aparecen antes de
+las métricas. Si la respuesta no incluye `engagement`, ese bloque se omite en
+lugar de presentar ceros como si fueran datos recibidos.
 Exposición normal y con impulso se muestran por separado: no se atribuyen
 ventas a campañas, ni los clics confirman mensajes enviados, llegada al destino
 o compras. Las métricas nuevas comienzan con esta instrumentación; no se inventa
