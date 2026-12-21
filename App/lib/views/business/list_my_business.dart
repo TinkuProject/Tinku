@@ -23,6 +23,7 @@ import '../../widgets/common/filtered_empty.dart';
 import '../../widgets/common/empty/app_empty.dart';
 import '../../widgets/common/initial_empty_state.dart';
 import 'business_form.dart';
+import 'business_analytics_page.dart';
 
 import '../../mappers/entity_manage_mapper.dart';
 
@@ -240,6 +241,16 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
                                     statusColor: meta.color,
                                     statusIcon: meta.icon,
                                     views: data.views,
+                                    extraContent: OutlinedButton.icon(
+                                      icon: const Icon(Icons.bar_chart),
+                                      label: const Text('Estadísticas'),
+                                      onPressed: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => BusinessAnalyticsPage(business: b),
+                                        ),
+                                      ),
+                                    ),
                                     rating: data.rating,
                                     date: data.date,
                                     onTap: () {

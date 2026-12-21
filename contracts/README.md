@@ -10,6 +10,7 @@ Los contratos definen datos y restricciones que consumen API, App y Web. Cada pr
 | `business/openapi.json` | Esquemas Zod para API, entrada de negocio y validadores Dart, validación ligera y metadatos JavaScript. | Creación/edición de negocios, categorías, coordenadas, restricciones y etiquetas de los campos existentes. |
 | `media/policy.json` | Constantes TypeScript, Dart y JavaScript. | Preparación de adjuntos, límites de carga, compresión y selectores de archivos. |
 | `guides/catalog.json` | Catálogos Dart y JavaScript. | Recorridos por módulos, textos, variantes por plataforma/rol e identificadores de pasos. |
+| `analytics/policy.json` | Constantes TypeScript, Dart y JavaScript. | Períodos, acciones, etiquetas y aclaraciones de las estadísticas por negocio en API/App/Web. |
 
 ## Generación
 

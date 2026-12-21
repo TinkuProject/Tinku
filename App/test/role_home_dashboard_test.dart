@@ -121,7 +121,7 @@ Future<void> _checkEngagement(WidgetTester tester) async {
   const metrics = {
     'Tarjetas vistas': '24',
     'Exposición con impulso': '8',
-    'Aperturas de ficha': '12',
+    'Aperturas de ficha y productos': '12',
     'Clics en WhatsApp': '4',
     'Cómo llegar': '3',
     'Clics en sitio web': '2',

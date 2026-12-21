@@ -1,10 +1,11 @@
 import { query, withTransaction } from '../config/database.config';
 import { Actor, isPrivileged } from '../helper/role.helper';
 import { z } from 'zod';
+import { ANALYTICS_POLICY } from '../generated/analytics-policy';
 
 export const engagementSchema = z.object({ events: z.array(z.object({
   event_id: z.uuid(), business_id: z.number().int().positive(),
-  action: z.enum(['impression','boost_impression','whatsapp','directions','website','marketplace']),
+  action: z.enum(ANALYTICS_POLICY.actions),
   boost_id: z.number().int().positive().optional(),
 })).min(1).max(50) });
 
@@ -22,10 +23,15 @@ export async function recordEngagement(input: z.infer<typeof engagementSchema>, 
     ), accepted AS (
       INSERT INTO business_engagement_receipts(event_id) SELECT event_id FROM eligible
       ON CONFLICT DO NOTHING RETURNING event_id
-    ) INSERT INTO business_engagement_daily(business_id,day,action,event_count)
+    ), recorded AS (INSERT INTO business_engagement_daily(business_id,day,action,event_count)
       SELECT e.business_id,CURRENT_DATE,e.action,count(*) FROM eligible e JOIN accepted a USING(event_id)
       GROUP BY e.business_id,e.action ON CONFLICT(business_id,day,action)
-      DO UPDATE SET event_count=business_engagement_daily.event_count+EXCLUDED.event_count`,
+      DO UPDATE SET event_count=business_engagement_daily.event_count+EXCLUDED.event_count
+      RETURNING business_id,action
+    ) SELECT register_business_view(e.business_id)
+      FROM eligible e JOIN accepted a USING(event_id)
+      JOIN recorded r ON r.business_id=e.business_id AND r.action=e.action
+      WHERE e.action IN ('detail_open','product_open')`,
       [JSON.stringify(input.events), actor?.id ?? null]);
   });
 }

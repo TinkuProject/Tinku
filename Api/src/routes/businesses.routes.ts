@@ -6,6 +6,7 @@ import {
 } from "../middlewares/auth.middleware";
 import { roleMiddleware } from "../middlewares/role.middleware";
 import { entityCreateUpload } from "../middlewares/entity-create-upload.middleware";
+import { businessAnalytics } from '../controllers/business-analytics.controller';
 
 const controller = new BusinessesController();
 const router = Router();
@@ -18,6 +19,7 @@ router.get("/claimable", authMiddleware, roleMiddleware(["partner"]), controller
 router.get("/status", authMiddleware, roleMiddleware(["admin", "master"]), controller.getByStatus);
 router.get("/review", authMiddleware, roleMiddleware(["admin", "master"]), controller.getReview);
 router.get("/:id/detail", optionalAuthMiddleware, controller.getDetail);
+router.get('/:id/analytics', authMiddleware, roleMiddleware(['partner', 'admin', 'master']), businessAnalytics);
 router.get("/:id", optionalAuthMiddleware, controller.getById);
 
 router.use(authMiddleware);

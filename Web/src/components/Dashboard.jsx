@@ -143,7 +143,7 @@ function EngagementPanel({data}) {
     <CardGrid>
       <Metric label="Tarjetas vistas" value={actions.impression || 0} icon={<FaStore/>} tone="sky"/>
       <Metric label="Exposición con impulso" value={actions.boost_impression || 0} icon={<FaBolt/>} tone="violet"/>
-      <Metric label="Aperturas de ficha" value={data.detail_views} icon={<FaStore/>} tone="emerald"/>
+      <Metric label="Aperturas de ficha y productos" value={data.detail_views} icon={<FaStore/>} tone="emerald"/>
       <Metric label="Clics en WhatsApp" value={actions.whatsapp || 0} icon={<FaUsers/>} tone="sky"/>
       <Metric label="Cómo llegar" value={actions.directions || 0} icon={<FaMapMarkerAlt/>} tone="amber"/>
       <Metric label="Clics en sitio web" value={actions.website || 0} icon={<FaListAlt/>} tone="sky"/>

@@ -162,6 +162,7 @@ Flujo manual actual: consultar `/payments/quote` -> crear `/payments` con compro
 | GET | `/businesses/status` | Admin | Lista/filtra negocios por estado. |
 | GET | `/businesses/review` | Admin | Lista negocios para revisión administrativa con la información relacionada de la revisión. |
 | GET | `/businesses/:id/detail` | Público / Admin | Obtiene la ficha agregada del negocio y sus relaciones, aplicando visibilidad por usuario. |
+| GET | `/businesses/:id/analytics` | Partner titular/Admin | Estadísticas del negocio: `days=7`, `30` (predeterminado) o `90`; totales, comparación anterior y serie diaria UTC. Respuesta sin caché. Ver [definiciones](../../../docs/business-analytics.md). |
 | GET | `/businesses/:id` | Público / Admin | Público: sólo aprobado; admin/máster puede consultar cualquier estado. |
 | POST | `/businesses/system` | Admin | Crea negocio desde administración/sistema. |
 | POST | `/businesses` | Partner/Admin | Crea negocio propio; puede usar cargo en Tinkus. |

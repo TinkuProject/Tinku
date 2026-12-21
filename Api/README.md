@@ -2,6 +2,11 @@
 
 La [guía de exploración y seguimiento](../docs/discovery-and-engagement.md) describe filtros, horarios, recomendaciones, recordatorios y métricas comerciales. Sus reglas se calculan en API; los clientes consumen estados y agregados.
 
+`GET /businesses/:id/analytics?days=30` ofrece estadísticas individuales para el
+titular o administración: períodos de 7/30/90 días, comparación y serie diaria.
+Las migraciones `0044`–`0045` permiten separar aperturas de fichas y productos y consultar pedidos por negocio sin perder
+los contadores anteriores. Ver [métricas, cobertura y despliegue](../docs/business-analytics.md).
+
 La [guía de flujos actuales](../docs/current-flow-maintenance.md) reúne visibilidad pública, moderación de reseñas, históricos, recuperación de pagos, conciliación manual y renovación de suscripciones. Las migraciones se aplican antes de iniciar esta versión; no requieren servicios ni variables de entorno adicionales.
 
 El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) incluye los flujos, permisos, límites y el inventario de las operaciones HTTP en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de API.

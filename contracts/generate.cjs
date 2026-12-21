@@ -3,3 +3,4 @@ require('./finance/generate.cjs');
 require('./business/generate.cjs');
 require('./media/generate.cjs');
 require('./guides/generate.cjs');
+require('./analytics/generate.cjs');

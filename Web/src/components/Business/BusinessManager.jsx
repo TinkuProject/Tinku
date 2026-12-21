@@ -1,7 +1,8 @@
 // src/pages/negocios.jsx
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { FaSearch, FaSyncAlt, FaPlus } from 'react-icons/fa';
 import useBusiness from '@/hooks/useBusiness';
 import BusinessForm from '@/components/Business/FormBussines';
@@ -15,6 +16,8 @@ import useMedia from '@/hooks/useMedia';
 import BusinessView from '@/components/Business/BusinessView';
 import toast from 'react-hot-toast';
 import { businessInputFromForm } from '@/generated/business-contract';
+
+const BusinessAnalytics = dynamic(() => import('@/components/Business/BusinessAnalytics'), { ssr: false });
 
 const UI = {
   primary: '#0077B6',
@@ -147,6 +150,9 @@ export default function BusinessPage() {
   const [query, setQuery] = useState('');
   const [files, setFiles] = useState([]);
   const [viewing, setViewing] = useState(null);
+  const [analyticsBusiness, setAnalyticsBusiness] = useState(null);
+  const closeAnalytics = useCallback(() => setAnalyticsBusiness(null), []);
+  useEffect(() => { setAnalyticsBusiness(null); }, [userId, role]);
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingBizId, setEditingBizId] = useState(null);
@@ -526,6 +532,8 @@ export default function BusinessPage() {
                     });
                   }}
                   onEdit={canEdit(b) ? () => handleOpenEdit(b) : undefined}
+                  onStatistics={isAdminLike || isOwnedByCurrentUser(b, userId)
+                    ? () => setAnalyticsBusiness({ id, name: b.name }) : undefined}
                   onPause={undefined}
                   onDelete={canDelete(b) ? () => handleDeleteBiz(b) : undefined}
                   isPaused={isPaused}
@@ -545,6 +553,7 @@ export default function BusinessPage() {
         )}
       </div>
 
+      {analyticsBusiness && <BusinessAnalytics business={analyticsBusiness} onClose={closeAnalytics} />}
       {isCreateOpen && (
         <div className="fixed inset-0 z-50">
           <div

@@ -99,7 +99,7 @@ pedidos ni avisos ya creados.
 
 `POST /explore/engagement` recibe hasta 50 eventos por lote: `event_id` UUID,
 `business_id`, `action` y `boost_id` cuando corresponde. Acciones: `impression`,
-`boost_impression`, `whatsapp`, `directions`, `website`, `marketplace`.
+`boost_impression`, `detail_open`, `product_open`, `whatsapp`, `directions`, `website`, `marketplace`.
 Se valida la entidad pública; usuarios autenticados no contabilizan sus propios
 negocios. Un impulso debe pertenecer al negocio y estar activo al recibirlo.
 Hay limitación de solicitudes y deduplicación por UUID durante siete días.
@@ -125,9 +125,17 @@ ventas a campañas, ni los clics confirman mensajes enviados, llegada al destino
 o compras. Las métricas nuevas comienzan con esta instrumentación; no se inventa
 historial previo. Las aperturas de ficha conservan el contador anterior.
 
+El resumen general etiqueta ese contador como **Aperturas de ficha y productos**,
+porque incluye el historial combinado. Las [estadísticas por negocio](business-analytics.md)
+se consultan desde Mis negocios en App y desde Gestión de Negocios en Web. Ofrecen
+7/30/90 días, comparación y serie diaria; las versiones nuevas clasifican aperturas
+de ficha (incluidos invitados) y de productos. Los clientes anteriores siguen
+aportando aperturas sin origen. Períodos, acciones y etiquetas se comparten desde
+`contracts/analytics/policy.json`.
+
 ## Operación
 
-Las migraciones `0041`–`0043` agregan índices, función de horario, preferencias,
-registro de recordatorios y agregados de métricas. Actions las ejecuta antes de
+Las migraciones `0041`–`0045` agregan índices, función de horario, preferencias,
+registro de recordatorios, agregados de métricas y separación del origen de aperturas. Actions las ejecuta antes de
 activar API. No requieren nuevas credenciales ni proveedores. Firebase conserva
 Storage y FCM. Publicar API antes de los clientes que usan los nuevos endpoints.

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'engagement_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -208,12 +209,10 @@ class MarketplaceService {
     return order;
   }
 
-  Future<void> registerBusinessView(int businessId) async {
-    final response = await authService.client.post(
-      Uri.parse('$baseUrl/marketplace/businesses/$businessId/views'),
-      headers: await _headers(),
-    );
-    _handle(response, allowNoContent: true);
+  Future<void> registerBusinessView(int businessId, {bool product = false}) {
+    return EngagementService(
+      authService,
+    ).recordOpening(businessId, product: product);
   }
 
   Future<void> cancelOrder(int orderId) async {

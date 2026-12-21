@@ -1,5 +1,5 @@
 'use client';
-import { FaMapMarkerAlt, FaEdit, FaPause, FaPlay, FaTrash } from 'react-icons/fa';
+import { FaMapMarkerAlt, FaEdit, FaPause, FaPlay, FaTrash, FaChartBar } from 'react-icons/fa';
 
 const PLACEHOLDER = 'https://via.placeholder.com/800x400?text=Sin+imagen';
 
@@ -10,6 +10,7 @@ export default function BusinessCard({
   onEdit,
   onPause,
   onDelete,
+  onStatistics,
   isPaused = false,
   imageUrl,
   imageCount = 0,
@@ -47,6 +48,10 @@ export default function BusinessCard({
           <p className="text-sm text-gray-500 mt-2 line-clamp-3">{business?.description}</p>
         </div>
 
+        {onStatistics && <button type="button" onClick={onStatistics}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#0077B6] px-3 py-2 font-semibold text-[#005f90] hover:bg-sky-50">
+          <FaChartBar aria-hidden="true" /> Estadísticas
+        </button>}
         {/* Acciones (Ver más + iconos a la derecha) */}
         <div className="flex items-center gap-2">
           <button

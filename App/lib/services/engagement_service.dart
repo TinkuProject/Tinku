@@ -13,6 +13,37 @@ class EngagementService {
   final List<Map<String, dynamic>> _queue = [];
   Timer? _timer;
   bool _sending = false;
+  Future<void> recordOpening(int businessId, {bool product = false}) async {
+    // Openings go immediately, including guests. A UUID keeps retries idempotent.
+    final event = {
+      'event_id': const Uuid().v4(),
+      'business_id': businessId,
+      'action': product ? 'product_open' : 'detail_open',
+    };
+    try {
+      final token = await auth.getValidAccessToken();
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          final response = await auth.client.post(
+            Uri.parse('${Config.baseUrl}/explore/engagement'),
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'events': [event],
+            }),
+          );
+          if (response.statusCode < 500) break;
+        } catch (_) {
+          if (attempt == 1) break;
+        }
+      }
+    } catch (_) {
+      // Metrics must not prevent opening the business or product.
+    }
+  }
+
   void record(int businessId, String action, {int? boostId}) {
     if (_queue.length >= 200) _queue.removeAt(0);
     _queue.add({

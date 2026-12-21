@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../widgets/guides/guide_widgets.dart';
 import '../../controllers/guides/guide_controller.dart';
 import 'package:flutter/material.dart';
@@ -369,7 +370,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                               return _PublicationCard(
                                 publication: item,
                                 onTap: () async {
-                                  await c.registerView(item.businessId);
+                                  unawaited(c.registerView(item.businessId));
                                   if (!context.mounted) return;
                                   showModalBottomSheet(
                                     context: context,

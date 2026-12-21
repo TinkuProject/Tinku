@@ -20,7 +20,7 @@ La app cubre estos modulos principales:
 - Negocios: creacion, administracion, productos, promociones, certificaciones, horarios, redes sociales, transporte y multimedia.
 - Eventos: listado publico, gestion propia, calendario, detalle, reservas/asistencia.
 - Turismo: lugares turísticos, búsqueda por nombre/descripción/interés y `#etiqueta`, filtros con cantidad de destinos, etiquetas tocables en tarjetas/detalles, visitados y relaciones de transporte. Ver [descubrimiento por intereses](../docs/tourism-discovery.md).
-- Exploración y seguimiento: filtros «Abierto ahora», «Con promociones» y «Por descubrir»; transporte turístico con los componentes comunes de ida/vuelta y navegación pública; recordatorios configurables en Notificaciones y métricas comerciales en Inicio de socio/admin. Ver [operación y límites](../docs/discovery-and-engagement.md).
+- Exploración y seguimiento: filtros «Abierto ahora», «Con promociones» y «Por descubrir»; transporte turístico con los componentes comunes de ida/vuelta y navegación pública; recordatorios configurables en Notificaciones y métricas comerciales en Inicio de socio/admin. Mis negocios/servicios incluye [estadísticas individuales](../docs/business-analytics.md) con períodos de 7/30/90 días, comparación y gráfico diario. Ver [operación y límites](../docs/discovery-and-engagement.md).
 - Wallet/economia: balance, transacciones, compra de monedas, solicitud para volverse socio, puntos de carga.
 - Usuario: perfil, notificaciones con navegación directa, favoritos, ayuda y acerca de.
 - Marketplace: compra con Tinkus, seguimiento, QR/clave de retiro, pago retenido hasta la entrega y cancelación/rechazo con devolución antes de completar el pedido.

@@ -293,7 +293,7 @@ class MarketplaceController extends ChangeNotifier {
   }
 
   Future<void> registerView(int businessId) {
-    return _marketplaceService.registerBusinessView(businessId);
+    return _marketplaceService.registerBusinessView(businessId, product: true);
   }
 
   @override

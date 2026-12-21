@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/enums.dart';
@@ -140,8 +141,8 @@ class BusinessDetailController extends ChangeNotifier {
       ]);
     }
 
+    unawaited(_registerView());
     if (userProvider.user != null) {
-      futures.add(_registerView());
       futures.add(_checkFavorite());
     }
 
@@ -276,7 +277,7 @@ class BusinessDetailController extends ChangeNotifier {
 
   Future<void> _registerView() async {
     final user = userProvider.user;
-    if (user?.id == business.ownerId) return;
+    if (user != null && user.id == business.ownerId) return;
 
     try {
       await _marketplaceSvc.registerBusinessView(business.id);

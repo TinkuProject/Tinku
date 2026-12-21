@@ -117,7 +117,7 @@ class _EngagementDashboard extends StatelessWidget {
               color: AppColors.mediumBlue,
             ),
             _MetricData(
-              label: 'Aperturas de ficha',
+              label: 'Aperturas de ficha y productos',
               value: count(data['detail_views']),
               icon: Icons.storefront_outlined,
               color: AppColors.emerald,

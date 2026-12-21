@@ -74,6 +74,11 @@ La disposición de los campos y los servicios REST completos siguen definidos en
 
 Dashboard muestra alcance y acciones de los últimos 30 días: el socio consulta sus negocios y administración el agregado global. Perfil permite configurar los recordatorios de eventos, retiros y suscripciones. Ver [métricas, recordatorios y alcance por plataforma](../docs/discovery-and-engagement.md).
 
+Gestión de Negocios ofrece **Estadísticas** por negocio autorizado: períodos de
+7/30/90 días, comparación anterior, gráfico seleccionable y tabla diaria accesible.
+Las etiquetas y períodos provienen de `contracts/analytics/policy.json`; cálculos
+y permisos se resuelven en API. Ver [definiciones y cobertura](../docs/business-analytics.md).
+
 El panel de lugares turísticos permite combinar estado, texto y etiqueta. Las etiquetas de tarjetas y detalles abren la lista filtrada; `#etiqueta` busca coincidencia completa, sin distinguir mayúsculas ni tildes. Ver [descubrimiento de turismo](../docs/tourism-discovery.md).
 
 ```bash
