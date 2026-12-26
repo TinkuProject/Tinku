@@ -211,7 +211,8 @@ export class MarketplaceController {
         req.user.id,
         filters.status,
         filters.limit,
-        filters.offset
+        filters.offset,
+        filters
       );
       res.json(data);
     } catch (err) {
@@ -222,7 +223,7 @@ export class MarketplaceController {
   listWarehouseOrders = async (req: Request, res: Response) => {
     try {
       const filters = marketplaceOrderListQuerySchema.parse(req.query);
-      res.json(await this.getService().listWarehouseOrders(req.user!.id, filters.limit, filters.offset));
+      res.json(await this.getService().listWarehouseOrders(req.user!.id, filters.limit, filters.offset, filters));
     } catch (error) { handleError(res, error, req); }
   };
 
@@ -291,13 +292,33 @@ export class MarketplaceController {
     }
   };
 
+  warehouseWorkSummary = async (req: Request, res: Response) => {
+    try { res.json(await this.getService().warehouseWorkSummary(req.user!.id)); }
+    catch (err) { handleError(res, err, req); }
+  };
+
+  getWorkOrder = async (req: Request, res: Response) => {
+    try {
+      const { id } = idParamSchema.parse(req.params);
+      res.json(await this.getService().getWorkOrder(id, req.user!));
+    } catch (err) { handleError(res, err, req); }
+  };
+
+  previewPickupCode = async (req: Request, res: Response) => {
+    try {
+      const data = marketplacePickupValidationSchema.parse(req.body);
+      res.json(await this.getService().previewPickupCode(data.code, req.user!, data.expected_order_id));
+    } catch (err) { handleError(res, err, req); }
+  };
+
   validatePickupCode = async (req: Request, res: Response) => {
     try {
       if (!req.user?.id) throw new Error("Unauthorized");
       const data = marketplacePickupValidationSchema.parse(req.body);
       const result = await this.getService().validatePickupCode(
         data.code,
-        req.user
+        req.user,
+        data.expected_order_id
       );
       res.json(result);
     } catch (err) {

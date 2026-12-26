@@ -227,87 +227,121 @@ class _FulfillmentSheetState extends State<_FulfillmentSheet> {
   late bool pickupInStore = widget.current.pickupInStore;
   late bool warehouseDelivery = widget.current.warehouseDelivery;
   late Set<int> selected = widget.current.warehouses.map((e) => e.id).toSet();
+  bool saving = false;
+  String? error;
+
+  Future<void> save() async {
+    if (saving) return;
+    if (warehouseDelivery && selected.isEmpty) {
+      setState(
+        () => error =
+            'Selecciona al menos un almacén para habilitar esa modalidad.',
+      );
+      return;
+    }
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      await widget.onSave(
+        pickupInStore: pickupInStore,
+        warehouseDelivery: warehouseDelivery,
+        warehouseIds: selected.toList(),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => error = userFacingError(e));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.business.name,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !saving,
+    child: AbsorbPointer(
+      absorbing: saving,
+      child: SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * 0.78,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    children: [
+                      Text(
+                        widget.business.name,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SwitchListTile(
+                        value: pickupInStore,
+                        onChanged: (v) => setState(() => pickupInStore = v),
+                        title: const Text('Retiro en tienda'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      SwitchListTile(
+                        value: warehouseDelivery,
+                        onChanged: (v) => setState(() => warehouseDelivery = v),
+                        title: const Text('Retiro en almacén'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      const Text(
+                        'Almacenes habilitados',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      ...widget.warehouses.map(
+                        (warehouse) => CheckboxListTile(
+                          value: selected.contains(warehouse.id),
+                          contentPadding: EdgeInsets.zero,
+                          onChanged: warehouseDelivery
+                              ? (value) => setState(() {
+                                  if (value == true) {
+                                    selected.add(warehouse.id);
+                                  } else {
+                                    selected.remove(warehouse.id);
+                                  }
+                                })
+                              : null,
+                          title: Text(warehouse.name),
+                          subtitle: Text(warehouse.address ?? 'Sin dirección'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (error != null)
+                  Text(error!, style: const TextStyle(color: AppColors.error)),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    icon: saving
+                        ? const AppLoader(
+                            fullscreen: false,
+                            compact: true,
+                            message: 'Guardando...',
+                          )
+                        : const Icon(Icons.save_outlined),
+                    onPressed: saving ? null : save,
+                    label: Text(saving ? 'Guardando...' : 'Guardar y volver'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: saving ? null : () => Navigator.pop(context),
+                  child: const Text('Volver sin guardar'),
+                ),
+              ],
             ),
-            SwitchListTile(
-              value: pickupInStore,
-              onChanged: (v) => setState(() => pickupInStore = v),
-              title: const Text('Retiro en tienda'),
-              contentPadding: EdgeInsets.zero,
-            ),
-            SwitchListTile(
-              value: warehouseDelivery,
-              onChanged: (v) => setState(() => warehouseDelivery = v),
-              title: const Text('Entrega por almacén'),
-              contentPadding: EdgeInsets.zero,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Almacenes habilitados',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 6),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: widget.warehouses.map((warehouse) {
-                  return CheckboxListTile(
-                    value: selected.contains(warehouse.id),
-                    onChanged: warehouseDelivery
-                        ? (value) {
-                            setState(() {
-                              if (value == true) {
-                                selected.add(warehouse.id);
-                              } else {
-                                selected.remove(warehouse.id);
-                              }
-                            });
-                          }
-                        : null,
-                    title: Text(warehouse.name),
-                    subtitle: Text(warehouse.address ?? 'Sin dirección'),
-                    contentPadding: EdgeInsets.zero,
-                  );
-                }).toList(),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Guardar'),
-                onPressed: () async {
-                  await widget.onSave(
-                    pickupInStore: pickupInStore,
-                    warehouseDelivery: warehouseDelivery,
-                    warehouseIds: selected.toList(),
-                  );
-                  if (context.mounted) Navigator.pop(context);
-                },
-              ),
-            ),
-          ],
+          ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _InventorySheet extends StatelessWidget {

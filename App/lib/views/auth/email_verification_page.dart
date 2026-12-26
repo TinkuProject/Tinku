@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -179,7 +180,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: AppLoader(fullscreen: false, compact: true),
                           )
                         : const Icon(Icons.verified_outlined),
                     label: const Text('Verificar y continuar'),

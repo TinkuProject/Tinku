@@ -4,6 +4,7 @@ import {
   MarketplaceAdminListQuery,
   MarketplaceListQuery,
   MarketplaceOrderCreateInput,
+  MarketplaceOrderWorkspaceQuery,
 } from "../validation/marketplace.validation";
 import {
   Actor,
@@ -179,13 +180,27 @@ export class MarketplaceService {
     return Promise.all((await this.dao.listMyOrders(userId, limit, offset)).map(order => this.presentOrder(order)));
   }
 
+  async getWorkOrder(id: number, actor: Actor) {
+    const allowed = await query(`SELECT mo.id FROM marketplace_orders mo
+      WHERE mo.id = $1 AND ($3::boolean OR
+        EXISTS (SELECT 1 FROM marketplace_order_items oi JOIN businesses b ON b.id = oi.business_id
+                WHERE oi.order_id = mo.id AND b.owner_id = $2) OR
+        EXISTS (SELECT 1 FROM warehouses w WHERE w.id = mo.warehouse_id AND w.owner_id = $2))`,
+      [id, actor.id, isPrivileged(actor.role)]);
+    if (!allowed.rows[0]) throw new Error("Marketplace order not found");
+    const order = await this.dao.findOrderById(id);
+    if (!order) throw new Error("Marketplace order not found");
+    return this.presentOrder(withoutPickupSecret(order));
+  }
+
   async listSalesOrders(
     userId: string,
     status: string | undefined,
     limit: number,
-    offset: number
+    offset: number,
+    filters: MarketplaceOrderWorkspaceQuery = {}
   ) {
-    return Promise.all((await this.dao.listSalesOrders(userId, status, limit, offset)).map(order => this.presentOrder(withoutPickupSecret(order))));
+    return Promise.all((await this.dao.listSalesOrders(userId, status, limit, offset, filters)).map(order => this.presentOrder(withoutPickupSecret(order))));
   }
 
   async updateSalesOrderStatus(id: number, status: string, actor: Actor, files: Express.Multer.File[] = []) {
@@ -255,8 +270,10 @@ export class MarketplaceService {
     return this.presentOrder(withoutPickupSecret(result));
   }
 
-  async listWarehouseOrders(userId: string, limit: number, offset: number) {
-    return Promise.all((await this.dao.listWarehouseOrders(userId, limit, offset)).map(order => this.presentOrder(withoutPickupSecret(order))));
+  warehouseWorkSummary(userId: string) { return this.dao.warehouseWorkSummary(userId); }
+
+  async listWarehouseOrders(userId: string, limit: number, offset: number, filters: MarketplaceOrderWorkspaceQuery = {}) {
+    return Promise.all((await this.dao.listWarehouseOrders(userId, limit, offset, filters)).map(order => this.presentOrder(withoutPickupSecret(order))));
   }
 
   async markWarehouseOrderReady(id: number, actor: Actor, files: Express.Multer.File[] = []) {
@@ -281,10 +298,17 @@ export class MarketplaceService {
     return this.presentOrder(withoutPickupSecret(result));
   }
 
-  async validatePickupCode(code: string, actor: Actor) {
+  async previewPickupCode(code: string, actor: Actor, expectedOrderId?: number) {
+    const result = await this.dao.previewPickupCode(this.normalizePickupCode(code), actor, expectedOrderId);
+    if (!result) throw new Error("Marketplace order not found");
+    return this.presentOrder(withoutPickupSecret(result));
+  }
+
+  async validatePickupCode(code: string, actor: Actor, expectedOrderId?: number) {
     const result = await this.dao.validatePickupCode(
       this.normalizePickupCode(code),
-      actor
+      actor,
+      expectedOrderId
     );
     return this.presentOrder(withoutPickupSecret(result));
   }

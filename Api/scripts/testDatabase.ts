@@ -35,6 +35,9 @@ async function run() {
       for (const migration of fs.readdirSync(path.join(__dirname, "../database/migrations"))
         .filter(name => /^\d{4}_[a-z0-9_]+\.sql$/i.test(name) && Number(name.slice(0, 4)) >= 31).sort()) {
         await db.query(fs.readFileSync(path.join(__dirname, "../database/migrations", migration), "utf8"));
+        // Match the production runner: enum additions must commit before use.
+        await db.query("COMMIT");
+        await db.query("BEGIN");
       }
       const paymentDescription = await db.query(
         "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'payments' AND column_name = 'description'"

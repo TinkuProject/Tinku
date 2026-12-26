@@ -126,6 +126,7 @@ class MarketplaceController extends ChangeNotifier {
   }
 
   Future<void> loadMine() async {
+    if (_disposed) return;
     final version = ++_mineRequestVersion;
     loading = true;
     loadingMoreMine = false;
@@ -135,7 +136,7 @@ class MarketplaceController extends ChangeNotifier {
 
     try {
       final loaded = await Future.wait([
-        _marketplaceService.getMine(),
+        _marketplaceService.getMine(businessId: selectedBusinessId),
         _productService.getMine(),
         _businessService.getMine(),
       ]);
@@ -164,7 +165,10 @@ class MarketplaceController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final page = await _marketplaceService.getMine(offset: _mineOffset);
+      final page = await _marketplaceService.getMine(
+        offset: _mineOffset,
+        businessId: selectedBusinessId,
+      );
       if (_disposed || version != _mineRequestVersion) return;
       _mineOffset += page.length;
       hasMoreMine = page.length == 20;
@@ -209,7 +213,7 @@ class MarketplaceController extends ChangeNotifier {
 
   void setSelectedBusiness(int value) {
     selectedBusinessId = value;
-    notifyListeners();
+    unawaited(loadMine());
   }
 
   Future<void> refreshPublic() {

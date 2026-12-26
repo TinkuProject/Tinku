@@ -2,16 +2,11 @@
 
 export '../models/finance_contract.dart';
 export '../models/business_contract.dart';
+export '../models/access_policy.dart';
 
 // =========================
 // USERS
 // =========================
-enum UserRole { user, partner, admin, master }
-
-UserRole userRoleFromString(String v) =>
-    UserRole.values.firstWhere((e) => e.name == v, orElse: () => UserRole.user);
-String userRoleToString(UserRole v) => v.name;
-
 enum UserStatus { active, inactive, suspended, deleted }
 
 UserStatus userStatusFromString(String v) => UserStatus.values.firstWhere(

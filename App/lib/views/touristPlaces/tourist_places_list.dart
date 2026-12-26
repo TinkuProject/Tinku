@@ -71,14 +71,8 @@ class _TouristPlacesState extends State<TouristPlaces> {
       final canManageTouristPlaces =
           role == UserRole.admin || role == UserRole.master;
       final data = canManageTouristPlaces
-          ? await _service.getMine(
-              limit: _pageSize,
-              offset: _offset,
-            )
-          : await _service.getPreviewList(
-              limit: _pageSize,
-              offset: _offset,
-            );
+          ? await _service.getMine(limit: _pageSize, offset: _offset)
+          : await _service.getPreviewList(limit: _pageSize, offset: _offset);
 
       if (!mounted) return;
 
@@ -89,9 +83,9 @@ class _TouristPlacesState extends State<TouristPlaces> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
     } finally {
       if (mounted) {
         setState(() {
@@ -109,7 +103,10 @@ class _TouristPlacesState extends State<TouristPlaces> {
         title: const Text('¿Eliminar lugar?'),
         content: Text('¿Seguro que deseas eliminar "${p.name}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             icon: const Icon(Icons.delete, size: 16),
@@ -125,14 +122,14 @@ class _TouristPlacesState extends State<TouristPlaces> {
         await _service.archive(p.id);
         await _loadPlaces(reset: true);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          tinkuSnackBar('Lugar eliminado'),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(tinkuSnackBar('Lugar eliminado'));
       } catch (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          tinkuSnackBar(userFacingError(e), isError: true),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
       }
     }
   }
@@ -156,189 +153,232 @@ class _TouristPlacesState extends State<TouristPlaces> {
                 iconColor: AppColors.darkBlue,
               ),
             )
-          : RefreshIndicator(
-        onRefresh: () => _loadPlaces(reset: true),
-        child: ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12),
-          itemCount: _places.length + (_hasMore ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index >= _places.length) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: _loadingMore
-                      ? const CircularProgressIndicator()
-                      : TextButton(
-                          onPressed: () => _loadPlaces(),
-                          child: const Text('Cargar más'),
-                        ),
-                ),
-              );
-            }
-
-            final p = _places[index];
-            final imageUrl = p.primaryImageUrl;
-
-            return InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => TouristPlaceDetail(place: p)),
-                );
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Card(
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                elevation: 5,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                color: Colors.white,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 📷 Imagen
-                    ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(20),
-                        bottomLeft: Radius.circular(20),
+          : AppLoader.refreshable(
+              onRefresh: () => _loadPlaces(reset: true),
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(12),
+                itemCount: _places.length + (_hasMore ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (index >= _places.length) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: _loadingMore
+                            ? const AppLoader(fullscreen: false, compact: true)
+                            : TextButton(
+                                onPressed: () => _loadPlaces(),
+                                child: const Text('Cargar más'),
+                              ),
                       ),
-                      child: imageUrl == null || imageUrl.trim().isEmpty
-                          ? Container(
-                              width: MediaQuery.of(context).size.width * 0.40,
-                              height: 160,
-                              color: Colors.grey.shade300,
-                              child: const Icon(
-                                FontAwesomeIcons.image,
-                                size: 40,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Image.network(
-                              imageUrl,
-                              width: MediaQuery.of(context).size.width * 0.40,
-                              height: 160,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                width: MediaQuery.of(context).size.width * 0.40,
-                                height: 160,
-                                color: Colors.grey.shade300,
-                                child: const Icon(
-                                  FontAwesomeIcons.image,
-                                  size: 40,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                    ),
+                    );
+                  }
 
-                    // 📝 Texto y acciones
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              p.description ?? '',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, color: Colors.black54),
-                            ),
-                            const SizedBox(height: 10),
+                  final p = _places[index];
+                  final imageUrl = p.primaryImageUrl;
 
-                            // 🏷️ Chip de categoría
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.shade100,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.category, size: 14, color: Colors.black87),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    p.categoryName ?? 'Sin categoría',
-                                    style: const TextStyle(
-                                      color: Colors.black87,
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: 12,
+                  return InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TouristPlaceDetail(place: p),
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Card(
+                      margin: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 5,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      color: Colors.white,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 📷 Imagen
+                          ClipRRect(
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(20),
+                              bottomLeft: Radius.circular(20),
+                            ),
+                            child: imageUrl == null || imageUrl.trim().isEmpty
+                                ? Container(
+                                    width:
+                                        MediaQuery.of(context).size.width *
+                                        0.40,
+                                    height: 160,
+                                    color: Colors.grey.shade300,
+                                    child: const Icon(
+                                      FontAwesomeIcons.image,
+                                      size: 40,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Image.network(
+                                    imageUrl,
+                                    width:
+                                        MediaQuery.of(context).size.width *
+                                        0.40,
+                                    height: 160,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      width:
+                                          MediaQuery.of(context).size.width *
+                                          0.40,
+                                      height: 160,
+                                      color: Colors.grey.shade300,
+                                      child: const Icon(
+                                        FontAwesomeIcons.image,
+                                        size: 40,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
+                          ),
 
-                            if (canManageTouristPlaces) ...[
-                              const SizedBox(height: 14),
-                              Row(
+                          // 📝 Texto y acciones
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  TextButton.icon(
-                                    icon: const Icon(Icons.edit, size: 16),
-                                    label: const Text('Editar'),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: Colors.blue.shade700,
-                                      padding: EdgeInsets.zero,
-                                      textStyle: const TextStyle(fontSize: 13),
+                                  Text(
+                                    p.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
                                     ),
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => TouristPlaceFormPage(
-                                            place: p,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    p.description ?? '',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+
+                                  // 🏷️ Chip de categoría
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber.shade100,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.category,
+                                          size: 14,
+                                          color: Colors.black87,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          p.categoryName ?? 'Sin categoría',
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                            fontWeight: FontWeight.w500,
+                                            fontSize: 12,
                                           ),
                                         ),
-                                      ).then((_) => _loadPlaces(reset: true));
-                                    },
-                                  ),
-                                  const SizedBox(width: 12),
-                                  TextButton.icon(
-                                    icon: const Icon(Icons.delete, size: 16),
-                                    label: const Text('Eliminar'),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: Colors.red.shade600,
-                                      padding: EdgeInsets.zero,
-                                      textStyle: const TextStyle(fontSize: 13),
+                                      ],
                                     ),
-                                    onPressed: () => _confirmDelete(p),
                                   ),
+
+                                  if (canManageTouristPlaces) ...[
+                                    const SizedBox(height: 14),
+                                    Row(
+                                      children: [
+                                        TextButton.icon(
+                                          icon: const Icon(
+                                            Icons.edit,
+                                            size: 16,
+                                          ),
+                                          label: const Text('Editar'),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                Colors.blue.shade700,
+                                            padding: EdgeInsets.zero,
+                                            textStyle: const TextStyle(
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          onPressed: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    TouristPlaceFormPage(
+                                                      place: p,
+                                                    ),
+                                              ),
+                                            ).then(
+                                              (_) => _loadPlaces(reset: true),
+                                            );
+                                          },
+                                        ),
+                                        const SizedBox(width: 12),
+                                        TextButton.icon(
+                                          icon: const Icon(
+                                            Icons.delete,
+                                            size: 16,
+                                          ),
+                                          label: const Text('Eliminar'),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                Colors.red.shade600,
+                                            padding: EdgeInsets.zero,
+                                            textStyle: const TextStyle(
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          onPressed: () => _confirmDelete(p),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ],
                               ),
-                            ],
-                          ],
-                        ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-      ),
+            ),
       floatingActionButton: canManageTouristPlaces
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.darkBlue,
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const TouristPlaceFormPage()),
+                  MaterialPageRoute(
+                    builder: (_) => const TouristPlaceFormPage(),
+                  ),
                 ).then((_) => _loadPlaces(reset: true));
               },
-              icon: const Icon(FontAwesomeIcons.plus, color: AppColors.pureWhite),
+              icon: const Icon(
+                FontAwesomeIcons.plus,
+                color: AppColors.pureWhite,
+              ),
               label: const Text(
                 'Agregar lugar',
                 style: TextStyle(color: AppColors.pureWhite),

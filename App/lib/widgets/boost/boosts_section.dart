@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/boost/boost_controller.dart';
@@ -32,7 +33,7 @@ class BoostsSection extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
               height: 300,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoader(fullscreen: false, compact: true)),
             ),
           );
         }

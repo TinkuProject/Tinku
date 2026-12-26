@@ -1,11 +1,50 @@
 import { randomBytes, createHash } from "crypto";
 import { PoolClient } from "pg";
 import { dbPool, query } from "../config/database.config";
+import { AppError } from "../utils/AppError";
 import {
   MarketplaceAdminListQuery,
   MarketplaceListQuery,
   MarketplaceOrderCreateInput,
+  MarketplaceOrderWorkspaceQuery,
 } from "../validation/marketplace.validation";
+
+function orderWorkspaceWhere(filters: MarketplaceOrderWorkspaceQuery, params: unknown[], warehouse: boolean) {
+  const clauses: string[] = [];
+  if (filters.business_id) {
+    clauses.push(`EXISTS (SELECT 1 FROM marketplace_order_items selected_item
+      WHERE selected_item.order_id = mo.id AND selected_item.business_id = $${params.push(filters.business_id)})`);
+  }
+  const expired = "(mo.status = 'ready_for_pickup' AND (mo.pickup_expires_at IS NULL OR mo.pickup_expires_at <= CURRENT_TIMESTAMP))";
+  const closed = `(mo.status IN ('delivered', 'cancelled') OR ${expired})`;
+  const actionable = warehouse
+    ? "mo.status IN ('paid', 'preparing', 'in_delivery', 'ready_for_pickup')"
+    : "(mo.status = 'paid' OR (mo.fulfillment = 'pickup' AND mo.status IN ('preparing', 'ready_for_pickup')))";
+  if (filters.queue === 'history') clauses.push(closed);
+  if (filters.queue === 'attention') clauses.push(`NOT ${closed} AND (${actionable})`);
+  if (filters.queue === 'in_progress') clauses.push(`NOT ${closed} AND NOT (${actionable})`);
+  return clauses.map(clause => `AND (${clause})`).join('\n');
+}
+
+const orderImageSql = `(SELECT m.url FROM media m WHERE m.entity_type = 'product'
+  AND m.entity_id = p.id::text AND m.type = 'image'
+  ORDER BY m.is_primary DESC, m.display_order ASC, m.created_at ASC LIMIT 1)`;
+
+function assertPickupAllowed(order: any, actor: { id: string; role?: string }, expectedOrderId?: number) {
+  if (!order) throw new Error("Marketplace order not found");
+  const privileged = actor.role === "admin" || actor.role === "master";
+  const ownsPickup = order.fulfillment === "pickup" && order.pickup_owner_id === actor.id;
+  const ownsWarehouse = order.fulfillment === "warehouse_delivery" && order.warehouse_owner_id === actor.id;
+  if (!privileged && !ownsPickup && !ownsWarehouse) throw new Error("Unauthorized");
+  if (expectedOrderId !== undefined && Number(order.id) !== expectedOrderId) {
+    throw new AppError("El código no corresponde al pedido seleccionado. No se confirmó ninguna entrega.", 409);
+  }
+  if (order.status === "delivered") throw new Error("Marketplace order already delivered");
+  if (order.status === "pending") throw new Error("Marketplace order is not paid");
+  if (order.status === "cancelled") throw new Error("Marketplace order cancelled");
+  if (order.status !== "ready_for_pickup") throw new Error("Marketplace order is not ready for pickup");
+  if (!order.pickup_expires_at || order.pickup_expired) throw new Error("Marketplace pickup expired");
+}
 
 function publicationSelect() {
   return `
@@ -88,6 +127,11 @@ function buildPublicationWhere(filters: MarketplaceListQuery, admin = false) {
     where.push(`pp.business_id = $${params.length}`);
   }
 
+  if (filters.product_id) {
+    params.push(filters.product_id);
+    where.push(`pp.product_id = $${params.length}`);
+  }
+
   if (filters.q?.trim()) {
     params.push(`%${filters.q.trim()}%`);
     where.push(`(
@@ -122,6 +166,16 @@ function buildPublicationWhere(filters: MarketplaceListQuery, admin = false) {
 }
 
 export class MarketplaceDAO {
+  async findPublicPublicationById(id: number) {
+    const { where, params } = buildPublicationWhere({ limit: 1, offset: 0 });
+    where.push(`pp.id = $${params.push(id)}`);
+    const result = await query(
+      `SELECT ${publicationSelect()} FROM product_publications pp
+       JOIN products p ON p.id = pp.product_id
+       JOIN businesses b ON b.id = pp.business_id ${serviceFeeJoin}
+       WHERE ${where.join(' AND ')} LIMIT 1`, params);
+    return result.rows[0] ?? null;
+  }
   async listPublic(filters: MarketplaceListQuery) {
     const { where, params } = buildPublicationWhere(filters);
     const orderBy = {
@@ -939,9 +993,15 @@ export class MarketplaceDAO {
 
   async findOrderById(id: number) {
     const order = await query(
-      `SELECT *
-       FROM marketplace_orders
-       WHERE id = $1
+      `SELECT mo.*, pb.name AS pickup_business_name, pb.address AS pickup_business_address,
+              w.name AS warehouse_name, w.address AS warehouse_address,
+              u.username AS buyer_username,
+              NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS buyer_name
+       FROM marketplace_orders mo
+       LEFT JOIN businesses pb ON pb.id = mo.pickup_business_id
+       LEFT JOIN warehouses w ON w.id = mo.warehouse_id
+       JOIN users u ON u.id = mo.buyer_id
+       WHERE mo.id = $1
        LIMIT 1`,
       [id]
     );
@@ -949,7 +1009,8 @@ export class MarketplaceDAO {
     if (!order.rows[0]) return null;
 
     const items = await query(
-      `SELECT oi.*, p.name AS product_name, b.name AS business_name
+      `SELECT oi.*, p.name AS product_name, b.name AS business_name,
+              ${orderImageSql} AS product_image_url
        FROM marketplace_order_items oi
        JOIN products p ON p.id = oi.product_id
        JOIN businesses b ON b.id = oi.business_id
@@ -994,6 +1055,7 @@ export class MarketplaceDAO {
              'product_id', oi.product_id,
              'business_id', oi.business_id,
              'product_name', p.name,
+             'product_image_url', ${orderImageSql},
              'business_name', b.name,
              'quantity', oi.quantity,
              'unit_price', oi.unit_price,
@@ -1040,10 +1102,12 @@ export class MarketplaceDAO {
     userId: string,
     status: string | undefined,
     limit: number,
-    offset: number
+    offset: number,
+    filters: MarketplaceOrderWorkspaceQuery = {}
   ) {
     const params: unknown[] = [userId];
     const statusFilter = status ? `AND mo.status = $${params.push(status)}` : "";
+    const workspaceFilter = orderWorkspaceWhere(filters, params, false);
     params.push(limit, offset);
 
     const result = await query(
@@ -1069,6 +1133,7 @@ export class MarketplaceDAO {
              'product_id', oi.product_id,
              'business_id', oi.business_id,
              'product_name', p.name,
+             'product_image_url', ${orderImageSql},
              'business_name', b.name,
              'quantity', oi.quantity,
              'unit_price', oi.unit_price,
@@ -1108,7 +1173,8 @@ export class MarketplaceDAO {
            AND owned_business.owner_id = $1
        )
        ${statusFilter}
-       ORDER BY mo.created_at DESC
+       ${workspaceFilter}
+       ORDER BY ${filters.queue ? "CASE WHEN mo.status = 'ready_for_pickup' THEN 0 ELSE 1 END, mo.pickup_expires_at ASC NULLS LAST," : ''} mo.created_at DESC, mo.id DESC
        LIMIT $${params.length - 1}
        OFFSET $${params.length}`,
       params
@@ -1153,18 +1219,33 @@ export class MarketplaceDAO {
     return result.rows[0] ?? null;
   }
 
-  async listWarehouseOrders(userId: string, limit: number, offset: number) {
+  async warehouseWorkSummary(userId: string) {
+    const result = await query(`SELECT
+      EXISTS (SELECT 1 FROM warehouses WHERE owner_id = $1) AS has_warehouse,
+      (SELECT COUNT(*)::int FROM marketplace_orders mo JOIN warehouses w ON w.id = mo.warehouse_id
+       WHERE w.owner_id = $1 AND mo.fulfillment = 'warehouse_delivery'
+         AND mo.status IN ('paid', 'preparing', 'in_delivery', 'ready_for_pickup')
+         AND (mo.status <> 'ready_for_pickup' OR mo.pickup_expires_at > CURRENT_TIMESTAMP)) AS pending_count`, [userId]);
+    return result.rows[0];
+  }
+
+  async listWarehouseOrders(userId: string, limit: number, offset: number, filters: MarketplaceOrderWorkspaceQuery = {}) {
+    const params: unknown[] = [userId];
+    const workspaceFilter = orderWorkspaceWhere(filters, params, true);
+    params.push(limit, offset);
     const result = await query(
       `SELECT mo.*, w.name AS warehouse_name, w.address AS warehouse_address,
               u.username AS buyer_username,
-              COALESCE((SELECT json_agg(to_jsonb(oi) || jsonb_build_object('product_name', p.name, 'business_name', b.name))
+              COALESCE((SELECT json_agg(to_jsonb(oi) || jsonb_build_object('product_name', p.name, 'business_name', b.name, 'product_image_url', ${orderImageSql}))
                         FROM marketplace_order_items oi JOIN products p ON p.id = oi.product_id
                         JOIN businesses b ON b.id = oi.business_id
                         WHERE oi.order_id = mo.id), '[]'::json) AS items
        FROM marketplace_orders mo JOIN warehouses w ON w.id = mo.warehouse_id
        JOIN users u ON u.id = mo.buyer_id
        WHERE w.owner_id = $1 AND mo.fulfillment = 'warehouse_delivery'
-       ORDER BY mo.created_at DESC, mo.id DESC LIMIT $2 OFFSET $3`, [userId, limit, offset]
+       ${workspaceFilter}
+       ORDER BY ${filters.queue ? "CASE WHEN mo.status = 'ready_for_pickup' THEN 0 ELSE 1 END, mo.pickup_expires_at ASC NULLS LAST," : ''} mo.created_at DESC, mo.id DESC
+       LIMIT $${params.length - 1} OFFSET $${params.length}`, params
     );
     return result.rows;
   }
@@ -1528,7 +1609,16 @@ export class MarketplaceDAO {
     }
   }
 
-  async validatePickupCode(code: string, actor: { id: string; role?: string }) {
+  async previewPickupCode(code: string, actor: { id: string; role?: string }, expectedOrderId?: number) {
+    const result = await query(`SELECT mo.*, (mo.pickup_expires_at <= CURRENT_TIMESTAMP) AS pickup_expired,
+      pb.owner_id AS pickup_owner_id, w.owner_id AS warehouse_owner_id
+      FROM marketplace_orders mo LEFT JOIN businesses pb ON pb.id = mo.pickup_business_id
+      LEFT JOIN warehouses w ON w.id = mo.warehouse_id WHERE mo.pickup_code = $1`, [code.trim().toUpperCase()]);
+    assertPickupAllowed(result.rows[0], actor, expectedOrderId);
+    return this.findOrderById(result.rows[0].id);
+  }
+
+  async validatePickupCode(code: string, actor: { id: string; role?: string }, expectedOrderId?: number) {
     const normalizedCode = code.trim().toUpperCase();
     const client = await dbPool.connect();
 
@@ -1549,32 +1639,7 @@ export class MarketplaceDAO {
         [normalizedCode]
       );
       const order = orderResult.rows[0];
-
-      if (!order) throw new Error("Marketplace order not found");
-      if (order.status === "delivered") {
-        throw new Error("Marketplace order already delivered");
-      }
-      if (order.status === "pending") {
-        throw new Error("Marketplace order is not paid");
-      }
-      if (order.status === "cancelled") {
-        throw new Error("Marketplace order cancelled");
-      }
-      if (order.status !== "ready_for_pickup") throw new Error("Marketplace order is not ready for pickup");
-      if (!order.pickup_expires_at || order.pickup_expired) {
-        throw new Error("Marketplace pickup expired");
-      }
-
-      const privileged = actor.role === "admin" || actor.role === "master";
-      const ownsPickup =
-        order.fulfillment === "pickup" && order.pickup_owner_id === actor.id;
-      const ownsWarehouse =
-        order.fulfillment === "warehouse_delivery" &&
-        order.warehouse_owner_id === actor.id;
-
-      if (!privileged && !ownsPickup && !ownsWarehouse) {
-        throw new Error("Unauthorized");
-      }
+      assertPickupAllowed(order, actor, expectedOrderId);
 
       const updatedOrder = await client.query(
         `UPDATE marketplace_orders

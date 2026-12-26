@@ -166,7 +166,7 @@ class _BusinessByCategoryPageState extends State<BusinessByCategoryPage> {
                             ],
                           ),
                         )
-                      : RefreshIndicator(
+                      : AppLoader.refreshable(
                           onRefresh: () async => c.load(),
                           child: ListView(
                             physics: const AlwaysScrollableScrollPhysics(),

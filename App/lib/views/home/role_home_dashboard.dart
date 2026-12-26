@@ -49,7 +49,7 @@ class _RoleHomeDashboardView extends StatelessWidget {
             ? const AppLoader(message: 'Preparando tu resumen...')
             : summary == null
             ? _InitialError(onRetry: () => controller.load())
-            : RefreshIndicator(
+            : AppLoader.refreshable(
                 onRefresh: () => controller.load(refresh: true),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),

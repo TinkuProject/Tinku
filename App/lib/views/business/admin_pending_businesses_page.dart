@@ -176,7 +176,7 @@ class _AdminPendingBusinessesPageState
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          RefreshIndicator(
+          AppLoader.refreshable(
             color: AppColors.darkBlue,
             onRefresh: _load,
             child: ListView(
@@ -358,7 +358,7 @@ class _PendingBusinessCard extends StatelessWidget {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: AppLoader(fullscreen: false, compact: true),
                         )
                       : const Icon(Icons.check),
                   label: const Text('Aprobar'),

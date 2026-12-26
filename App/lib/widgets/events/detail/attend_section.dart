@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -8,10 +9,7 @@ import '../../../models/event_ticket_model.dart';
 class AttendSection extends StatelessWidget {
   final EventDetailController controller;
 
-  const AttendSection({
-    super.key,
-    required this.controller,
-  });
+  const AttendSection({super.key, required this.controller});
 
   Widget _statusBox(String text, Color color) {
     return Container(
@@ -24,10 +22,7 @@ class AttendSection extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.bold,
-        ),
+        style: TextStyle(color: color, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -58,10 +53,7 @@ class AttendSection extends StatelessWidget {
               children: [
                 const Text(
                   'QR de asistencia',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -97,13 +89,12 @@ class AttendSection extends StatelessWidget {
             ),
           ),
         ),
-              ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-
     if (controller.isFinished) {
       return _statusBox("Este evento ya finalizó", Colors.grey);
     }
@@ -119,7 +110,7 @@ class AttendSection extends StatelessWidget {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppLoader(fullscreen: false, compact: true),
                   )
                 : const Icon(Icons.qr_code_2),
             label: Text(
@@ -170,10 +161,10 @@ class AttendSection extends StatelessWidget {
       child: ElevatedButton.icon(
         icon: controller.loadingReservation
             ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        )
+                width: 18,
+                height: 18,
+                child: AppLoader(fullscreen: false, compact: true),
+              )
             : const Icon(Icons.event_available),
         label: Text(
           controller.loadingReservation
@@ -183,15 +174,14 @@ class AttendSection extends StatelessWidget {
         onPressed: controller.loadingReservation
             ? null
             : () async {
-          final (success, message) =
-          await controller.reserveAndPay();
+                final (success, message) = await controller.reserveAndPay();
 
-          if (!context.mounted) return;
+                if (!context.mounted) return;
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            tinkuSnackBar(message, isError: !success),
-          );
-        },
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(tinkuSnackBar(message, isError: !success));
+              },
       ),
     );
   }

@@ -19,6 +19,7 @@ import '../../models/business_model.dart';
 import '../../providers/user_provider.dart';
 
 import '../../services/business_service.dart';
+import '../../services/registrar_service.dart';
 import '../../services/category_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/storage_service.dart';
@@ -34,8 +35,16 @@ import '../../widgets/common/navigation/custom_app_bar.dart';
 class BusinessFormPage extends StatefulWidget {
   final String type;
   final BusinessModel? business;
+  final bool capture;
+  final Map<String, dynamic>? registration;
 
-  const BusinessFormPage({super.key, required this.type, this.business});
+  const BusinessFormPage({
+    super.key,
+    required this.type,
+    this.business,
+    this.capture = false,
+    this.registration,
+  });
 
   @override
   State<BusinessFormPage> createState() => _BusinessFormPageState();
@@ -51,7 +60,9 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
   bool _initialLoading = true;
 
   bool get _isService => widget.type.toLowerCase() == 'service';
-  String get _title => widget.business == null
+  String get _title => widget.capture
+      ? 'Guardar ficha de captación'
+      : widget.business == null
       ? (_isService ? 'Crear Servicio' : 'Crear Negocio')
       : (_isService ? 'Editar Servicio' : 'Editar Negocio');
 
@@ -84,6 +95,8 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
       ),
 
       SocialLinksController(SocialLinkService(auth))..init(),
+      registrarService: widget.capture ? RegistrarService(auth) : null,
+      registration: widget.registration,
     );
 
     notifC = NotificationController(NotificationService(auth));
@@ -93,6 +106,16 @@ class _BusinessFormPageState extends State<BusinessFormPage> {
 
     Future.microtask(() async {
       await formC.loadInitialData(type: businessTypeFromString(widget.type));
+
+      if (widget.registration != null) {
+        await formC.loadRegistration(widget.registration!);
+        final data = widget.registration!['data'];
+        locC.setInitialLocation(
+          (data['location']['latitude'] as num).toDouble(),
+          (data['location']['longitude'] as num).toDouble(),
+          data['address'],
+        );
+      }
 
       if (widget.business != null) {
         await formC.loadForm(widget.business!);

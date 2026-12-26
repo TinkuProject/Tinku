@@ -723,15 +723,22 @@
               "id": "publications",
               "screen": "sales",
               "target": "header",
-              "title": "Consulta tus publicaciones",
-              "body": "Aquí se administran las publicaciones de los negocios autorizados y se consulta su precio, stock y estado."
+              "title": "Organiza pedidos y productos",
+              "body": "Ventas abre Pedidos para atender compras. Productos reúne tu catálogo y sus publicaciones. El selector conserva el negocio elegido; las entregas del almacén aparecen solo si tienes uno a cargo."
             },
             {
               "id": "publish",
               "screen": "sales",
               "target": "create",
               "title": "Prepara una publicación",
-              "body": "Este acceso permite seleccionar un producto, definir stock y revisar el costo antes de publicar. La guía no abre una operación de cobro ni confirma publicaciones."
+              "body": "En Productos, Publicar producto abre una sola pantalla: producto, precio/cantidad y resumen del cargo. La confirmación muestra los Tinkus a descontar. Si falta configurar el retiro, puedes hacerlo y volver sin perder lo ingresado. La guía no confirma publicaciones."
+            },
+            {
+              "id": "queues",
+              "screen": "sales-orders",
+              "target": "filters",
+              "title": "Atiende primero lo pendiente",
+              "body": "Por atender reúne tus próximas acciones. En curso muestra lo que espera otro paso o responsable; Historial contiene pedidos cerrados y retiros vencidos. Toca una tarjeta para abrir el detalle y ver quién debe actuar."
             },
             {
               "id": "orders",
@@ -746,7 +753,7 @@
               "screen": "sales-orders",
               "target": "condition",
               "title": "Deja constancia del estado del producto",
-              "body": "Registrar estado del producto permite adjuntar una foto opcional antes del retiro. Si ya existe una constancia, aquí puedes consultarla; no se reemplaza. La guía no abre la cámara ni envía archivos.",
+              "body": "Este acceso abre el detalle del pedido. Allí puedes adjuntar una foto opcional antes del retiro o ampliar la constancia guardada, que no se reemplaza. También puedes incluirla al marcar listo. La guía no abre la cámara ni envía archivos.",
               "unavailableBody": "No hay un retiro listo y vigente con este control ni una constancia guardada para mostrar. La foto es opcional; también puede adjuntarse al marcar listo un retiro en tienda."
             },
             {
@@ -754,10 +761,10 @@
               "screen": "sales-orders",
               "target": "validate",
               "title": "Valida el retiro en tienda",
-              "body": "Este botón abre la lectura de QR o ingreso de clave. La foto opcional se adjunta al marcar listo y queda como constancia. Durante la guía no se abre el escáner ni se confirma una entrega."
+              "body": "El escáner general muestra el pedido encontrado antes de confirmar. Desde un pedido, el código debe corresponder a ese mismo pedido. Solo Confirmar entrega completa el retiro y libera la liquidación. La guía no abre el escáner ni confirma una entrega."
             }
           ],
-          "version": 2,
+          "version": 3,
           "entryScreens": [
             "sales",
             "sales-orders"
@@ -783,14 +790,22 @@
               "screen": "warehouses",
               "target": "header",
               "title": "Almacenes y modalidades",
-              "body": "Este módulo reúne almacenes autorizados y opciones de entrega por negocio."
+              "body": "Recepciones permite aceptar y recibir stock; Envíos permite solicitar y marcar el despacho. Almacenes reúne inventario y ubicaciones; Ajustes contiene las modalidades de retiro por negocio. Las entregas a compradores tienen su propio acceso para quienes tienen un almacén."
             },
             {
               "id": "requests",
               "screen": "warehouses",
               "target": "requests",
               "title": "Consulta las solicitudes recibidas",
-              "body": "La guía abre la pestaña Solicitudes. El almacén acepta o rechaza un envío; después el negocio lo despacha y el encargado registra la recepción. Ninguna de esas operaciones se ejecuta aquí."
+              "body": "La guía abre Recepciones. El almacén acepta o rechaza; el negocio marca el despacho desde Envíos y el encargado confirma la recepción física. Pendientes e Historial separan el trabajo actual. La guía no ejecuta estas operaciones."
+            },
+            {
+              "id": "fulfillment",
+              "screen": "warehouses",
+              "target": "fulfillment",
+              "title": "Configura el retiro por negocio",
+              "body": "En Ajustes eliges retiro en tienda o los almacenes habilitados para un negocio aprobado. Al publicar puedes venir a esta sección y volver al borrador sin perder precio ni cantidad. La guía no guarda configuraciones.",
+              "unavailableBody": "No hay un negocio propio aprobado con modalidades de retiro disponibles para configurar."
             },
             {
               "id": "inventory",
@@ -820,7 +835,7 @@
               "screen": "warehouse-orders",
               "target": "condition",
               "title": "Registra o consulta la constancia",
-              "body": "Antes de entregar, Registrar estado del producto permite adjuntar una foto opcional de cómo se encuentra. Si ya hay una foto, se muestra la constancia guardada y no se reemplaza. La guía no toma ni sube imágenes.",
+              "body": "Abre el detalle del pedido para agregar una foto opcional antes de entregarlo o ampliar la constancia guardada con su fecha. También puedes adjuntarla al marcar listo. La foto existente no puede reemplazarse. La guía no toma ni sube imágenes.",
               "unavailableBody": "No hay un retiro listo y vigente con este control ni una constancia guardada en los pedidos de este almacén. La foto es opcional y también puede adjuntarse al marcar listo el pedido."
             },
             {
@@ -828,10 +843,10 @@
               "screen": "warehouse-orders",
               "target": "validate",
               "title": "Valida la entrega al comprador",
-              "body": "Este acceso lee el QR o la clave presentada por el comprador. Solo una validación real y confirmada completa la entrega; este recorrido no la ejecuta."
+              "body": "Este acceso lee el QR o la clave del comprador y muestra el pedido antes de confirmar la entrega. Desde un pedido, el código debe coincidir con él. La confirmación vuelve a validar estado, responsable y vigencia. Este recorrido no entrega productos."
             }
           ],
-          "version": 2,
+          "version": 3,
           "entryScreens": [
             "warehouses",
             "warehouse-orders"
@@ -873,16 +888,9 @@
               "target": "history",
               "title": "Últimos movimientos",
               "body": "Esta sección resume la actividad reciente. Transacciones permite consultar un historial más amplio, según los movimientos disponibles."
-            },
-            {
-              "id": "cashout",
-              "screen": "wallet",
-              "target": "cashout",
-              "title": "Solicita un retiro con contexto",
-              "body": "Retirar Tinkus abre el proceso de solicitud y sus requisitos. La revisión y el pago externo siguen el circuito administrativo; la guía no solicita ni aprueba retiros."
             }
           ],
-          "version": 2,
+          "version": 3,
           "entryScreens": [
             "wallet"
           ]

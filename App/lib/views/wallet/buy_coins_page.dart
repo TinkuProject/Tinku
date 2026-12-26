@@ -354,12 +354,7 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
+                          child: AppLoader(fullscreen: false, compact: true),
                         )
                       : const Icon(Icons.credit_card),
                   label: Text(
@@ -434,12 +429,7 @@ class _BuyCoinsPageState extends State<BuyCoinsPage> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
+                          child: AppLoader(fullscreen: false, compact: true),
                         )
                       : const Icon(Icons.lock),
                   label: Text(

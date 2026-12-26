@@ -135,7 +135,11 @@ Reglas:
 
 ## 6. Cashout
 
-Flujo implementado:
+**No habilitado.** Solicitar o aprobar por API responde `503` antes de ejecutar las
+RPC. La App no muestra accesos de retiro ni revisión. Solo permanecen consulta y
+rechazo administrativo para conservar y gestionar solicitudes previas sin débito.
+
+Base técnica conservada para la integración futura:
 
 - `cashout_packages`;
 - `cashout_requests`;

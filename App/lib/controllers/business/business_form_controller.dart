@@ -6,6 +6,10 @@ import '../../models/media_target.dart';
 import '../../services/business_service.dart';
 import '../../services/category_service.dart';
 import '../../services/creation_request.dart';
+import '../../services/registrar_service.dart';
+import '../../models/media_model.dart';
+import '../../models/opening_hour_model.dart';
+import '../../models/social_link_model.dart';
 import '../../helpers/error_message_helper.dart';
 import '../../utils/date/time.utils.dart';
 import '../shared/entity_updates/entity_update_controller.dart';
@@ -29,8 +33,10 @@ class BusinessFormController extends ChangeNotifier {
     this.media,
     this.hours,
     this.transport,
-    this.socials,
-  ) {
+    this.socials, {
+    this.registrarService,
+    this.registration,
+  }) {
     media.addListener(notifyListeners);
     hours.addListener(notifyListeners);
     transport.addListener(notifyListeners);
@@ -51,6 +57,63 @@ class BusinessFormController extends ChangeNotifier {
   final OpeningHoursController hours;
   final EntityTransportController transport;
   final SocialLinksController socials;
+  final RegistrarService? registrarService;
+  final Map<String, dynamic>? registration;
+
+  Future<void> loadRegistration(Map<String, dynamic> row) async {
+    final b = BusinessModel.fromJson({
+      ...Map<String, dynamic>.from(row['data']),
+      'id': row['id'],
+      'status': 'pending',
+      'validated': false,
+    });
+    _original = b;
+    nameCtrl.text = b.name;
+    nitCtrl.text = b.nit ?? '';
+    phoneCtrl.text = b.phone ?? '';
+    websiteCtrl.text = b.website ?? '';
+    descCtrl.text = b.description ?? '';
+    emailCtrl.text = b.email ?? '';
+    selectedCategoryId = b.categoryId;
+    media.setLoaded([
+      for (final photo in row['photos'])
+        MediaModel(
+          id: photo['id'],
+          entityId: '${row['id']}',
+          entityType: MediaEntityType.business,
+          url: photo['url'],
+          type: MediaType.image,
+          isPrimary: false,
+          displayOrder: 0,
+          createdAt: DateTime.now(),
+        ),
+    ]);
+    hours.setLoaded(
+      entityType: OpeningEntity.business,
+      entityId: 0,
+      hours: [
+        for (final hour in row['details']['hours'])
+          OpeningHourModel.fromJson({
+            ...Map<String, dynamic>.from(hour),
+            'id': 0,
+            'entity_type': 'business',
+            'entity_id': 0,
+          }),
+      ],
+    );
+    socials.setLoaded(
+      entityId: 0,
+      socials: [
+        for (final social in row['details']['socials'])
+          SocialLinkModel.fromJson({
+            ...Map<String, dynamic>.from(social),
+            'id': 0,
+            'business_id': 0,
+          }),
+      ],
+    );
+    notifyListeners();
+  }
 
   BusinessModel? _original;
   bool loading = false;
@@ -172,6 +235,44 @@ class BusinessFormController extends ChangeNotifier {
         'location': {'latitude': lat, 'longitude': lng},
       });
       if (issues.isNotEmpty) return SubmitResult(false, issues.values.first);
+
+      if (registrarService != null) {
+        final data = BusinessCreateInput(
+          categoryId: selectedCategoryId!,
+          name: nameCtrl.text.trim(),
+          nit: nitCtrl.text.trim().isEmpty ? null : nitCtrl.text.trim(),
+          description: descCtrl.text.trim(),
+          phone: phoneCtrl.text.trim(),
+          email: emailCtrl.text.trim().isEmpty ? null : emailCtrl.text.trim(),
+          website: websiteCtrl.text.trim().isEmpty
+              ? null
+              : websiteCtrl.text.trim(),
+          businessType: type,
+          address: address,
+          location: BusinessLocation(latitude: lat, longitude: lng),
+        ).toJson();
+        await registrarService!.saveDraft(
+          id: registration?['id'],
+          data: {
+            'data': data,
+            'details': {
+              'hours': _buildHoursData(),
+              'socials': _buildSocialsData(),
+            },
+            'keep_photo_ids': media.existingMedia
+                .map((item) => item.id)
+                .toList(),
+            if (registration != null) 'version': registration!['version'],
+          },
+          files: List.of(media.newMedia),
+          creation: _creation,
+        );
+        _submitted = true;
+        return const SubmitResult(
+          true,
+          'Borrador guardado. Podés enviarlo a revisión desde la ficha.',
+        );
+      }
 
       // =========================
       // CREATE

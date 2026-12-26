@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -40,9 +41,9 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
 
     setState(() => _loading = true);
     try {
-      await context
-          .read<AuthService>()
-          .requestPasswordRecoveryCode(email: email);
+      await context.read<AuthService>().requestPasswordRecoveryCode(
+        email: email,
+      );
       if (!mounted) return;
       setState(() => _codeRequested = true);
       showSnackbar('Si la cuenta existe, recibirás un código por correo');
@@ -76,10 +77,10 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
     setState(() => _loading = true);
     try {
       await context.read<AuthService>().resetPasswordWithCode(
-            email: _emailController.text.trim(),
-            code: _codeController.text.trim(),
-            newPassword: password,
-          );
+        email: _emailController.text.trim(),
+        code: _codeController.text.trim(),
+        newPassword: password,
+      );
       if (!mounted) return;
       showSnackbar('Contraseña actualizada. Ya puedes iniciar sesión');
       Navigator.of(context).pop();
@@ -148,9 +149,8 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
                         labelText: 'Nueva contraseña',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          onPressed: () => setState(
-                            () => _showPassword = !_showPassword,
-                          ),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
                           icon: Icon(
                             _showPassword
                                 ? Icons.visibility_off
@@ -174,13 +174,13 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
                     onPressed: _loading
                         ? null
                         : _codeRequested
-                            ? _resetPassword
-                            : _requestCode,
+                        ? _resetPassword
+                        : _requestCode,
                     icon: _loading
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: AppLoader(fullscreen: false, compact: true),
                           )
                         : Icon(
                             _codeRequested

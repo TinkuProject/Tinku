@@ -95,179 +95,197 @@ class _EventsListPageState extends State<EventsListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(guideScreen: 'organizer', title: 'Eventos'),
-      body: GuideTarget(id: 'organizer.content', child: Stack(
-        children: [
-          // 👇 CONTENIDO SIEMPRE VISIBLE
-          Builder(
-            builder: (_) {
-              if (c.error != null) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.error_outline,
-                            size: 48, color: Colors.redAccent),
-                        const SizedBox(height: 12),
-                        Text("Ocurrió un error: ${c.error}",
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        ElevatedButton.icon(
-                          onPressed: c.refresh,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Reintentar'),
-                        ),
-                      ],
+      body: GuideTarget(
+        id: 'organizer.content',
+        child: Stack(
+          children: [
+            // 👇 CONTENIDO SIEMPRE VISIBLE
+            Builder(
+              builder: (_) {
+                if (c.error != null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            size: 48,
+                            color: Colors.redAccent,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            "Ocurrió un error: ${c.error}",
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: c.refresh,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              }
-
-              if (c.all.isEmpty) {
-                return GuideTarget(id: 'organizer.create', child: InitialEmptyState(
-                  icon: FontAwesomeIcons.calendarCheck,
-                  title: "Aún no tienes eventos creados",
-                  description:
-                  "Crea tu primer evento y compártelo con tu comunidad.",
-                  actionLabel: 'Crear evento',
-                  onCreate: () async {
-                    final result =
-                    await Navigator.pushNamed(context, '/addEvent');
-                    if (result == true) c.refresh();
-                  },
-                ));
-              }
-
-              final events = c.filtered;
-
-              if (events.isEmpty) {
-                final isFiltered =
-                    c.filterStatus != EventFilterStatus.all ||
-                        c.filterOrder != EventOrder.newest ||
-                        c.filterPrice != EventPriceFilter.all;
-
-                if (isFiltered) {
-                  return FilteredEmptyState(
-                    title: "No hay eventos con estos filtros",
-                    subtitle:
-                    "Prueba cambiando los filtros o limpiándolos",
-                    onAction: () {
-                      c.setFilterStatus(EventFilterStatus.all);
-                      c.setFilterOrder(EventOrder.newest);
-                      c.setFilterPrice(EventPriceFilter.all);
-                    },
                   );
                 }
 
-                return const Center(child: Text("No hay eventos disponibles"));
-              }
+                if (c.all.isEmpty) {
+                  return GuideTarget(
+                    id: 'organizer.create',
+                    child: InitialEmptyState(
+                      icon: FontAwesomeIcons.calendarCheck,
+                      title: "Aún no tienes eventos creados",
+                      description:
+                          "Crea tu primer evento y compártelo con tu comunidad.",
+                      actionLabel: 'Crear evento',
+                      onCreate: () async {
+                        final result = await Navigator.pushNamed(
+                          context,
+                          '/addEvent',
+                        );
+                        if (result == true) c.refresh();
+                      },
+                    ),
+                  );
+                }
 
-              return RefreshIndicator(
-                onRefresh: c.refresh,
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-                  itemCount: events.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
+                final events = c.filtered;
+
+                if (events.isEmpty) {
+                  final isFiltered =
+                      c.filterStatus != EventFilterStatus.all ||
+                      c.filterOrder != EventOrder.newest ||
+                      c.filterPrice != EventPriceFilter.all;
+
+                  if (isFiltered) {
+                    return FilteredEmptyState(
+                      title: "No hay eventos con estos filtros",
+                      subtitle: "Prueba cambiando los filtros o limpiándolos",
+                      onAction: () {
+                        c.setFilterStatus(EventFilterStatus.all);
+                        c.setFilterOrder(EventOrder.newest);
+                        c.setFilterPrice(EventPriceFilter.all);
+                      },
+                    );
+                  }
+
+                  return const Center(
+                    child: Text("No hay eventos disponibles"),
+                  );
+                }
+
+                return AppLoader.refreshable(
+                  onRefresh: c.refresh,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                    itemCount: events.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: FilterBarEvents(
+                            status: c.filterStatus,
+                            order: c.filterOrder,
+                            price: c.filterPrice,
+                            onStatus: c.setFilterStatus,
+                            onOrder: c.setFilterOrder,
+                            onPrice: c.setFilterPrice,
+                          ),
+                        );
+                      }
+
+                      final ev = events[index - 1];
+                      final data = EntityManageMapper.fromEvent(ev, c);
+                      final meta = c.statusMeta(ev);
+
+                      final canManage = c.canManageEvent(ev);
+
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: FilterBarEvents(
-                          status: c.filterStatus,
-                          order: c.filterOrder,
-                          price: c.filterPrice,
-                          onStatus: c.setFilterStatus,
-                          onOrder: c.setFilterOrder,
-                          onPrice: c.setFilterPrice,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: EntityManageCard(
+                          title: data.title,
+                          category: data.category,
+                          location: data.location,
+                          imageUrl: data.imageUrl,
+                          statusSubtitle: "Organiza: ${data.organizer ?? '—'}",
+                          statusLabel: meta.label,
+                          statusColor: meta.color,
+                          statusIcon: meta.icon,
+                          views: data.views,
+                          rating: data.rating,
+                          date: data.date,
+                          onTap: () async {
+                            final updated = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => EventDetailPage(event: ev),
+                              ),
+                            );
+                            if (updated == true) c.refresh();
+                          },
+                          onEdit: canManage
+                              ? () async {
+                                  final updated = await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => EventFormPage(
+                                        editing: true,
+                                        event: ev,
+                                      ),
+                                    ),
+                                  );
+
+                                  if (updated == true) {
+                                    await c.refresh();
+                                  }
+                                }
+                              : null,
+
+                          onDelete: canManage
+                              ? () async {
+                                  await confirmAndDelete(
+                                    context: context,
+                                    title: '¿Eliminar evento?',
+                                    message:
+                                        '¿Seguro que deseas eliminar "${ev.name}"? Esta acción no se puede deshacer.',
+                                    onDelete: () => c.softDeleteEvent(ev.id),
+                                    successMessage:
+                                        'Evento eliminado exitosamente',
+                                    errorMessage: 'No se pudo eliminar',
+                                  );
+                                }
+                              : null,
                         ),
                       );
-                    }
-
-                    final ev = events[index - 1];
-                    final data = EntityManageMapper.fromEvent(ev, c);
-                    final meta = c.statusMeta(ev);
-
-                    final canManage = c.canManageEvent(ev);
-
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: EntityManageCard(
-                        title: data.title,
-                        category: data.category,
-                        location: data.location,
-                        imageUrl: data.imageUrl,
-                        statusSubtitle: "Organiza: ${data.organizer ?? '—'}",
-                        statusLabel: meta.label,
-                        statusColor: meta.color,
-                        statusIcon: meta.icon,
-                        views: data.views,
-                        rating: data.rating,
-                        date: data.date,
-                        onTap: () async {
-                          final updated = await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => EventDetailPage(event: ev),
-                            ),
-                          );
-                          if (updated == true) c.refresh();
-                        },
-                        onEdit: canManage
-                            ? () async {
-                          final updated = await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => EventFormPage(
-                                editing: true,
-                                event: ev,
-                              ),
-                            ),
-                          );
-
-                          if (updated == true) {
-                            await c.refresh();
-                          }
-                        }
-                            : null,
-
-                        onDelete: canManage
-                            ? () async {
-                          await confirmAndDelete(
-                            context: context,
-                            title: '¿Eliminar evento?',
-                            message: '¿Seguro que deseas eliminar "${ev.name}"? Esta acción no se puede deshacer.',
-                            onDelete: () => c.softDeleteEvent(ev.id),
-                            successMessage: 'Evento eliminado exitosamente',
-                            errorMessage: 'No se pudo eliminar',
-                          );
-                        }
-                            : null,
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-
-          // LOADER
-          if (c.loading)
-            const AppLoader(
-              message: "Cargando tus eventos...",
+                    },
+                  ),
+                );
+              },
             ),
-        ],
-      )),
+
+            // LOADER
+            if (c.loading) const AppLoader(message: "Cargando tus eventos..."),
+          ],
+        ),
+      ),
       floatingActionButton: c.all.isEmpty
           ? null
-          : GuideTarget(id: 'organizer.create', child: AppFAB(
-        icon: FontAwesomeIcons.plus,
-        label: 'Agregar evento',
-        onPressed: () async {
-          final result =
-          await Navigator.pushNamed(context, '/addEvent');
-          if (result == true) c.refresh();
-        },
-      )),
+          : GuideTarget(
+              id: 'organizer.create',
+              child: AppFAB(
+                icon: FontAwesomeIcons.plus,
+                label: 'Agregar evento',
+                onPressed: () async {
+                  final result = await Navigator.pushNamed(
+                    context,
+                    '/addEvent',
+                  );
+                  if (result == true) c.refresh();
+                },
+              ),
+            ),
     );
   }
 }

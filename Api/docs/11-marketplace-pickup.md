@@ -4,7 +4,15 @@
 
 Las solicitudes de stock de un negocio al almacén (`pending → approved → sent → received`) son distintas de las compras del marketplace. Aceptar la solicitud habilita la vinculación comercial; recibir los productos incorpora inventario. Una compra con retiro en almacén exige inventario disponible y lo reserva al cobrar al comprador.
 
-Al crear un pedido se notifica al comprador y vendedor. Si el retiro es en almacén, también se notifica a su propietario y el enlace abre `/warehouses`. En App, **Almacenes → Pedidos para retirar** permite gestionar esos pedidos con independencia de las solicitudes de stock.
+Al crear un pedido se notifica al comprador y vendedor. Si el retiro es en almacén, también se notifica a su propietario y el enlace abre `/warehouses`. En App, **Almacenes → Entregas a compradores** permite gestionar esos pedidos con independencia de las solicitudes de stock.
+
+Ventas abre la bandeja de Pedidos con filtros aplicados antes de paginar y detalle
+independiente. La App consulta `POST /marketplace/orders/preview-pickup` sin entregar
+el pedido y pide una confirmación explícita. Consulta y validación aceptan
+`expected_order_id`: si no corresponde al código, devuelven `409` sin completar
+ninguna entrega. La confirmación vuelve a verificar responsable, coincidencia,
+estado y vencimiento bajo el bloqueo transaccional existente. La clave nunca se
+devuelve al operador. Ver [navegación y contrato](../../docs/mobile-sales.md).
 
 En tienda, el vendedor pasa el pedido pagado a preparación y luego a **Listo para retirar**. En almacén, el propietario puede marcarlo listo desde pagado, preparación o transporte. El vendedor de una compra con almacén no puede sustituir al encargado en ese paso. Administración conserva su ruta de estados operativos.
 

@@ -2,6 +2,11 @@
 
 La economía de Tinku maneja valor interno mediante wallets, pagos externos, solicitudes de pago y transacciones financieras. La regla de diseño sigue siendo: el wallet es saldo cacheado; la trazabilidad vive en `financial_transactions`.
 
+La [guía de reglas de negocio vigentes](../../docs/business-rules.md) reúne la
+matriz de cobros/exenciones, la diferencia entre rol y suscripción y las propuestas
+pendientes. En particular, crear el primer negocio del socio también cobra;
+no hay una franquicia inicial gratuita ni una exención por suscripción.
+
 ## Tablas Principales
 
 - `wallets`: saldo actual por usuario.
@@ -143,7 +148,12 @@ Regla actual:
 
 ## Cashout
 
-Flujo actual:
+**No habilitado para el lanzamiento.** `CashoutRequestsService` bloquea creación y
+aprobación con HTTP `503`, antes de llamar al DAO/RPC. La App no presenta accesos
+de retiro o revisión. Consulta histórica y rechazo administrativo siguen disponibles
+en API, sin descontar saldo. No hay un interruptor de entorno para habilitarlo.
+
+Flujo técnico conservado para la integración futura (solicitud y aprobación bloqueadas):
 
 1. Usuario consulta paquetes activos: `GET /cashout-packages`.
 2. Usuario crea solicitud: `POST /cashout-requests`.

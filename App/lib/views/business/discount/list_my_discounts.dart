@@ -52,10 +52,11 @@ class _MyDiscountsListPageState extends State<MyDiscountsListPage> {
     final auth = userProvider.authService;
 
     c = DiscountController(
-        discountService: DiscountService(auth),
-        businessService: BusinessService(auth),
-        systemConfigService: SystemConfigService(auth),
-        mediaService: MediaService(auth));
+      discountService: DiscountService(auth),
+      businessService: BusinessService(auth),
+      systemConfigService: SystemConfigService(auth),
+      mediaService: MediaService(auth),
+    );
 
     c.addListener(_rebuild);
     _loadedUserId = userId;
@@ -104,11 +105,7 @@ class _MyDiscountsListPageState extends State<MyDiscountsListPage> {
 
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => DiscountFormPage(
-          businessId: selected,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => DiscountFormPage(businessId: selected)),
     );
 
     if (!mounted) return;
@@ -160,84 +157,76 @@ class _MyDiscountsListPageState extends State<MyDiscountsListPage> {
                 child: isLoading
                     ? const SizedBox.shrink()
                     : all.isEmpty
-                        ? InitialEmptyState(
-                            icon: Icons.local_offer,
-                            title: "No tienes promociones",
-                            description:
-                                "Crea una promoción para atraer clientes.",
-                            actionLabel: "Crear promoción",
-                            onCreate: _openCreateDiscount,
-                          )
-                        : isFilteredEmpty
-                            ? FilteredEmptyState(
-                                title: "No hay promociones",
-                                subtitle: "Prueba cambiando los filtros",
-                                onAction: () {
-                                  c.resetFilters();
-                                },
-                              )
-                            : RefreshIndicator(
-                                onRefresh: c.loadMine,
-                                child: ListView.builder(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    12,
-                                    0,
-                                    12,
-                                    90,
-                                  ),
-                                  itemCount: filtered.length,
-                                  itemBuilder: (_, i) {
-                                    final promo = filtered[i];
-                                    final amount = c.getEstimatedAmount(promo);
-                                    final businessName =
-                                        c.getBusinessName(promo.businessId);
+                    ? InitialEmptyState(
+                        icon: Icons.local_offer,
+                        title: "No tienes promociones",
+                        description: "Crea una promoción para atraer clientes.",
+                        actionLabel: "Crear promoción",
+                        onCreate: _openCreateDiscount,
+                      )
+                    : isFilteredEmpty
+                    ? FilteredEmptyState(
+                        title: "No hay promociones",
+                        subtitle: "Prueba cambiando los filtros",
+                        onAction: () {
+                          c.resetFilters();
+                        },
+                      )
+                    : AppLoader.refreshable(
+                        onRefresh: c.loadMine,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                          itemCount: filtered.length,
+                          itemBuilder: (_, i) {
+                            final promo = filtered[i];
+                            final amount = c.getEstimatedAmount(promo);
+                            final businessName = c.getBusinessName(
+                              promo.businessId,
+                            );
 
-                                    final data = c.getCardData(promo.id);
-                                    final image =
-                                        (data?['image'] as String?) ?? '';
+                            final data = c.getCardData(promo.id);
+                            final image = (data?['image'] as String?) ?? '';
 
-                                    final canDelete =
-                                        promo.status == PromotionStatus.active;
-                                    final displayStatus = promo.status ==
-                                                PromotionStatus.active &&
-                                            promo.endDate
-                                                .isBefore(DateTime.now())
-                                        ? PromotionStatus.inactive
-                                        : promo.status;
+                            final canDelete =
+                                promo.status == PromotionStatus.active;
+                            final displayStatus =
+                                promo.status == PromotionStatus.active &&
+                                    promo.endDate.isBefore(DateTime.now())
+                                ? PromotionStatus.inactive
+                                : promo.status;
 
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 6,
-                                      ),
-                                      child: EntityManageCard(
-                                        title: "-${promo.discountPercent}%",
-                                        imageUrl: image,
-                                        category: "Promoción",
-                                        location: null,
-                                        organizer: businessName,
-                                        statusLabel:
-                                            promotionStatusLabel(displayStatus),
-                                        statusColor:
-                                            promotionStatusColor(displayStatus),
-                                        statusIcon:
-                                            promotionStatusIcon(displayStatus),
-                                        statusSubtitle: null,
-                                        extraContent: ManagePeriodCostInfo(
-                                          startDate: promo.startDate,
-                                          endDate: promo.endDate,
-                                          amount: amount,
-                                          amountSuffix: "T",
-                                        ),
-                                        onTap: null,
-                                        onEdit: null,
-                                        onDelete: canDelete
-                                            ? () => _deleteDiscount(promo.id)
-                                            : null,
-                                      ),
-                                    );
-                                  },
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: EntityManageCard(
+                                title: "-${promo.discountPercent}%",
+                                imageUrl: image,
+                                category: "Promoción",
+                                location: null,
+                                organizer: businessName,
+                                statusLabel: promotionStatusLabel(
+                                  displayStatus,
                                 ),
+                                statusColor: promotionStatusColor(
+                                  displayStatus,
+                                ),
+                                statusIcon: promotionStatusIcon(displayStatus),
+                                statusSubtitle: null,
+                                extraContent: ManagePeriodCostInfo(
+                                  startDate: promo.startDate,
+                                  endDate: promo.endDate,
+                                  amount: amount,
+                                  amountSuffix: "T",
+                                ),
+                                onTap: null,
+                                onEdit: null,
+                                onDelete: canDelete
+                                    ? () => _deleteDiscount(promo.id)
+                                    : null,
                               ),
+                            );
+                          },
+                        ),
+                      ),
               ),
             ],
           ),

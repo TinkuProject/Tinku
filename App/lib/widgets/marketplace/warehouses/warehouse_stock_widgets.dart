@@ -5,11 +5,17 @@ class _StockRequestSheet extends StatefulWidget {
     required this.businesses,
     required this.warehouses,
     required this.products,
+    required this.onSubmit,
+    this.initialBusinessId,
+    this.initialProductId,
   });
 
   final List<BusinessModel> businesses;
   final List<WarehouseModel> warehouses;
   final List<ProductModel> products;
+  final int? initialBusinessId;
+  final int? initialProductId;
+  final Future<void> Function(_StockRequestFormData) onSubmit;
 
   @override
   State<_StockRequestSheet> createState() => _StockRequestSheetState();
@@ -21,16 +27,23 @@ class _StockRequestSheetState extends State<_StockRequestSheet> {
   int? businessId;
   int? productId;
   int? warehouseId;
+  bool saving = false;
+  String? error;
 
   @override
   void initState() {
     super.initState();
     if (widget.businesses.isNotEmpty) {
-      businessId = widget.businesses.first.id;
+      businessId =
+          widget.businesses.any((b) => b.id == widget.initialBusinessId)
+          ? widget.initialBusinessId
+          : widget.businesses.first.id;
     }
     final availableProducts = _productsForBusiness(businessId);
     if (availableProducts.isNotEmpty) {
-      productId = availableProducts.first.id;
+      productId = availableProducts.any((p) => p.id == widget.initialProductId)
+          ? widget.initialProductId
+          : availableProducts.first.id;
     }
     if (widget.warehouses.isNotEmpty) {
       warehouseId = widget.warehouses.first.id;
@@ -46,148 +59,209 @@ class _StockRequestSheetState extends State<_StockRequestSheet> {
 
   List<ProductModel> _productsForBusiness(int? id) {
     return widget.products
-        .where((product) =>
-            product.businessId == id && product.status == ProductStatus.active)
+        .where(
+          (product) =>
+              product.businessId == id &&
+              product.status == ProductStatus.active,
+        )
         .toList();
+  }
+
+  Future<void> submit() async {
+    if (saving ||
+        businessId == null ||
+        productId == null ||
+        warehouseId == null) {
+      return;
+    }
+    final count = int.tryParse(quantity.text.trim());
+    if (count == null || count <= 0) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      await widget.onSubmit(
+        _StockRequestFormData(
+          businessId: businessId!,
+          warehouseId: warehouseId!,
+          productId: productId!,
+          quantity: count,
+          notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
+        ),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => error = userFacingError(e));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final availableProducts = _productsForBusiness(businessId);
-    final canSubmit = businessId != null &&
+    final canSubmit =
+        businessId != null &&
         productId != null &&
         warehouseId != null &&
         (int.tryParse(quantity.text.trim()) ?? 0) > 0;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          18,
-          0,
-          18,
-          MediaQuery.of(context).viewInsets.bottom + 22,
-        ),
+    return PopScope(
+      canPop: !saving,
+      child: AbsorbPointer(
+        absorbing: saving,
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Enviar productos a almacén',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                0,
+                18,
+                MediaQuery.of(context).viewInsets.bottom + 22,
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'El dueño del almacén debe aprobar la solicitud antes de que se cree el inventario.',
-                style: TextStyle(color: AppColors.textSecondary, height: 1.3),
-              ),
-              const SizedBox(height: 14),
-              if (widget.businesses.isEmpty ||
-                  widget.warehouses.isEmpty ||
-                  widget.products.isEmpty)
-                const _InlineEmpty(
-                  icon: Icons.inventory_2_outlined,
-                  title: 'Faltan datos para enviar',
-                  subtitle:
-                      'Necesitas un negocio aprobado, productos activos y almacenes disponibles.',
-                )
-              else ...[
-                DropdownButtonFormField<int>(
-                  initialValue: businessId,
-                  decoration: const InputDecoration(labelText: 'Negocio'),
-                  items: widget.businesses
-                      .map(
-                        (business) => DropdownMenuItem(
-                          value: business.id,
-                          child: Text(business.name),
-                        ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Enviar productos a almacén',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'El dueño del almacén debe aprobar la solicitud antes de que se cree el inventario.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (widget.businesses.isEmpty ||
+                        widget.warehouses.isEmpty ||
+                        widget.products.isEmpty)
+                      const _InlineEmpty(
+                        icon: Icons.inventory_2_outlined,
+                        title: 'Faltan datos para enviar',
+                        subtitle:
+                            'Necesitas un negocio aprobado, productos activos y almacenes disponibles.',
                       )
-                      .toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      businessId = value;
-                      final products = _productsForBusiness(value);
-                      productId =
-                          products.isNotEmpty ? products.first.id : null;
-                    });
-                  },
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<int>(
-                  initialValue: availableProducts
-                          .any((product) => product.id == productId)
-                      ? productId
-                      : null,
-                  decoration: const InputDecoration(labelText: 'Producto'),
-                  items: availableProducts
-                      .map(
-                        (product) => DropdownMenuItem(
-                          value: product.id,
-                          child: Text(product.name),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => productId = value),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<int>(
-                  initialValue: warehouseId,
-                  decoration: const InputDecoration(labelText: 'Almacén'),
-                  items: widget.warehouses
-                      .map(
-                        (warehouse) => DropdownMenuItem(
-                          value: warehouse.id,
-                          child: Text(warehouse.name),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => warehouseId = value),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: quantity,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Cantidad *'),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: notes,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Nota para el almacén',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: canSubmit
-                        ? () {
-                            Navigator.pop(
-                              context,
-                              _StockRequestFormData(
-                                businessId: businessId!,
-                                warehouseId: warehouseId!,
-                                productId: productId!,
-                                quantity: int.parse(quantity.text.trim()),
-                                notes: notes.text.trim().isEmpty
-                                    ? null
-                                    : notes.text.trim(),
+                    else ...[
+                      DropdownButtonFormField<int>(
+                        isExpanded: true,
+                        initialValue: businessId,
+                        decoration: const InputDecoration(labelText: 'Negocio'),
+                        items: widget.businesses
+                            .map(
+                              (business) => DropdownMenuItem(
+                                value: business.id,
+                                child: Text(business.name),
                               ),
-                            );
-                          }
-                        : null,
-                    icon: const Icon(Icons.send_outlined),
-                    label: const Text('Enviar solicitud'),
-                  ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            businessId = value;
+                            final products = _productsForBusiness(value);
+                            productId = products.isNotEmpty
+                                ? products.first.id
+                                : null;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<int>(
+                        key: ValueKey(businessId),
+                        isExpanded: true,
+                        initialValue:
+                            availableProducts.any(
+                              (product) => product.id == productId,
+                            )
+                            ? productId
+                            : null,
+                        decoration: const InputDecoration(
+                          labelText: 'Producto',
+                        ),
+                        items: availableProducts
+                            .map(
+                              (product) => DropdownMenuItem(
+                                value: product.id,
+                                child: Text(product.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) => setState(() => productId = value),
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<int>(
+                        isExpanded: true,
+                        initialValue: warehouseId,
+                        decoration: const InputDecoration(labelText: 'Almacén'),
+                        items: widget.warehouses
+                            .map(
+                              (warehouse) => DropdownMenuItem(
+                                value: warehouse.id,
+                                child: Text(warehouse.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) =>
+                            setState(() => warehouseId = value),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: quantity,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Cantidad *',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: notes,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Nota para el almacén',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (error != null)
+                        Text(
+                          error!,
+                          style: const TextStyle(color: AppColors.error),
+                        ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: canSubmit && !saving ? submit : null,
+                          icon: saving
+                              ? const AppLoader(
+                                  fullscreen: false,
+                                  compact: true,
+                                  message: 'Enviando solicitud...',
+                                )
+                              : const Icon(Icons.send_outlined),
+                          label: Text(
+                            saving ? 'Enviando...' : 'Enviar solicitud',
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: saving ? null : () => Navigator.pop(context),
+                        child: const Text('Volver'),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -251,7 +325,9 @@ class _StockRequestCard extends StatelessWidget {
                 ),
               ),
               _SmallPill(
-                  label: _requestStatusLabel(request.status), color: color),
+                label: _requestStatusLabel(request.status),
+                color: color,
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -265,10 +341,7 @@ class _StockRequestCard extends StatelessWidget {
               request.locationName?.trim().isNotEmpty == true) ...[
             const SizedBox(height: 6),
             Text(
-              'Ubicación: ${[
-                request.locationCode,
-                request.locationName,
-              ].where((item) => item?.trim().isNotEmpty == true).join(' - ')}',
+              'Ubicación: ${[request.locationCode, request.locationName].where((item) => item?.trim().isNotEmpty == true).join(' - ')}',
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
@@ -286,8 +359,10 @@ class _StockRequestCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Respuesta: ${request.responseMessage}',
-              style:
-                  const TextStyle(color: AppColors.textSecondary, height: 1.3),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                height: 1.3,
+              ),
             ),
           ],
           const SizedBox(height: 12),
@@ -305,10 +380,15 @@ class _StockRequestCard extends StatelessWidget {
               runSpacing: 8,
               children: [
                 if (onReject != null)
-                  OutlinedButton.icon(
-                    onPressed: onReject,
-                    icon: const Icon(Icons.close),
-                    label: const Text('Rechazar'),
+                  PopupMenuButton<String>(
+                    tooltip: 'Otras acciones',
+                    onSelected: (_) => onReject?.call(),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'reject',
+                        child: Text('Rechazar solicitud'),
+                      ),
+                    ],
                   ),
                 if (onApprove != null)
                   ElevatedButton.icon(
@@ -431,10 +511,7 @@ class _InlineEmpty extends StatelessWidget {
 }
 
 class _SmallPill extends StatelessWidget {
-  const _SmallPill({
-    required this.label,
-    required this.color,
-  });
+  const _SmallPill({required this.label, required this.color});
 
   final String label;
   final Color color;

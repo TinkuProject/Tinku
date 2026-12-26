@@ -1,8 +1,11 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:provider/provider.dart';
 import '../controllers/shared/notification/notification_controller.dart';
 import '../providers/user_provider.dart';
 import '../core/navigation.dart';
+import '../services/public_links_service.dart';
 import '../ui/themes/colors.dart';
 import 'package:flutter_zoom_drawer/flutter_zoom_drawer.dart';
 
@@ -16,6 +19,8 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenPageState extends State<SplashScreen> {
   bool _showButton = false;
   bool _sessionHandled = false;
+  bool _navigated = false;
+  bool _notificationsStarted = false;
   late NotificationController notifC;
 
   @override
@@ -24,9 +29,21 @@ class _SplashScreenPageState extends State<SplashScreen> {
 
     notifC = context.read<NotificationController>();
 
-    final userProvider = context.read<UserProvider>();
+    final userProvider = context.watch<UserProvider>();
+    final links = context.watch<PublicLinksService?>();
 
     if (userProvider.isLoading) return;
+    final userId = userProvider.user?.id;
+    if (userId != null && !_notificationsStarted) {
+      _notificationsStarted = true;
+      unawaited(_initializeNotifications(userId));
+    }
+    if (links?.hasPending == true && !_navigated) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleStart();
+      });
+      return;
+    }
     if (_sessionHandled) return;
     _sessionHandled = true;
 
@@ -34,15 +51,12 @@ class _SplashScreenPageState extends State<SplashScreen> {
   }
 
   Future<void> _handleNavigation(UserProvider userProvider) async {
-    final navigator = Navigator.of(context);
     final user = userProvider.user;
 
     if (user != null) {
-      await notifC.load();
-      await notifC.initRealtime(user.id);
-
-      if (!mounted) return;
-      navigator.pushReplacementNamed('/home');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleStart();
+      });
     } else {
       await Future.delayed(const Duration(seconds: 2));
       if (!mounted) return;
@@ -53,8 +67,24 @@ class _SplashScreenPageState extends State<SplashScreen> {
     }
   }
 
+  Future<void> _initializeNotifications(String userId) async {
+    // Preserve notifications when a public link bypasses the welcome screen.
+    // Initialization must never hold up navigation on a slow connection.
+    try {
+      await Future<void>.delayed(Duration.zero);
+      await notifC.initRealtime(userId);
+    } catch (_) {
+      /* Notifications can refresh from their screen. */
+    }
+  }
+
   void _handleStart() {
+    if (_navigated) return;
+    _navigated = true;
     goToHome(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      PublicLinksService.instance.markNavigationReady();
+    });
   }
 
   @override
@@ -84,9 +114,13 @@ class _SplashScreenPageState extends State<SplashScreen> {
             ),
           ),
 
-          body: isLoading
+          body: isLoading || !_showButton
               ? const Center(
-                  child: CircularProgressIndicator(color: AppColors.pureWhite),
+                  child: AppLoader(
+                    fullscreen: false,
+                    compact: true,
+                    color: AppColors.pureWhite,
+                  ),
                 )
               : AnimatedOpacity(
                   duration: const Duration(milliseconds: 500),

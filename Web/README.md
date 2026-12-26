@@ -1,5 +1,17 @@
 # Tinku Web
 
+Las [fichas públicas con enlace y QR](../docs/public-links.md) están en
+`/p/[type]/[id]` y no exigen sesión. Incluyen previsualización social, imágenes,
+descarga de QR y acceso a la App. `/.well-known/assetlinks.json` se genera desde
+el contrato de enlaces para asociar el APK firmado con el dominio Web.
+`Spinner` reutiliza `Loader`; la [guía de estados de espera](../docs/loading-states.md)
+detalla los usos actuales y los indicadores aislados que conserva el panel.
+
+El [módulo de registradores](../docs/registrar-permissions.md) incorpora `/registros`
+para captación y revisión y `/equipo` para cuentas/capacidades. Admin gestiona su
+equipo; máster todos y mantiene `/usuarios` para cuentas generales y roles elevados.
+El registrador inicia en su bandeja y utiliza el formulario común de negocios.
+
 La [guía de operación actual](../docs/current-flow-maintenance.md) describe moderación de reseñas, revisión de pagos con banco/referencia y sesión segura. El refresh token se conserva en cookie HttpOnly mediante una función del mismo origen; el access token vive en memoria. Los tokens antiguos en localStorage se retiran y requieren iniciar sesión nuevamente una vez. La configuración de API existente se mantiene y las cargas siguen directas a API.
 
 El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) detalla los módulos, las páginas del panel por rol y las diferencias con App/API en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de Web.

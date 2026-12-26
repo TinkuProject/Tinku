@@ -174,7 +174,11 @@ class _LineList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (controller.loadingLines) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.darkBlue),
+        child: AppLoader(
+          fullscreen: false,
+          compact: true,
+          color: AppColors.darkBlue,
+        ),
       );
     }
 
@@ -332,7 +336,7 @@ class _TransportLineTile extends StatelessWidget {
                   const SizedBox(
                     width: 22,
                     height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppLoader(fullscreen: false, compact: true),
                   )
                 else
                   Checkbox(

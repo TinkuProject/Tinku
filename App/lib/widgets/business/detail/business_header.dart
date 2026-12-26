@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../common/loaders/app_loader.dart';
+import '../../common/network_image_with_loader.dart';
 import '../../../ui/themes/colors.dart';
 
 class BusinessHeader extends StatelessWidget {
@@ -10,6 +12,7 @@ class BusinessHeader extends StatelessWidget {
 
   final VoidCallback onBack;
   final VoidCallback onToggleFavorite;
+  final Widget? shareButton;
 
   const BusinessHeader({
     super.key,
@@ -20,6 +23,7 @@ class BusinessHeader extends StatelessWidget {
     required this.isLoading,
     required this.onBack,
     required this.onToggleFavorite,
+    this.shareButton,
   });
 
   @override
@@ -30,28 +34,30 @@ class BusinessHeader extends StatelessWidget {
           height: 320,
           width: double.infinity,
           child: isLoading
-              ? Container(
-            color: Colors.grey[200],
-          )
+              ? const AppLoader(
+                  fullscreen: false,
+                  compact: true,
+                  message: 'Cargando imágenes...',
+                )
               : images.isEmpty
               ? Container(
-            color: Colors.grey[300],
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.image_not_supported,
-              size: 80,
-              color: Colors.grey,
-            ),
-          )
+                  color: Colors.grey[300],
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.image_not_supported,
+                    size: 80,
+                    color: Colors.grey,
+                  ),
+                )
               : PageView.builder(
-            itemCount: images.length,
-            itemBuilder: (_, i) {
-              return Image.network(
-                images[i],
-                fit: BoxFit.cover,
-              );
-            },
-          ),
+                  itemCount: images.length,
+                  itemBuilder: (_, i) {
+                    return NetworkImageWithLoader(
+                      imageUrl: images[i],
+                      fit: BoxFit.cover,
+                    );
+                  },
+                ),
         ),
 
         Positioned(
@@ -66,6 +72,15 @@ class BusinessHeader extends StatelessWidget {
           ),
         ),
 
+        if (shareButton != null)
+          Positioned(
+            top: 40,
+            right: isOwner ? 16 : 72,
+            child: CircleAvatar(
+              backgroundColor: Colors.white,
+              child: shareButton,
+            ),
+          ),
         if (!isOwner)
           Positioned(
             top: 40,

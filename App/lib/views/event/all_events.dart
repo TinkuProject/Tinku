@@ -32,10 +32,8 @@ class _AllEventsPageState extends State<AllEventsPage> {
 
     final auth = context.read<UserProvider>().authService;
 
-    c = AllEventsController(
-      EventService(auth),
-      MediaService(auth),
-    )..addListener(_rebuild);
+    c = AllEventsController(EventService(auth), MediaService(auth))
+      ..addListener(_rebuild);
 
     Future.microtask(() => c.load());
 
@@ -56,9 +54,7 @@ class _AllEventsPageState extends State<AllEventsPage> {
   void _goToDetail(EventModel event) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => EventDetailPage(event: event),
-      ),
+      MaterialPageRoute(builder: (_) => EventDetailPage(event: event)),
     );
   }
 
@@ -78,141 +74,150 @@ class _AllEventsPageState extends State<AllEventsPage> {
     final events = c.events;
 
     return Scaffold(
-      appBar: const CustomAppBar(guideScreen: 'events', title: 'Eventos Disponibles'),
-      body: GuideTarget(id: 'events.content', child: loading
-          ? const AppLoader(message: 'Cargando eventos...')
-          : error != null && events.isEmpty
-              ? Center(
-                  child: TextButton.icon(
+      appBar: const CustomAppBar(
+        guideScreen: 'events',
+        title: 'Eventos Disponibles',
+      ),
+      body: GuideTarget(
+        id: 'events.content',
+        child: loading
+            ? const AppLoader(message: 'Cargando eventos...')
+            : error != null && events.isEmpty
+            ? Center(
+                child: TextButton.icon(
                   onPressed: c.load,
                   icon: const Icon(Icons.refresh),
                   label: Text(error),
-                ))
-              : events.isEmpty
-                  ? const Center(child: Text('No hay eventos disponibles'))
-                  : RefreshIndicator(
-                      onRefresh: () => c.load(),
-                      child: ListView.builder(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: events.length + (c.hasMore ? 1 : 0),
-                        padding: const EdgeInsets.all(12),
-                        itemBuilder: (context, index) {
-                          if (index == events.length) {
-                            return Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: c.loadingMore
-                                    ? const CircularProgressIndicator()
-                                    : TextButton.icon(
-                                        onPressed: c.loadMore,
-                                        icon: const Icon(Icons.expand_more),
-                                        label: Text(c.moreError ??
-                                            'Cargar más eventos'),
-                                      ),
-                              ),
-                            );
-                          }
-                          final event = events[index];
+                ),
+              )
+            : events.isEmpty
+            ? const Center(child: Text('No hay eventos disponibles'))
+            : AppLoader.refreshable(
+                onRefresh: () => c.load(),
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: events.length + (c.hasMore ? 1 : 0),
+                  padding: const EdgeInsets.all(12),
+                  itemBuilder: (context, index) {
+                    if (index == events.length) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: c.loadingMore
+                              ? const AppLoader(
+                                  fullscreen: false,
+                                  compact: true,
+                                )
+                              : TextButton.icon(
+                                  onPressed: c.loadMore,
+                                  icon: const Icon(Icons.expand_more),
+                                  label: Text(
+                                    c.moreError ?? 'Cargar más eventos',
+                                  ),
+                                ),
+                        ),
+                      );
+                    }
+                    final event = events[index];
 
-                          final medias = c.mediaByEvent[event.id] ?? [];
-                          final image = medias.isNotEmpty ? medias.first : null;
+                    final medias = c.mediaByEvent[event.id] ?? [];
+                    final image = medias.isNotEmpty ? medias.first : null;
 
-                          return GestureDetector(
-                            onTap: () => _goToDetail(event),
-                            child: Card(
-                              elevation: 6,
-                              margin: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                    return GestureDetector(
+                      onTap: () => _goToDetail(event),
+                      child: Card(
+                        elevation: 6,
+                        margin: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(16),
                               ),
+                              child: NetworkImageWithLoader(
+                                imageUrl: image?.url,
+                                width: double.infinity,
+                                height: 180,
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(16),
-                                    ),
-                                    child: NetworkImageWithLoader(
-                                      imageUrl: image?.url,
-                                      width: double.infinity,
-                                      height: 180,
+                                  Text(
+                                    event.name,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          event.name,
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          'Inicio: ${_formatDateTime(event.startDate)}',
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w500,
-                                            color: AppColors.darkBlue,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          'Fin: ${_formatDateTime(event.endDate)}',
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w500,
-                                            color: AppColors.darkBlue,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        if ((event.description ?? '')
-                                            .isNotEmpty) ...[
-                                          Text(
-                                            event.description!,
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 10),
-                                        ],
-                                        Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.location_on,
-                                              color: Colors.grey,
-                                              size: 16,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Expanded(
-                                              child: Text(
-                                                event.address,
-                                                style: const TextStyle(
-                                                  fontSize: 13,
-                                                  color: Colors.black54,
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'Inicio: ${_formatDateTime(event.startDate)}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.darkBlue,
                                     ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Fin: ${_formatDateTime(event.endDate)}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.darkBlue,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  if ((event.description ?? '').isNotEmpty) ...[
+                                    Text(
+                                      event.description!,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                  ],
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on,
+                                        color: Colors.grey,
+                                        size: 16,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          event.address,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.black54,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
                             ),
-                          );
-                        },
+                          ],
+                        ),
                       ),
-                    )),
+                    );
+                  },
+                ),
+              ),
+      ),
     );
   }
 }

@@ -68,7 +68,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const CustomAppBar(title: 'Estadísticas'),
-      body: RefreshIndicator(
+      body: AppLoader.refreshable(
         onRefresh: controller.load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

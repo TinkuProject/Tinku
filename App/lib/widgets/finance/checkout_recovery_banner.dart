@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../common/loaders/app_loader.dart';
 import 'package:provider/provider.dart';
 import '../../providers/user_provider.dart';
 import '../../services/checkout_attempt_store.dart';
@@ -80,7 +81,13 @@ class _CheckoutRecoveryBannerState extends State<CheckoutRecoveryBanner> {
                 ),
                 TextButton.icon(
                   onPressed: busy ? null : resume,
-                  icon: const Icon(Icons.restore),
+                  icon: busy
+                      ? const AppLoader(
+                          fullscreen: false,
+                          compact: true,
+                          message: 'Consultando pago...',
+                        )
+                      : const Icon(Icons.restore),
                   label: Text(busy ? 'Consultando…' : 'Retomar pago pendiente'),
                 ),
               ],

@@ -19,6 +19,19 @@ export const UPLOAD_POLICY = {
         "image"
       ],
       "requiredForReady": false
+    },
+    "registration_photo": {
+      "maxFiles": 6,
+      "mediaTypes": [
+        "image"
+      ]
+    },
+    "registration_evidence": {
+      "maxFiles": 1,
+      "mediaTypes": [
+        "image",
+        "file"
+      ]
     }
   },
   "image": {

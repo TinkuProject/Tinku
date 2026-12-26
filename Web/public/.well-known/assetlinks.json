@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tinku.tinkuapp",
+      "sha256_cert_fingerprints": [
+        "13:E3:97:42:11:72:1A:D6:A1:7A:11:8A:B4:AA:43:93:8F:32:0D:8E:C9:F9:91:BC:DC:18:F7:53:56:83:22:4A"
+      ]
+    }
+  }
+]

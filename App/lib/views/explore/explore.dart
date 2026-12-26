@@ -124,11 +124,12 @@ class _ExploreViewState extends State<_ExploreView> {
                   id: 'explore.filters',
                   child: _ExploreFilters(controller: controller),
                 ),
-                if (controller.filtering) const LinearProgressIndicator(),
+                if (controller.filtering)
+                  const AppLoader(fullscreen: false, compact: true),
 
                 /// 📜 CONTENIDO SCROLLEABLE
                 Expanded(
-                  child: RefreshIndicator(
+                  child: AppLoader.refreshable(
                     onRefresh: controller.refresh,
                     child: ListView(
                       controller: _scrollController,
@@ -232,7 +233,12 @@ class _ExploreViewState extends State<_ExploreView> {
                         if (controller.loadingMore)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 20),
-                            child: Center(child: CircularProgressIndicator()),
+                            child: Center(
+                              child: AppLoader(
+                                fullscreen: false,
+                                compact: true,
+                              ),
+                            ),
                           ),
 
                         const SizedBox(height: 24),

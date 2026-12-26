@@ -3,6 +3,9 @@ import crypto from "crypto";
 import jwt, { SignOptions } from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
 import { dbPool, query } from "../config/database.config";
+import { Actor } from '../helper/role.helper';
+import { auditAccount, withAccountAdministrator } from './account-administration.service';
+import { ACCESS_POLICY } from '../generated/access-policy';
 import { parseLocation } from "../utils/geoParser";
 import {
   RegisterDTO,
@@ -311,6 +314,7 @@ export class AuthService {
         id: profile.id,
         email: profile.email,
         role: profile.role,
+        auth_version: profile.auth_version ?? 0,
       },
       profile: this.sanitizeProfile(profile),
     };
@@ -394,6 +398,7 @@ export class AuthService {
         sub: profile.id,
         email: profile.email,
         role: profile.role,
+        auth_version: profile.auth_version ?? 0,
       },
       accessSecret,
       { expiresIn: accessTtl } as SignOptions
@@ -450,15 +455,24 @@ export class AuthService {
     };
   }
 
-  static async createUserByAdmin(data: AdminCreateUserDTO) {
-    const { role, status, email_verified, ...registration } = data;
-    const profile = await this.createLocalProfile(registration, {
-      role,
-      ...(status !== undefined ? { status } : {}),
-      emailVerified: email_verified ?? true,
-    });
+  static async createUserByAdmin(data: AdminCreateUserDTO, actor: Actor) {
+    return withAccountAdministrator(actor, async actorRole => {
+      if (actorRole !== 'master' && ['admin', 'master'].includes(data.role)) throw new AppError('Forbidden', 403);
+      if (data.email.toLowerCase().endsWith('@tinku.local')) throw new AppError('Forbidden', 403);
+      const { role, status, email_verified, ...registration } = data;
+      const profile = await this.createLocalProfile(registration, {
+        role,
+        ...(status !== undefined ? { status } : {}),
+        emailVerified: email_verified ?? true,
+      });
 
-    return this.sanitizeProfile(profile);
+      if (role === 'registrar') {
+        await query('INSERT INTO registrar_accounts(user_id,manager_id,created_by,capabilities) VALUES ($1,$2,$2,$3)',
+          [profile.id, actor.id, [...ACCESS_POLICY.defaults]]);
+      }
+      await auditAccount(actor.id, 'user_created', profile.id, { role });
+      return this.sanitizeProfile(profile);
+    });
   }
 
   static async login(data: LoginDTO) {

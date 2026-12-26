@@ -87,7 +87,9 @@ class BusinessFormLayout extends StatelessWidget {
               id: 'business-form.media',
               child: MediaPickerSection(
                 images: c.media.items,
-                onAdd: () => c.media.pickFiles(context),
+                onAdd: () => c.registrarService != null
+                    ? c.media.pickImagesFromGallery(context)
+                    : c.media.pickFiles(context),
                 onRemove: c.media.removeItem,
               ),
             ),

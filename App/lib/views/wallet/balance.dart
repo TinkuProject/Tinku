@@ -24,7 +24,6 @@ import '../../widgets/finance/payment_activity_tile.dart';
 import 'buy_coins_page.dart';
 import 'transactions_page.dart';
 import 'subscriptions_page.dart';
-import 'cashout_page.dart';
 
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
@@ -43,20 +42,30 @@ class _WalletPageState extends State<WalletPage> {
   Future<String>? _planFuture;
   String? _loadedUserId;
 
-  void _refreshWallet() {
+  Future<void> _refreshWallet() async {
     _walletFuture = _walletService.getMyWallet();
     _activityFuture = _activityService.getMineActivity(limit: 5);
     _planFuture = _planName();
     setState(() {});
+    // Each FutureBuilder renders its own failure; refresh ends with the request.
+    try {
+      await Future.wait<Object?>([
+        _walletFuture!,
+        _activityFuture!,
+        _planFuture!,
+      ]);
+    } catch (_) {
+      /* Rendered by the corresponding section. */
+    }
   }
 
   Future<void> _refreshWalletAfterPayment() async {
-    _refreshWallet();
+    await _refreshWallet();
 
     for (final delay in const [Duration(seconds: 2), Duration(seconds: 4)]) {
       await Future.delayed(delay);
       if (!mounted) return;
-      _refreshWallet();
+      await _refreshWallet();
     }
   }
 
@@ -91,13 +100,21 @@ class _WalletPageState extends State<WalletPage> {
         id: 'wallet.content',
         child: SafeArea(
           child: user == null
-              ? const AppLoader(message: 'Cargando monedero...')
+              ? up.isLoading
+                    ? const AppLoader(message: 'Cargando monedero...')
+                    : Center(
+                        child: TextButton(
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/login'),
+                          child: const Text(
+                            'Iniciá sesión para ver tu monedero',
+                          ),
+                        ),
+                      )
               : (_walletFuture == null || _activityFuture == null)
               ? const AppLoader(message: 'Cargando monedero...')
-              : RefreshIndicator(
-                  onRefresh: () async {
-                    _refreshWallet();
-                  },
+              : AppLoader.refreshable(
+                  onRefresh: _refreshWallet,
                   child: CustomScrollView(
                     slivers: [
                       SliverToBoxAdapter(
@@ -108,8 +125,16 @@ class _WalletPageState extends State<WalletPage> {
                             child: FutureBuilder<String>(
                               future: _planFuture,
                               builder: (context, snap) {
+                                if (snap.connectionState !=
+                                    ConnectionState.done) {
+                                  return const AppLoader(
+                                    fullscreen: false,
+                                    compact: true,
+                                    message: 'Cargando plan...',
+                                  );
+                                }
                                 return _PlanPill(
-                                  plan: snap.data ?? 'Cargando...',
+                                  plan: snap.data ?? 'Plan no disponible',
                                 );
                               },
                             ),
@@ -122,6 +147,26 @@ class _WalletPageState extends State<WalletPage> {
                           child: FutureBuilder<WalletModel?>(
                             future: _walletFuture,
                             builder: (context, snap) {
+                              if (snap.connectionState !=
+                                  ConnectionState.done) {
+                                return const SizedBox(
+                                  height: 188,
+                                  child: AppLoader(
+                                    fullscreen: false,
+                                    message: 'Cargando saldo...',
+                                  ),
+                                );
+                              }
+                              if (snap.hasError) {
+                                return Center(
+                                  child: TextButton(
+                                    onPressed: _refreshWallet,
+                                    child: const Text(
+                                      'No se pudo cargar el saldo. Reintentar',
+                                    ),
+                                  ),
+                                );
+                              }
                               final balance = snap.data?.balance;
 
                               return GuideTarget(
@@ -209,30 +254,6 @@ class _WalletPageState extends State<WalletPage> {
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: GuideTarget(
-                              id: 'wallet.cashout',
-                              child: OutlinedButton.icon(
-                                onPressed: () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const CashoutPage(),
-                                    ),
-                                  );
-                                  if (mounted) _refreshWallet();
-                                },
-                                icon: const Icon(Icons.currency_exchange),
-                                label: const Text('Retirar Tinkus'),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                       // Últimos movimientos
                       SliverToBoxAdapter(
                         child: Padding(
@@ -250,11 +271,16 @@ class _WalletPageState extends State<WalletPage> {
                                 ),
                                 const Spacer(),
                                 AnimatedRefreshIcon(
-                                  onTap: () {
+                                  onTap: () async {
                                     setState(() {
                                       _activityFuture = _activityService
                                           .getMineActivity(limit: 5);
                                     });
+                                    try {
+                                      await _activityFuture;
+                                    } catch (_) {
+                                      /* The FutureBuilder shows the error. */
+                                    }
                                   },
                                 ),
                               ],
@@ -270,7 +296,10 @@ class _WalletPageState extends State<WalletPage> {
                               child: Center(
                                 child: Padding(
                                   padding: EdgeInsets.only(top: 12),
-                                  child: CircularProgressIndicator(),
+                                  child: AppLoader(
+                                    fullscreen: false,
+                                    compact: true,
+                                  ),
                                 ),
                               ),
                             );
@@ -390,7 +419,7 @@ class _WalletBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final balanceText = balance == null
-        ? 'Cargando...'
+        ? 'Sin saldo disponible'
         : 'T. ${balance!.toStringAsFixed(1)}';
 
     return Container(

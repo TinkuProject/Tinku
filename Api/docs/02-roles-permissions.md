@@ -1,274 +1,104 @@
-# Roles y Permisos
-
-## Descripción
-
-El sistema de acceso de Tinku está diseñado para ser flexible, escalable y seguro.
-Se basa en una combinación de:
-
-* Roles base (definen el nivel general del usuario)
-* Permisos (definen acciones específicas)
-* Subroles o labels (agrupan permisos para facilitar gestión)
-
-La implementación HTTP calcula los permisos efectivos al autenticar cada request. Combina los permisos de `role_permissions` con los provenientes de `user_labels` y `label_permissions`. `permissionMiddleware` aplica políticas por código y `roleMiddleware` se conserva como adaptador compatible para las rutas existentes.
-
-Las verificaciones de propiedad se centralizan en `OwnershipService` y en los helpers de `role.helper.ts`. La interfaz nunca es la fuente de autorización.
-
----
-
-## Roles base
-
-### user
-Usuario final que consume contenido.
-
-Puede:
-* ver negocios, eventos y productos
-* realizar reservas
-* dejar reseñas
-* comprar y usar Tinkus
-
----
-
-### partner
-Usuario que gestiona contenido comercial.
-
-Puede:
-* crear y administrar negocios propios
-* crear productos, eventos, promociones y boosts
-* interactuar con usuarios desde su negocio
-
-Restricción:
-* solo puede operar sobre entidades propias
-
----
-
-### admin
-Usuario encargado de la operación del sistema.
-
-Puede:
-* gestionar contenido global
-* crear usuarios de cualquier rol
-* aprobar solicitudes (negocios, claims, etc.)
-* moderar contenido
-* crear contenido comercial sin cargo
-
-Excepción:
-* la creación de almacenes siempre cobra `business_create_cost`, también a admin/master
-
----
-
-### master
-Usuario con control sobre el sistema económico y configuraciones críticas.
-
-Puede:
-* gestionar coin_packages
-* gestionar cashout_packages
-* modificar configuraciones globales
-* supervisar auditoría
-* asignar permisos críticos
-* crear usuarios de cualquier rol
-* administrar contenido global sin cargo, excepto la creación de almacenes
-
----
-
-## Usuarios no autenticados (guest)
-
-Representa usuarios que acceden al sistema sin iniciar sesión.
-
-Puede:
-* ver negocios, eventos y contenido público
-* explorar la plataforma
-
-No puede:
-* realizar reservas
-* dejar reseñas
-* interactuar con contenido
-* comprar o usar Tinkus
-* acceder a información privada
-
-Regla:
-Todas las acciones que impliquen interacción requieren autenticación obligatoria.
-
----
-
-## Permisos
-
-Los permisos representan acciones específicas dentro del sistema.
-
-### Políticas HTTP base
-* `account.access`
-* `partner.access`
-* `payment_request.create`
-* `owned_content.manage`
-* `administration.manage`
-* `authorization.manage`
-
----
-
-### Pagos (entrada de dinero)
-* create_payment
-* approve_payment
-* view_payments
-
----
-
-### Retiros (salida de dinero)
-* approve_cashout
-
----
-
-### Economía
-* manage_coin_packages
-* manage_cashout_packages
-* manage_system_config
-* create_admin_adjustment
-* view_financial_transactions
-
----
-
-## Principios de diseño
-1. Los permisos son la fuente de verdad
-2. Los roles son una base inicial
-3. Los permisos son combinables
-4. No se debe confiar en roles sin validación de permisos
-5. Los permisos deben evaluarse en backend y reforzarse mediante RLS
-
-`roleMiddleware([...])` ya no compara directamente el rol: traduce las combinaciones heredadas a estas políticas. Las rutas nuevas deben utilizar `permissionMiddleware` explícitamente.
-
----
-
-## Subroles (Labels)
-
-Los labels permiten agrupar permisos bajo una identidad visual.
-
-Ejemplos:
-* Operario
-* Moderador
-* Soporte
-* Economía
-* Finanzas
-
-Características:
-* No afectan la lógica de negocio directa
-* Influyen en los permisos efectivos del usuario
-* Son utilizados para organización en el panel administrativo
-
----
-
-## Relación entre roles, permisos y labels
-
-Permisos efectivos de un usuario:
-* permisos del rol base
-* permisos de los labels asignados
-
----
-
-## Restricciones críticas
-
-Algunos permisos no deben ser delegables:
-* create_admin_adjustment
-* manage_system_config
-* manage_cashout_packages
-
----
-
-## Seguridad
-
-* Validación obligatoria en backend
-* No confiar en frontend
-* Auditoría obligatoria en acciones críticas
-* Validar autenticación antes de permitir cualquier acción de escritura
-* El registro público siempre crea un `user`, aunque el cliente intente enviar otro rol
-* `user` y `partner` sólo pueden editar sus propios datos mediante `/users/me`; no pueden cambiar `role` ni `status`
-* Los cambios de rol/estado y la creación de cuentas con roles elevados requieren admin/master
-* Las entidades de partner se validan por ownership en la API, además de las restricciones visuales de App
-* Sólo `master` puede modificar permisos o asignaciones de permisos a roles
-* Admin/master omiten ownership donde la política lo permite; la edición directa de eventos continúa reservada al creador
-
----
-
-# Matriz de permisos
-
-## user
-* create_payment
-* view_payments
-
----
-
-## partner
-
-* create_business
-* edit_business (propios)
-* create_event
-* edit_event (propios)
-* manage_reviews (propios)
-
----
-
-## admin (base)
-
-* approve_business
-* approve_claims
-* manage_reviews
-* view_payments
-* view_financial_transactions
-
----
-
-## admin + Operario
-
-* create_business
-* edit_business
-
----
-
-## admin + Moderador
-
-* manage_reviews
-* approve_claims
-
----
-
-## admin + Economía
-
-* approve_payment
-* view_payments
-* view_financial_transactions
-
----
-
-## admin + Finanzas
-
-* approve_cashout
-
----
-
-## master
-
-* manage_coin_packages
-* manage_cashout_packages
-* manage_system_config
-* create_admin_adjustment
-* approve_payment
-* approve_cashout
-* view_payments
-* view_financial_transactions
-
----
-
-## Reglas de la matriz
-
-1. Los roles base definen mínimos
-2. Los labels expanden permisos
-3. Ningún usuario debe tener permisos económicos críticos sin auditoría
-4. El rol master tiene control total sobre economía
-5. Admin nunca tiene control total sin labels
-
----
-
-## Buenas prácticas
-
-* No crear nuevos roles innecesarios
-* Usar permisos para flexibilidad
-* Usar labels para organización
-* Auditar todas las acciones económicas
-* Revisar periódicamente permisos asignados
+# Roles y permisos vigentes
+
+La [guía de registradores](../../docs/registrar-permissions.md) detalla pantallas,
+capacidades, estados y operación del equipo. Los
+[cargos y reglas comerciales](../../docs/business-rules.md) se mantienen aparte.
+
+## Roles
+
+| Rol | Alcance |
+|---|---|
+| `user` | Cuenta personal, compras, reservas e interacciones autenticadas. |
+| `partner` | Funciones comerciales propias, con titularidad y cargos. |
+| `registrar` | Captación de negocios/servicios, sobre fichas asignadas y según capacidades individuales. |
+| `admin` | Administración operativa; crea y gestiona registradores de su equipo. |
+| `master` | Control global, creación de roles elevados y gestión de autorización. |
+
+El invitado consulta contenido público sin ser un rol persistido. El registro
+público siempre crea `user`. Ser socio, tener permisos y tener una suscripción
+son conceptos distintos. No se agrega aquí la cuenta comercial por titular.
+
+## Autorización de peticiones
+
+1. `authMiddleware` verifica el JWT y consulta usuario activo/verificado y rol
+   actual en la base. Compara `auth_version` para rechazar sesiones revocadas.
+2. Para roles no registradores combina `role_permissions` con permisos de
+   `user_labels` y `label_permissions`. Las etiquetas agregan; no revocan.
+3. Para `registrar`, conserva acceso de cuenta y las capacidades permitidas de
+   `registrar_accounts`, solo con responsable administrativo activo. No hereda
+   administración general ni funciones comerciales por una etiqueta.
+4. `permissionMiddleware` aplica las capacidades HTTP generales. `roleMiddleware`
+   conserva la compatibilidad de rutas existentes. Las rutas de captación aplican
+   además rol real, capacidad, equipo, asignación, versión y estado en servicios.
+5. Los demás módulos conservan controles de propiedad, rol, estado y SQL.
+   La interfaz nunca sustituye la autorización del servidor.
+
+`authorization.manage` exige expresamente máster. La creación y modificación de
+cuentas administrativas también exige rol real en la política central, por lo que
+una etiqueta de administración general no permite crear admin/máster.
+
+## Capacidades HTTP generales
+
+| Código | Concesión inicial por rol |
+|---|---|
+| `account.access` | user, partner, registrar, admin, master |
+| `partner.access` | partner |
+| `payment_request.create` | user, partner |
+| `owned_content.manage` | partner, admin, master |
+| `administration.manage` | admin, master |
+| `authorization.manage` | master |
+
+La matriz muestra las concesiones de migración; las asignaciones efectivas
+residen en cada base. Máster no omite automáticamente controles de propiedad o
+transición ni hereda todo código comercial. Los permisos financieros granulares
+que no consumen rutas/servicios no deben presentarse como controles operativos.
+
+## Capacidades del registrador
+
+Se definen en [access/policy.json](../../contracts/access/policy.json), con salida
+generada para API, App y Web:
+
+- `registration.read_assigned`: base obligatoria.
+- `registration.create`: alta de fichas.
+- `registration.edit_assigned`: edición de borradores/propuestas asignadas.
+- `registration.submit`: envío a revisión.
+- `registration.attach_evidence`: carga de documentación privada.
+
+Las nuevas cuentas reciben la configuración inicial del contrato. Admin administra
+solo capacidades delegables de su equipo. Máster administra todos los equipos y
+puede cambiar de responsable a un registrador. La asignación de estas capacidades
+es independiente de las etiquetas globales, cuya gestión continúa reservada a máster.
+
+## Jerarquía de cuentas
+
+`withAccountAdministrator` relee al actor y serializa las mutaciones de cuentas;
+`assertAccountTarget` comprueba el destino. La creación administrativa aplica
+la misma jerarquía dentro de la transacción de alta, wallet y auditoría.
+
+- Admin puede crear cuentas comunes, socios y registradores, pero no admin/máster.
+- Admin no puede editar, promover, suspender o borrar otros admin/máster, ni operar
+  sobre registradores de otro equipo mediante rutas genéricas.
+- Máster puede crear cualquier perfil y administrar sus roles/estados. Al convertir
+  una cuenta existente en registrador, la misma transacción asigna al máster como
+  responsable y las capacidades iniciales; luego puede cambiar su equipo.
+- Las cuentas `@tinku.local` y la propia eliminación permanecen protegidas.
+- PostgreSQL impide quitar al último máster activo y verificado.
+- La baja de registrador se hace suspendiendo; no se elimina su historial.
+- Cambios de acceso incrementan la versión de sesión y revocan refresh tokens.
+- `/users/me` sigue impidiendo cambiar rol o estado.
+
+Web reserva `/usuarios` a máster y ofrece `/equipo` para la gestión limitada de
+registradores. App dispone de la misma gestión y de una sección general de cuentas
+para máster. Las comprobaciones por rol en las interfaces complementan las del servidor.
+
+## Titularidad y captación
+
+La ficha registra creador y responsable, independientes del dueño del negocio.
+El borrador no es una publicación. Solo administración aprueba y publica una ficha
+sin dueño; el registrador no obtiene acceso comercial por haberla cargado.
+Los cambios sobre un negocio publicado requieren revisión nueva y comparación
+contra su versión publicada anterior.
+
+Los helpers de `role.helper.ts` y los servicios conservan las reglas de propiedad
+de los otros módulos. Admin/máster omiten titularidad solo donde el flujo lo admite.
+Otorgar una capacidad no modifica automáticamente cobros, propiedad ni estados.

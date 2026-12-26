@@ -1,5 +1,15 @@
 # Tinku App
 
+Las fichas tienen [enlaces públicos y QR](../docs/public-links.md), con recepción
+de enlaces en Android y apertura de los detalles existentes. Las esperas usan
+el `AppLoader` existente, incluidas cargas pequeñas y actualización por arrastre;
+ver [inventario y mantenimiento](../docs/loading-states.md).
+
+El [módulo de registradores](../docs/registrar-permissions.md) ofrece fichas asignadas,
+borradores, fotos, ubicación, horarios/redes, documentación privada y envío a revisión.
+Admin gestiona su equipo y sus capacidades; máster todos y la administración general
+de cuentas. Se accede desde Inicio/Cuenta o el menú lateral según el perfil.
+
 La [guía de operación actual](../docs/current-flow-maintenance.md) explica la denuncia/moderación de reseñas, eventos finalizados por categoría y recuperación de compras después de cerrar App. Las pantallas de compra conservan un intento por cuenta en almacenamiento seguro y ofrecen retomarlo consultando primero el estado en API.
 
 El [catálogo funcional en PDF](../docs/Tinku-functional-catalog.pdf) describe las funciones, flujos, roles y diferencias entre App, Web y API en la fecha de su edición. Esta guía desarrolla la implementación y ejecución de Flutter.
@@ -60,6 +70,19 @@ El login acepta email o nombre de usuario. **Recordarme** está activo por defec
 El registro conserva la validación de usuario, email, contraseña y confirmación, y continúa con la verificación por correo. Antes del registro manual o con Google, el usuario debe marcar la aceptación. Los enlaces **Términos** y **Política de privacidad** abren el documento actual utilizado por Tinku; `lib/config/legal_links.dart` centraliza su dirección y también alimenta Acerca de. La casilla es un requisito de la interfaz; no agrega un registro legal versionado en API.
 
 `lib/helpers/auth_navigation_helper.dart` comparte la aplicación de la sesión y el regreso al inicio para login y registro con Google. Un fallo al consultar notificaciones no bloquea una sesión válida. La API mantiene la autenticación y autorización existentes; este diseño no requiere migraciones.
+
+## Ventas y logística
+
+Para Ventas, publicaciones, pedidos y logística, ver [flujos móviles de ventas](../docs/mobile-sales.md).
+
+## Retiros de Tinkus
+
+Cashout no está habilitado para el lanzamiento: el monedero, el menú administrativo
+y el recorrido demo no ofrecen solicitar ni aprobar retiros. Las pantallas y modelos
+se conservan para la integración futura, sin acceso desde la navegación actual.
+Las notificaciones antiguas de retiros llevan al monedero. La API también bloquea
+creación y aprobación con `503`, incluso desde APK anteriores; conserva consulta
+histórica y rechazo administrativo por API. Ver [reglas actuales](../docs/business-rules.md#10-cashout-y-saldos).
 
 ## Tecnologias
 

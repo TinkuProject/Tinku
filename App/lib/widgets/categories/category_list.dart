@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -21,7 +22,6 @@ class CategoryList extends StatefulWidget {
 }
 
 class _CategoryListState extends State<CategoryList> {
-
   @override
   void initState() {
     super.initState();
@@ -46,13 +46,11 @@ class _CategoryListState extends State<CategoryList> {
     final controller = context.watch<CategoryController>();
 
     if (controller.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoader(fullscreen: false, compact: true));
     }
 
     if (controller.categories.isEmpty) {
-      return const Center(
-        child: Text('No hay categorías disponibles.'),
-      );
+      return const Center(child: Text('No hay categorías disponibles.'));
     }
 
     return ListView.separated(

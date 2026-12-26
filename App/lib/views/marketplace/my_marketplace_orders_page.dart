@@ -205,7 +205,7 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
                 ),
               )
             else
-              RefreshIndicator(
+              AppLoader.refreshable(
                 onRefresh: () => _load(reset: true),
                 child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
@@ -218,9 +218,13 @@ class _MyMarketplaceOrdersPageState extends State<MyMarketplaceOrdersPage> {
                           onPressed: loadingMore
                               ? null
                               : () => _load(reset: false),
-                          child: Text(
-                            loadingMore ? 'Cargando...' : 'Cargar más',
-                          ),
+                          child: loadingMore
+                              ? const AppLoader(
+                                  fullscreen: false,
+                                  compact: true,
+                                  message: 'Cargando compras...',
+                                )
+                              : const Text('Cargar más'),
                         ),
                       );
                     }

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../ui/themes/colors.dart';
+import 'loaders/app_loader.dart';
 
 class AnimatedRefreshIcon extends StatefulWidget {
-  final VoidCallback onTap;
+  final Future<void> Function() onTap;
   final IconData icon;
   final double size;
   final Color? color;
@@ -21,78 +22,35 @@ class AnimatedRefreshIcon extends StatefulWidget {
   State<AnimatedRefreshIcon> createState() => _AnimatedRefreshIconState();
 }
 
-class _AnimatedRefreshIconState extends State<AnimatedRefreshIcon>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+class _AnimatedRefreshIconState extends State<AnimatedRefreshIcon> {
+  bool _busy = false;
 
-  bool _isAnimating = false;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _isAnimating = false;
-      }
-    });
+  Future<void> _refresh() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onTap();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handleTap() {
-    if (_isAnimating) return;
-
-    _isAnimating = true;
-
-    widget.onTap();
-    _controller.forward(from: 0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = widget.color ?? AppColors.textSecondary;
-
-    return Semantics(
-      button: true,
-      label: widget.tooltip,
-      child: Tooltip(
-        message: widget.tooltip,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: _handleTap,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  return Transform.rotate(
-                    angle: _controller.value * 6.28319,
-                    child: child,
-                  );
-                },
-                child: Icon(
-                  widget.icon,
-                  size: widget.size,
-                  color: color,
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) => IconButton(
+    tooltip: widget.tooltip,
+    onPressed: _busy ? null : _refresh,
+    icon: _busy
+        ? AppLoader(
+            fullscreen: false,
+            compact: true,
+            size: widget.size,
+            color: widget.color,
+            message: widget.tooltip,
+          )
+        : Icon(
+            widget.icon,
+            size: widget.size,
+            color: widget.color ?? AppColors.textSecondary,
           ),
-        ),
-      ),
-    );
-  }
+  );
 }

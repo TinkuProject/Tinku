@@ -1,6 +1,29 @@
 # Tinku Monorepo
 
+Los [enlaces públicos y QR](docs/public-links.md) permiten compartir fichas de
+negocios/servicios, eventos, turismo y productos publicados, abrirlas en App o
+consultarlas sin sesión en Web. La [guía de estados de espera](docs/loading-states.md)
+describe la animación móvil compartida, el inventario por vista y el manejo Web.
+
 Repositorio para la API Node.js, la aplicación Flutter para Android y la web pública (landing y panel) de Tinku.
+
+## Reglas de negocio vigentes
+
+La [guía de reglas de negocio](docs/business-rules.md) detalla cobros y exenciones
+por rol, primer negocio, aprobación, imágenes/reintentos, productos y Marketplace,
+almacenes/retiros, pagos, suscripciones, permisos y propuestas todavía pendientes.
+Actualmente el socio paga la creación de negocios **desde el primero**, según
+`business_create_cost` (valor inicial: 25 Tinkus). Admin/máster no pagan ese alta;
+la creación de almacenes sí cobra incluso a esos roles. La propuesta de primer
+negocio gratuito para socios aún no está implementada. El canal de captación del
+registrador es independiente y no debita su wallet.
+
+La [guía de registradores y permisos](docs/registrar-permissions.md) detalla la
+jerarquía implementada: admin crea y gestiona registradores de su equipo; máster
+administra todos los equipos y crea roles elevados. En App se accede desde
+**Fichas de captación** y **Registradores**; en Web desde `/registros` y `/equipo`.
+Las fichas pasan por borrador, envío y revisión; solo la aprobación publica el
+negocio. La documentación adjunta es privada y la carga no otorga titularidad.
 
 ## Resumen de funcionalidades
 
@@ -24,14 +47,14 @@ El [catálogo funcional completo en PDF](docs/Tinku-functional-catalog.pdf) desc
 | Turismo | Lugares con ubicación, categorías, imágenes, horarios e interacciones; búsqueda por intereses y `#etiquetas`, filtros y etiquetas tocables para descubrir destinos. | Exploración App; administración App/Web/API. |
 | Transporte | Tipos de vehículo, líneas, puntos ordenados de ida/vuelta, edición/reordenamiento, varias líneas en mapa y relaciones cercanas a entidades. | Consulta pública App; administración Web/API. Sin seguimiento vehicular en vivo. |
 | Marketplace | Buscar/filtrar productos; publicar stock y precio en Tinkus, estimar cargos, pausar/actualizar y consultar historial; comprar y seguir pedidos. | Catálogo público App; compras con sesión y gestión comercial de socios. |
-| Preparación y retiro | Tienda y almacén: marcado de pedido listo, vigencia, código/QR exclusivo del comprador, validación de entrega, liquidación del vendedor y recompensa logística cuando corresponde. | Mis compras, Pedidos recibidos y Almacenes → Pedidos para retirar en App; control en API. |
+| Preparación y retiro | Tienda y almacén: marcado de pedido listo, vigencia, código/QR exclusivo del comprador, consulta previa y confirmación de entrega, liquidación del vendedor y recompensa logística cuando corresponde. | Mis compras, Ventas → Pedidos y Almacenes → Entregas a compradores; control en API. |
 | Constancia del producto | Foto opcional previa al retiro, privada, con fecha/autor/huella e inmutable después de guardarse. | Comprador y responsables autorizados de tienda/almacén/administración. |
 | Cancelaciones | Cancelación/rechazo según estado, motivos, incidencias, vencimiento de retiros, devolución y liberación de stock/reservas. | App y operaciones administrativas API. |
 | Almacenes e inventario | Alta y aprobación, vínculos comerciales, solicitudes de stock, envío y recepción, zonas/estantes, existencias, reservas e historial. | Socio propietario en App; revisión administrativa y API. |
 | Monedero | Saldo, movimientos, actividad financiera agregada/paginada, paquetes Tinku, cargos, recompensas y devoluciones. | App y API; configuración/revisión económica en el panel autorizado. |
 | Pagos | Cotización del servidor, condiciones comerciales capturadas, comprobantes privados, revisión manual y Stripe con webhook/idempotencia. | Checkout App; revisión Web; confirmación y beneficios en API. |
 | Suscripciones y socio | Planes, duración/beneficios, suscripción vigente, compra, mantenimiento administrativo y solicitud de cambio a socio. | App, catálogos/revisión Web y API; sin cobro recurrente automático implícito. |
-| Cashout | Paquetes, solicitud de retiro, revisión, referencia/motivo, descuento al aprobar y auditoría. El pago externo se gestiona manualmente. | App de usuario y administración; paquetes y operaciones en API. |
+| Cashout (no habilitado) | Base técnica conservada para una integración futura. La API bloquea nuevas solicitudes y aprobaciones; conserva consulta y rechazo de solicitudes previas. | Sin accesos de retiro ni aprobación en App; pendiente de integración del desembolso. |
 | Interacciones | Favoritos, lugares visitados, puntuaciones/comentarios, respuesta del responsable y moderación admitida por el servicio. | App y API; revisión según permisos. |
 | Métricas y auditoría | [Estadísticas por negocio](docs/business-analytics.md) en App/Web: períodos de 7/30/90 días, comparación y gráfico diario de alcance, aperturas y acciones; Dashboard general, pendientes, economía, tendencias, calidad de datos y auditoría filtrable. | Socio sobre contenido propio y administración sobre su alcance autorizado. |
 | Notificaciones | Listado, contador, lectura/borrado, navegación al contenido, tokens de dispositivo y cola/reintentos push mediante FCM. | App y API; requiere proveedor/permisos para push. |
@@ -41,6 +64,12 @@ El [catálogo funcional completo en PDF](docs/Tinku-functional-catalog.pdf) desc
 | Plataforma y operación | Adjuntos por contexto, contratos compartidos, migraciones, mantenimiento, healthchecks y distribución del APK. | API, tooling y workflows del monorepo. |
 
 La **App** concentra la experiencia de exploración, compra y operación de socios y almacenes. La **Web** ofrece la landing, la descarga del APK y el panel de gestión. La **API** centraliza datos, validaciones, permisos, cobros y transiciones de los flujos; cada cliente conserva su interfaz. Los detalles por plataforma se encuentran en [App](App/README.md), [Web](Web/README.md) y [API](Api/README.md).
+
+Los [flujos móviles de ventas y logística](docs/mobile-sales.md) reúnen Pedidos y
+Productos, bandejas por tarea, detalle de pedido, publicación en una sola pantalla
+con resumen del cargo y almacenes separados en Recepciones, Envíos, Almacenes y
+Ajustes. El negocio seleccionado se recuerda por cuenta; la entrega requiere
+confirmación después de consultar el QR o clave.
 
 En App, **Comenzar aventura** y **Explorar sin iniciar sesión** abren el inicio público. El menú ofrece **Inicio**, **Negocios** y **Marketplace** también a invitados. Se puede consultar el catálogo; comprar y gestionar pedidos requiere iniciar sesión.
 

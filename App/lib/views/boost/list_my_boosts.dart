@@ -173,7 +173,7 @@ class _ListMyBoostsPageState extends State<ListMyBoostsPage> {
     }).toList();
 
     filtered.sort(
-          (a, b) => sortOrder == "desc"
+      (a, b) => sortOrder == "desc"
           ? b.startDate.compareTo(a.startDate)
           : a.startDate.compareTo(b.startDate),
     );
@@ -200,81 +200,82 @@ class _ListMyBoostsPageState extends State<ListMyBoostsPage> {
               Expanded(
                 child: filtered.isEmpty
                     ? isFilteredEmpty
-                    ? FilteredEmptyState(
-                  title: "No hay resultados",
-                  subtitle: "Prueba cambiando los filtros",
-                  onAction: () {
-                    setState(() {
-                      filterStatus = "todos";
-                      sortOrder = "desc";
-                    });
-                  },
-                )
-                    : InitialEmptyState(
-                  icon: Icons.campaign,
-                  title: "No tienes impulsos",
-                  description:
-                  "Crea tu primer impulso para destacar tu negocio o evento.",
-                  actionLabel: "Crear impulso",
-                  onCreate: _createBoost,
-                )
-                    : RefreshIndicator(
-                  onRefresh: c.loadMine,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
-                    itemCount: filtered.length,
-                    itemBuilder: (_, i) {
-                      final boost = filtered[i];
-                      final amount = c.getEstimatedAmount(boost);
-                      final data = c.getCardData(boost.id);
+                          ? FilteredEmptyState(
+                              title: "No hay resultados",
+                              subtitle: "Prueba cambiando los filtros",
+                              onAction: () {
+                                setState(() {
+                                  filterStatus = "todos";
+                                  sortOrder = "desc";
+                                });
+                              },
+                            )
+                          : InitialEmptyState(
+                              icon: Icons.campaign,
+                              title: "No tienes impulsos",
+                              description:
+                                  "Crea tu primer impulso para destacar tu negocio o evento.",
+                              actionLabel: "Crear impulso",
+                              onCreate: _createBoost,
+                            )
+                    : AppLoader.refreshable(
+                        onRefresh: c.loadMine,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                          itemCount: filtered.length,
+                          itemBuilder: (_, i) {
+                            final boost = filtered[i];
+                            final amount = c.getEstimatedAmount(boost);
+                            final data = c.getCardData(boost.id);
 
-                      final title = (data?['title'] as String?) ?? 'Impulso';
-                      final image = (data?['image'] as String?) ?? '';
+                            final title =
+                                (data?['title'] as String?) ?? 'Impulso';
+                            final image = (data?['image'] as String?) ?? '';
 
-                      final canDelete = boost.status == PromotionStatus.active;
+                            final canDelete =
+                                boost.status == PromotionStatus.active;
 
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: EntityManageCard(
-                          title: title,
-                          imageUrl: image,
-                          category: "Impulso",
-                          location: null,
-                          organizer: null,
-                          statusLabel: promotionStatusLabel(boost.status),
-                          statusColor: promotionStatusColor(boost.status),
-                          statusIcon: promotionStatusIcon(boost.status),
-                          statusSubtitle: null,
-                          extraContent: ManagePeriodCostInfo(
-                            startDate: boost.startDate,
-                            endDate: boost.endDate,
-                            amount: amount,
-                            amountSuffix: "Tinkus",
-                          ),
-                          onTap: null,
-                          onEdit: null,
-                          onDelete: canDelete
-                              ? () => _deleteBoost(boost.id)
-                              : null,
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: EntityManageCard(
+                                title: title,
+                                imageUrl: image,
+                                category: "Impulso",
+                                location: null,
+                                organizer: null,
+                                statusLabel: promotionStatusLabel(boost.status),
+                                statusColor: promotionStatusColor(boost.status),
+                                statusIcon: promotionStatusIcon(boost.status),
+                                statusSubtitle: null,
+                                extraContent: ManagePeriodCostInfo(
+                                  startDate: boost.startDate,
+                                  endDate: boost.endDate,
+                                  amount: amount,
+                                  amountSuffix: "Tinkus",
+                                ),
+                                onTap: null,
+                                onEdit: null,
+                                onDelete: canDelete
+                                    ? () => _deleteBoost(boost.id)
+                                    : null,
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
-                ),
+                      ),
               ),
             ],
           ),
-          if (isLoading)
-            const AppLoader(message: "Cargando tus impulsos..."),
+          if (isLoading) const AppLoader(message: "Cargando tus impulsos..."),
         ],
       ),
       floatingActionButton: filtered.isEmpty
           ? null
           : AppFAB(
-        icon: Icons.add,
-        label: "Crear impulso",
-        onPressed: _createBoost,
-      ),
+              icon: Icons.add,
+              label: "Crear impulso",
+              onPressed: _createBoost,
+            ),
     );
   }
 }

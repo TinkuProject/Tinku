@@ -1,6 +1,7 @@
-import '../../widgets/guides/guide_widgets.dart';
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../components/utils.dart';
 import '../../controllers/marketplace/marketplace_controller.dart';
@@ -12,41 +13,97 @@ import '../../providers/user_provider.dart';
 import '../../services/business_service.dart';
 import '../../services/marketplace_service.dart';
 import '../../services/product_service.dart';
-import '../../services/warehouse_service.dart';
 import '../../ui/themes/colors.dart';
-import '../../widgets/common/empty/app_empty.dart';
-import '../../widgets/common/loaders/app_loader.dart';
+import '../../widgets/common/app_tabs.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
+import '../../widgets/guides/guide_widgets.dart';
 import '../../widgets/selectors/business_filter_select.dart';
+import '../business/products/product_form.dart';
+import '../business/products/list_my_products.dart';
+import 'marketplace_sales_orders_page.dart';
+import 'publication_editor_page.dart';
+import 'warehouses_page.dart';
 
 class MyMarketplacePage extends StatefulWidget {
   const MyMarketplacePage({super.key});
-
   @override
   State<MyMarketplacePage> createState() => _MyMarketplacePageState();
 }
 
-class _MyMarketplacePageState extends State<MyMarketplacePage> {
-  late MarketplaceController c;
-  late WarehouseService warehouseService;
+class _MyMarketplacePageState extends State<MyMarketplacePage>
+    with SingleTickerProviderStateMixin {
+  late final MarketplaceController c;
+  late final MarketplaceService service;
+  late final TabController tabs;
+  late final String preferenceKey;
+  bool publicationsOnly = false;
+  bool hasWarehouse = false;
+  int warehousePending = 0;
+  bool summaryFailed = false;
 
   @override
   void initState() {
     super.initState();
-    final auth = context.read<UserProvider>().authService;
-    warehouseService = WarehouseService(auth);
+    final user = context.read<UserProvider>();
+    preferenceKey = 'sales_business_${user.user?.id}';
+    final auth = user.authService;
+    service = MarketplaceService(auth);
     c = MarketplaceController(
-      MarketplaceService(auth),
+      service,
       ProductService(auth),
       BusinessService(auth),
     )..addListener(_rebuild);
-    Future.microtask(c.loadMine);
+    tabs = TabController(length: 2, vsync: this)..addListener(_rebuild);
+    Future.microtask(_initialize);
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      c.selectedBusinessId = preferences.getInt(preferenceKey) ?? 0;
+    } catch (_) {
+      /* Preferences must not prevent opening sales. */
+    }
+    if (!mounted) return;
+    await Future.wait([c.loadMine(), _loadSummary()]);
+    if (!mounted) return;
+    if (c.error == null &&
+        !c.businessSelectorItems.containsKey(c.selectedBusinessId)) {
+      _selectBusiness(0);
+    }
+  }
+
+  Future<void> _loadSummary() async {
+    try {
+      final summary = await service.getWarehouseWorkSummary();
+      if (mounted) {
+        setState(() {
+          hasWarehouse = summary.hasWarehouse;
+          warehousePending = summary.pendingCount;
+          summaryFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => summaryFailed = true);
+    }
+  }
+
+  Future<void> _selectBusiness(int id) async {
+    c.setSelectedBusiness(id);
+    try {
+      await (await SharedPreferences.getInstance()).setInt(preferenceKey, id);
+    } catch (_) {
+      /* Selection still works for this session. */
+    }
   }
 
   @override
   void dispose() {
     c.removeListener(_rebuild);
     c.dispose();
+    tabs.removeListener(_rebuild);
+    tabs.dispose();
     super.dispose();
   }
 
@@ -54,777 +111,417 @@ class _MyMarketplacePageState extends State<MyMarketplacePage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _openPublishSheet() async {
-    final product = await showModalBottomSheet<ProductModel>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (_) => _ProductPicker(products: c.myProducts),
-    );
-
-    if (!mounted || product == null) return;
-    if (!await _ensureFulfillmentConfigured(product.businessId)) return;
-
-    final data = await _showPublicationEditor(
-      title: 'Stock a publicar',
-      product: product,
-    );
-    if (data == null) return;
-
-    final estimate = await _estimateOrNotify(product, data);
-    if (estimate == null) return;
-
-    final confirmed = await _confirmPublication(
-      title: 'Confirmar publicación',
-      data: data,
-      estimate: estimate,
-      previousCharged: 0,
-    );
-    if (confirmed != true) return;
-
-    try {
-      await c.publishProduct(
-        product,
-        data.stock,
-        unitTinkuPrice: data.unitTinkuPrice,
-      );
-      showSnackbar('Producto publicado en marketplace.');
-    } catch (e) {
-      showSnackbar(userFacingError(e), isError: true);
-    }
-  }
-
-  Future<void> _editStock(MarketplacePublicationModel publication) async {
-    final product = ProductModel(
-      id: publication.productId,
-      businessId: publication.businessId,
-      categoryId: 0,
-      name: publication.productName,
-      price: null,
-      tinkuPrice: publication.unitTinkuPrice?.toDouble(),
-      stock: null,
-      status: ProductStatus.active,
-      createdAt: DateTime.now(),
-    );
-    if (!await _ensureFulfillmentConfigured(product.businessId)) return;
-
-    final data = await _showPublicationEditor(
-      title: 'Actualizar publicación',
-      product: product,
-      initial: _PublicationFormData(
-        stock: publication.publishedStock,
-        unitTinkuPrice: publication.unitTinkuPrice,
-      ),
-    );
-    if (data == null) return;
-
-    final estimate = await _estimateOrNotify(product, data);
-    if (estimate == null) return;
-
-    final confirmed = await _confirmPublication(
-      title: 'Confirmar actualización',
-      data: data,
-      estimate: estimate,
-      previousCharged: publication.chargedTinkus,
-    );
-    if (confirmed != true) return;
-
-    try {
-      await c.updateStock(
-        publication,
-        data.stock,
-        unitTinkuPrice: data.unitTinkuPrice,
-      );
-      showSnackbar('Publicación actualizada.');
-    } catch (e) {
-      showSnackbar(userFacingError(e), isError: true);
-    }
-  }
-
-  Future<_PublicationFormData?> _showPublicationEditor({
-    required String title,
-    required ProductModel product,
-    _PublicationFormData? initial,
+  Future<void> _publish({
+    ProductModel? product,
+    MarketplacePublicationModel? publication,
   }) async {
-    return showDialog<_PublicationFormData>(
-      context: context,
-      builder: (_) => _PublicationEditorDialog(
-        key: ValueKey(
-          "${product.id}-${initial?.stock ?? 'new'}-${initial?.unitTinkuPrice ?? 'new'}",
+    if (c.loading || c.saving) return;
+    final products = c.myProducts
+        .where(
+          (p) =>
+              c.selectedBusinessId == 0 || p.businessId == c.selectedBusinessId,
+        )
+        .toList();
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PublicationEditorPage(
+          products: products,
+          product: product,
+          publication: publication,
         ),
-        title: title,
-        product: product,
-        initial: initial,
       ),
     );
+    if (!mounted || result != true) return;
+    await c.refreshMine();
+    if (mounted) showSnackbar('Publicación guardada.');
   }
 
-  Future<MarketplacePublicationEstimateModel?> _estimateOrNotify(
-    ProductModel product,
-    _PublicationFormData data,
-  ) async {
-    try {
-      return await c.estimatePublication(
-        product: product,
-        stock: data.stock,
-        unitTinkuPrice: data.unitTinkuPrice,
+  Future<void> _productForm({ProductModel? product}) async {
+    int? businessId =
+        product?.businessId ??
+        (c.selectedBusinessId == 0 ? null : c.selectedBusinessId);
+    businessId ??= await showDialog<int>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: const Text('¿A qué negocio pertenece?'),
+        children: c.businesses
+            .map(
+              (b) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(dialog, b.id),
+                child: Text(b.name),
+              ),
+            )
+            .toList(),
+      ),
+    );
+    if (!mounted || businessId == null) return;
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ProductFormPage(businessId: businessId!, product: product),
+      ),
+    );
+    if (mounted && result == true) await c.refreshMine();
+  }
+
+  Future<void> _status(MarketplacePublicationModel item, String status) async {
+    if (c.saving) return;
+    if (status == 'archived') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Archivar publicación'),
+          content: Text(
+            'Se quitará ${item.productName} del catálogo público. El producto seguirá en tu catálogo.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Volver'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Archivar'),
+            ),
+          ],
+        ),
       );
+      if (confirmed != true || !mounted) return;
+    }
+    try {
+      await c.updateStatus(item, status);
     } catch (e) {
-      showSnackbar(userFacingError(e), isError: true);
-      return null;
+      if (mounted) showSnackbar(userFacingError(e), isError: true);
     }
   }
 
-  Future<bool> _ensureFulfillmentConfigured(int businessId) async {
-    try {
-      final fulfillment =
-          await warehouseService.getBusinessFulfillment(businessId);
-      final hasWarehouse =
-          fulfillment.warehouseDelivery && fulfillment.warehouses.isNotEmpty;
-
-      if (fulfillment.pickupInStore || hasWarehouse) return true;
-
-      showSnackbar(
-        'Configura retiro en tienda o un almacén antes de publicar productos.',
-        isError: true,
-      );
-      return false;
-    } catch (_) {
-      showSnackbar(
-        'No se pudo revisar la configuración de retiro del negocio.',
-        isError: true,
-      );
-      return false;
-    }
-  }
-
-  Future<bool?> _confirmPublication({
-    required String title,
-    required _PublicationFormData data,
-    required MarketplacePublicationEstimateModel estimate,
-    required int previousCharged,
-  }) {
-    final additional = estimate.costTinkus > previousCharged
-        ? estimate.costTinkus - previousCharged
-        : 0;
-    final percent = (estimate.serviceFeeRate * 100).toStringAsFixed(0);
-    return showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _ConfirmRow(label: 'Stock', value: '${data.stock}'),
-            if (data.unitTinkuPrice != null)
-              _ConfirmRow(
-                label: 'Precio ingresado',
-                value:
-                    '${data.unitTinkuPrice} -> ${estimate.displayUnitTinkuPrice ?? '-'} Tinkus',
-              ),
-            _ConfirmRow(label: 'Incremento al comprador', value: '$percent%'),
-            _ConfirmRow(
-              label: 'Costo de publicación',
-              value: '${estimate.costTinkus} Tinkus',
-            ),
-            _ConfirmRow(
-              label: 'A descontar ahora',
-              value: '$additional Tinkus',
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'El incremento lo paga el comprador. Tu precio base se respeta; este costo corresponde solo a publicar el producto.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Si reduces stock o precio no se devuelve el monto ya invertido.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-          ],
+  ProductModel _productFor(MarketplacePublicationModel item) =>
+      c.myProducts.firstWhere(
+        (p) => p.id == item.productId,
+        orElse: () => ProductModel(
+          id: item.productId,
+          businessId: item.businessId,
+          categoryId: 0,
+          name: item.productName,
+          tinkuPrice: item.unitTinkuPrice?.toDouble(),
+          status: ProductStatus.active,
+          createdAt: DateTime.now(),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Aceptar'),
-          ),
-        ],
+      );
+
+  Future<void> _warehouse({bool deliveries = false}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => deliveries
+            ? const MarketplaceSalesOrdersPage(warehouseOrders: true)
+            : WarehousesPage(
+                businessId: c.selectedBusinessId == 0
+                    ? null
+                    : c.selectedBusinessId,
+                initialTask: WarehouseTask.settings,
+              ),
       ),
     );
+    if (mounted) await _loadSummary();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final visibleMine = c.visibleMine;
-
-    return Scaffold(
-      appBar: CustomAppBar(guideScreen: 'sales',
-        title: 'Ventas',
-        subtitle: 'Publicaciones del marketplace',
-        actions: [
-          IconButton(
-            tooltip: 'Pedidos recibidos',
-            icon: const Icon(Icons.receipt_long_outlined),
-            onPressed: () => Navigator.pushNamed(
-              context,
-              '/marketplaceSalesOrders',
-            ),
-          ),
-          GuideTarget(id: 'sales.create', child: IconButton(
-            tooltip: 'Publicar producto',
-            icon: const Icon(Icons.add),
-            onPressed: _openPublishSheet,
-          )),
-        ],
-      ),
-      backgroundColor: AppColors.background,
-      body: GuideTarget(id: 'sales.content', child: Stack(
-        children: [
-          c.error != null
-              ? Center(
-                  child: AppEmptyState(
-                    icon: Icons.error_outline,
-                    title: 'No se pudieron cargar ventas',
-                    subtitle: c.error!,
-                    iconColor: AppColors.error,
-                  ),
-                )
-              : c.mine.isEmpty && !c.loading
-                  ? _EmptyManageState(onCreate: _openPublishSheet)
-                  : RefreshIndicator(
-                      onRefresh: c.refreshMine,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-                        itemCount: visibleMine.isEmpty
-                            ? 2 + (c.hasMoreMine ? 1 : 0)
-                            : visibleMine.length + 1 + (c.hasMoreMine ? 1 : 0),
-                        itemBuilder: (_, index) {
-                          if (index == 0) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: BusinessFilterSelect(
-                                value: c.selectedBusinessId,
-                                items: c.businessSelectorItems,
-                                onChanged: c.setSelectedBusiness,
-                              ),
-                            );
-                          }
-
-                          if (visibleMine.isEmpty && index == 1) {
-                            return const _FilterEmptyState();
-                          }
-
-                          if (index > visibleMine.length) {
-                            return Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: c.loadingMoreMine
-                                    ? const CircularProgressIndicator()
-                                    : TextButton.icon(
-                                        onPressed: c.loadMoreMine,
-                                        icon: const Icon(Icons.expand_more),
-                                        label: Text(c.mineMoreError ??
-                                            'Cargar más publicaciones'),
-                                      ),
-                              ),
-                            );
-                          }
-
-                          final item = visibleMine[index - 1];
-                          return _PublicationManageCard(
-                            item: item,
-                            onStock: () => _editStock(item),
-                            onPause: () => c.updateStatus(
-                              item,
-                              item.status == 'active' ? 'paused' : 'active',
-                            ),
-                            onArchive: () => c.updateStatus(item, 'archived'),
-                          );
-                        },
-                      ),
-                    ),
-          if (c.loading || c.saving)
-            const AppLoader(message: 'Actualizando ventas...'),
-        ],
-      )),
-    );
-  }
-}
-
-class _PublicationManageCard extends StatelessWidget {
-  const _PublicationManageCard({
-    required this.item,
-    required this.onStock,
-    required this.onPause,
-    required this.onArchive,
-  });
-
-  final MarketplacePublicationModel item;
-  final VoidCallback onStock;
-  final VoidCallback onPause;
-  final VoidCallback onArchive;
-
-  @override
-  Widget build(BuildContext context) {
-    final isActive = item.status == 'active';
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.productName,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              _StatusPill(status: item.status),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            item.businessName,
-            style: const TextStyle(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _Metric(label: 'Stock', value: '${item.publishedStock}'),
-              const _Metric(label: 'Pago', value: 'Tinkus'),
-              if (item.displayUnitTinkuPrice != null)
-                _Metric(
-                  label: 'Catálogo',
-                  value: '${item.displayUnitTinkuPrice} Tinkus',
-                ),
-              _Metric(label: 'Cobrado', value: '${item.chargedTinkus} Tinkus'),
-              _Metric(
-                label: 'Costo actual',
-                value: '${item.calculatedCostTinkus} Tinkus',
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onStock,
-                  icon: const Icon(Icons.inventory_outlined),
-                  label: const Text('Stock'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onPause,
-                  child: Text(isActive ? 'Pausar' : 'Activar'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: 'Archivar',
-                onPressed: onArchive,
-                icon: const Icon(Icons.archive_outlined),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PublicationFormData {
-  const _PublicationFormData({
-    required this.stock,
-    this.unitTinkuPrice,
-  });
-
-  final int stock;
-  final int? unitTinkuPrice;
-}
-
-class _PublicationEditorDialog extends StatefulWidget {
-  const _PublicationEditorDialog({
-    super.key,
-    required this.title,
-    required this.product,
-    this.initial,
-  });
-
-  final String title;
-  final ProductModel product;
-  final _PublicationFormData? initial;
-
-  @override
-  State<_PublicationEditorDialog> createState() =>
-      _PublicationEditorDialogState();
-}
-
-class _PublicationEditorDialogState extends State<_PublicationEditorDialog> {
-  late TextEditingController stockController;
-  late TextEditingController tinkuPriceController;
-
-  @override
-  void initState() {
-    super.initState();
-    _initControllers();
-  }
-
-  @override
-  void didUpdateWidget(covariant _PublicationEditorDialog oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    final productChanged = oldWidget.product.id != widget.product.id;
-    final initialChanged = oldWidget.initial != widget.initial;
-    if (!productChanged && !initialChanged) return;
-
-    stockController.dispose();
-    tinkuPriceController.dispose();
-    _initControllers();
-  }
-
-  @override
-  void dispose() {
-    stockController.dispose();
-    tinkuPriceController.dispose();
-    super.dispose();
-  }
-
-  void _initControllers() {
-    final initial = widget.initial;
-    stockController = TextEditingController(
-      text: initial?.stock.toString() ?? '',
-    );
-    tinkuPriceController = TextEditingController(
-      text: initial?.unitTinkuPrice?.toString() ??
-          _formatOptionalInt(widget.product.tinkuPrice),
-    );
-  }
-
-  String _formatOptionalInt(double? value) {
-    if (value == null || value <= 0) return '';
-    return value.toInt().toString();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.product.name,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            if (widget.product.stock != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Stock disponible: ${widget.product.stock}',
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-            ],
-            const SizedBox(height: 14),
-            TextField(
-              controller: stockController,
-              keyboardType: TextInputType.number,
-              decoration:
-                  const InputDecoration(labelText: 'Stock a publicar *'),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Pago en marketplace',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.lightBlue.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.toll_outlined,
-                    color: AppColors.darkBlue,
-                    size: 20,
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Las compras del marketplace se pagan sólo con Tinkus.',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: tinkuPriceController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Precio en Tinkus *',
-              ),
-            ),
-            if (widget.product.tinkuPrice == null ||
-                widget.product.tinkuPrice! <= 0) ...[
-              const SizedBox(height: 8),
-              const Text(
-                'Configura este precio antes de publicar.',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.background,
+    appBar: CustomAppBar(
+      guideScreen: 'sales',
+      title: 'Ventas',
+      subtitle: 'Pedidos y productos',
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        ElevatedButton(
-          onPressed: _submit,
-          child: const Text('Continuar'),
+        PopupMenuButton<String>(
+          tooltip: 'Opciones de ventas',
+          onSelected: (value) {
+            if (value == 'publish') _publish();
+            if (value == 'product') _productForm();
+            if (value == 'settings') _warehouse();
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'publish', child: Text('Publicar producto')),
+            PopupMenuItem(value: 'product', child: Text('Crear producto')),
+            PopupMenuItem(value: 'settings', child: Text('Configurar retiros')),
+          ],
         ),
       ],
-    );
-  }
-
-  void _submit() {
-    final stock = int.tryParse(stockController.text.trim());
-    final unitTinkuPrice = int.tryParse(tinkuPriceController.text.trim());
-
-    if (stock == null || stock < 0) return;
-    if (widget.product.stock != null && stock > widget.product.stock!) return;
-    if (unitTinkuPrice == null || unitTinkuPrice <= 0) return;
-
-    Navigator.pop(
-      context,
-      _PublicationFormData(
-        stock: stock,
-        unitTinkuPrice: unitTinkuPrice,
-      ),
-    );
-  }
-}
-
-class _ConfirmRow extends StatelessWidget {
-  const _ConfirmRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    ),
+    body: GuidePreparation(
+      screen: 'sales',
+      prepare: (_) async {
+        tabs.index = 1;
+      },
+      child: Column(
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
+          if (c.businesses.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: BusinessFilterSelect(
+                value: c.businessSelectorItems.containsKey(c.selectedBusinessId)
+                    ? c.selectedBusinessId
+                    : 0,
+                items: c.businessSelectorItems,
+                onChanged: _selectBusiness,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProductPicker extends StatelessWidget {
-  const _ProductPicker({required this.products});
-
-  final List<ProductModel> products;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-        children: [
-          const Text(
-            'Seleccionar producto',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 10),
-          ...products.map(
-            (product) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(product.name),
-              subtitle: Text('Stock: ${product.stock ?? 0}'),
+          if (hasWarehouse && tabs.index == 0)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.local_shipping_outlined),
+              title: const Text('Entregas del almacén'),
+              subtitle: Text('$warehousePending por atender'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.pop(context, product),
+              onTap: () => _warehouse(deliveries: true),
+            ),
+          if (summaryFailed)
+            TextButton(
+              onPressed: _loadSummary,
+              child: const Text('Reintentar consulta de entregas del almacén'),
+            ),
+          Expanded(
+            child: AppTabs(
+              controller: tabs,
+              tabs: const ['Pedidos', 'Productos'],
+              children: [
+                MarketplaceSalesOrdersPage(
+                  embedded: true,
+                  businessId: c.selectedBusinessId,
+                  onOrderChanged: _loadSummary,
+                ),
+                GuideTarget(id: 'sales.content', child: _products()),
+              ],
             ),
           ),
         ],
       ),
-    );
-  }
-}
+    ),
+  );
 
-class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        '$label: $value',
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.status});
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.darkBlue.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        status,
-        style: const TextStyle(
-          color: AppColors.darkBlue,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyManageState extends StatelessWidget {
-  const _EmptyManageState({required this.onCreate});
-
-  final VoidCallback onCreate;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+  Widget _catalogProducts() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Wrap(
+          spacing: 8,
           children: [
-            const Icon(
-              Icons.storefront_outlined,
-              color: AppColors.darkBlue,
-              size: 42,
+            ChoiceChip(
+              label: const Text('Catálogo'),
+              selected: true,
+              onSelected: (_) {},
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'Todavía no tienes publicaciones',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w800,
+            ChoiceChip(
+              label: const Text('Publicaciones'),
+              selected: false,
+              onSelected: (_) => setState(() => publicationsOnly = true),
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: GuideTarget(
+          id: 'sales.create',
+          child: FilledButton.icon(
+            onPressed: c.loading ? null : () => _publish(),
+            icon: const Icon(Icons.add),
+            label: const Text('Publicar producto'),
+          ),
+        ),
+      ),
+      Expanded(
+        child: ListProductsPage(
+          key: ValueKey(c.selectedBusinessId),
+          embedded: true,
+          businessId: c.selectedBusinessId,
+          onPublish: (product) => _publish(product: product),
+          onChanged: c.refreshMine,
+          onSendStock: (product) async {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => WarehousesPage(
+                  businessId: product.businessId,
+                  productId: product.id,
+                  initialTask: WarehouseTask.sending,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Publica productos activos para probar el marketplace.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: onCreate,
+            );
+            if (mounted) await c.refreshMine();
+          },
+        ),
+      ),
+    ],
+  );
+
+  Widget _products() {
+    if (!publicationsOnly) return _catalogProducts();
+    return AppLoader.refreshable(
+      onRefresh: c.refreshMine,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ChoiceChip(
+                label: const Text('Catálogo'),
+                selected: !publicationsOnly,
+                onSelected: (_) => setState(() => publicationsOnly = false),
+              ),
+              ChoiceChip(
+                label: const Text('Publicaciones'),
+                selected: publicationsOnly,
+                onSelected: (_) => setState(() => publicationsOnly = true),
+              ),
+            ],
+          ),
+          GuideTarget(
+            id: 'sales.create',
+            child: FilledButton.icon(
+              onPressed: c.loading ? null : () => _publish(),
               icon: const Icon(Icons.add),
               label: const Text('Publicar producto'),
             ),
+          ),
+          if (c.loading)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: AppLoader(fullscreen: false, compact: true)),
+            ),
+          if (c.error != null)
+            Text(c.error!, style: const TextStyle(color: AppColors.error)),
+          ...[
+            if (!c.loading && c.visibleMine.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text('No hay publicaciones para este negocio.'),
+              ),
+            ...c.visibleMine.map(
+              (item) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          if (item.productImageUrl != null)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  item.productImageUrl!,
+                                  width: 52,
+                                  height: 52,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const Icon(Icons.inventory_2_outlined),
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.productName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(item.businessName),
+                                Text(
+                                  '${_statusLabel(item.status)} · ${item.publishedStock} uds. · ${item.displayUnitTinkuPrice ?? 0} Tinkus',
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            onSelected: (value) {
+                              if (value == 'details') {
+                                showModalBottomSheet<void>(
+                                  context: context,
+                                  showDragHandle: true,
+                                  builder: (_) => SafeArea(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(20),
+                                      child: Text(
+                                        'Invertido: ${item.chargedTinkus} Tinkus\nCosto actual: ${item.calculatedCostTinkus} Tinkus\nPrecio base: ${item.unitTinkuPrice ?? 0} Tinkus',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                _status(item, value);
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
+                                value: 'details',
+                                child: Text('Ver costos'),
+                              ),
+                              if (item.status != 'archived')
+                                PopupMenuItem(
+                                  value: item.status == 'active'
+                                      ? 'paused'
+                                      : 'active',
+                                  child: Text(
+                                    item.status == 'active'
+                                        ? 'Pausar'
+                                        : 'Activar',
+                                  ),
+                                ),
+                              if (item.status != 'archived')
+                                const PopupMenuItem(
+                                  value: 'archived',
+                                  child: Text('Archivar'),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      if (item.status != 'archived')
+                        OutlinedButton(
+                          onPressed: c.saving
+                              ? null
+                              : () => _publish(
+                                  product: _productFor(item),
+                                  publication: item,
+                                ),
+                          child: const Text('Editar precio y cantidad'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (c.hasMoreMine)
+              TextButton(
+                onPressed: c.loadingMoreMine ? null : c.loadMoreMine,
+                child: c.loadingMoreMine
+                    ? const AppLoader(
+                        fullscreen: false,
+                        compact: true,
+                        message: 'Cargando publicaciones...',
+                      )
+                    : Text(c.mineMoreError ?? 'Cargar más publicaciones'),
+              ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-class _FilterEmptyState extends StatelessWidget {
-  const _FilterEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const AppEmptyState(
-      icon: Icons.storefront_outlined,
-      title: 'Sin publicaciones',
-      subtitle: 'No hay publicaciones para este negocio.',
-      iconColor: AppColors.darkBlue,
-    );
-  }
-}
+String _statusLabel(String status) => switch (status) {
+  'active' => 'Activa',
+  'paused' => 'Pausada',
+  'sold_out' => 'Sin stock',
+  'archived' => 'Archivada',
+  _ => status,
+};

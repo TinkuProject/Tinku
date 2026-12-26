@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -46,7 +47,7 @@ class _GuidesPageState extends State<GuidesPage> {
       backgroundColor: AppColors.background,
       appBar: const CustomAppBar(title: 'Recorridos de Tinku'),
       body: !controller.ready
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoader(message: 'Cargando recorridos...')
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [

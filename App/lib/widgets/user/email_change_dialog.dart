@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../common/loaders/app_loader.dart';
 import 'package:flutter/services.dart';
 import '../../services/auth_service.dart';
 import '../../helpers/error_message_helper.dart';
@@ -46,42 +47,52 @@ class _EmailChangeDialogState extends State<EmailChangeDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Verificar nuevo correo'),
-        content: SizedBox(
-            width: 320,
-            child: SingleChildScrollView(
-                child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(sent
-                    ? 'Ingresa el código enviado a ${widget.email}.'
-                    : 'Enviaremos un código a ${widget.email} para confirmar el cambio.'),
-                if (sent)
-                  TextField(
-                      controller: code,
-                      autofocus: true,
-                      keyboardType: TextInputType.number,
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      maxLength: 6,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                          labelText: 'Código de verificación',
-                          errorText: error)),
-                if (!sent && error != null) Text(error!),
-              ],
-            ))),
-        actions: [
-          TextButton(
-              onPressed: busy ? null : () => Navigator.pop(context, false),
-              child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: busy ? null : submit,
-              child: Text(busy
-                  ? 'Procesando...'
-                  : sent
-                      ? 'Confirmar'
-                      : 'Enviar código')),
-        ],
-      );
+    title: const Text('Verificar nuevo correo'),
+    content: SizedBox(
+      width: 320,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              sent
+                  ? 'Ingresa el código enviado a ${widget.email}.'
+                  : 'Enviaremos un código a ${widget.email} para confirmar el cambio.',
+            ),
+            if (sent)
+              TextField(
+                controller: code,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                maxLength: 6,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: 'Código de verificación',
+                  errorText: error,
+                ),
+              ),
+            if (!sent && error != null) Text(error!),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: busy ? null : () => Navigator.pop(context, false),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: busy ? null : submit,
+        child: busy
+            ? const AppLoader(
+                fullscreen: false,
+                compact: true,
+                message: 'Procesando...',
+              )
+            : Text(sent ? 'Confirmar' : 'Enviar código'),
+      ),
+    ],
+  );
 }

@@ -1,4 +1,6 @@
 export const PANEL_ROUTES = [
+  { href: '/registros', label: 'Fichas de captación', icon: 'business', roles: ['registrar', 'admin', 'master'] },
+  { href: '/equipo', label: 'Registradores', icon: 'users', roles: ['admin', 'master'] },
   { href: '/dashboard', label: 'Dashboard', icon: 'dashboard', roles: ['admin', 'partner', 'master'] },
   { href: '/inicio', label: 'Inicio', icon: 'mobile', roles: ['user'] },
   { href: '/usuarios', label: 'Usuarios', icon: 'users', roles: ['master'] },
@@ -13,10 +15,10 @@ export const PANEL_ROUTES = [
   { href: '/configuraciones', label: 'Configuraciones del sistema', icon: 'settings', roles: ['admin', 'master'] },
 ];
 
-export const PROFILE_ROUTE = { href: '/perfil', roles: ['user', 'partner', 'admin', 'master'] };
+export const PROFILE_ROUTE = { href: '/perfil', roles: ['user', 'partner', 'registrar', 'admin', 'master'] };
 
 export function getDefaultRoute(role) {
-  return role === 'user' ? '/inicio' : '/dashboard';
+  return role === 'registrar' ? '/registros' : role === 'user' ? '/inicio' : '/dashboard';
 }
 
 export function getAllowedRoles(pathname) {

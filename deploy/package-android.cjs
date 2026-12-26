@@ -24,6 +24,10 @@ if (!Number.isSafeInteger(buildNumber) || buildNumber < 1 || !/^\d+\.\d+\.\d+$/.
 const certOutput = fs.readFileSync(process.env.APK_SIGNATURE_REPORT, "utf8");
 const actual = /certificate SHA-256 digest:\s*([0-9a-f:]+)/i.exec(certOutput)?.[1]?.replaceAll(":", "").toUpperCase();
 if (!actual || actual !== fingerprint) throw new Error("El APK no esta firmado con el certificado Android existente.");
+const publicLinks = require('../contracts/public-links/policy.json');
+if (!publicLinks.androidCertificateSha256.some(value => value.replaceAll(':', '').toUpperCase() === actual)) {
+  throw new Error('La firma del APK no figura en contracts/public-links/policy.json. Actualice la asociación de enlaces y regenere los contratos.');
+}
 const badging = fs.readFileSync(process.env.APK_BADGING_REPORT, "utf8");
 if (!badging.includes("package: name='com.tinku.tinkuapp'") || !badging.includes(`versionCode='${buildNumber}'`) || !badging.includes(`versionName='${versionName}'`)) {
   throw new Error("El ID de paquete o la version declarada por el APK no coincide con el release.");

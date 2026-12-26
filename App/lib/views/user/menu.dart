@@ -198,7 +198,24 @@ class _UserOverviewPageState extends State<UserOverviewPage> {
                 ),
               ),
               const SizedBox(height: 18),
-              if (!isRegularUser) ...[
+              if (user.role == UserRole.registrar || isAdmin) ...[
+                _buildTile(
+                  context,
+                  Icons.fact_check_outlined,
+                  'Fichas de captación',
+                  () => navigate(context, '/registrations'),
+                  AppColors.darkBlue,
+                ),
+                if (isAdmin)
+                  _buildTile(
+                    context,
+                    Icons.group_outlined,
+                    'Registradores',
+                    () => navigate(context, '/registrarTeam'),
+                    AppColors.darkBlue,
+                  ),
+              ],
+              if (!isRegularUser && user.role != UserRole.registrar) ...[
                 const SizedBox(height: 18),
                 GuideTarget(
                   id: 'account.presence',
@@ -345,13 +362,6 @@ class _UserOverviewPageState extends State<UserOverviewPage> {
                             'Lugares turísticos',
                             () => navigate(context, '/touristPlaces'),
                             Colors.teal,
-                          ),
-                          _buildTile(
-                            context,
-                            Icons.currency_exchange,
-                            'Retiros pendientes',
-                            () => navigate(context, '/adminCashoutRequests'),
-                            AppColors.darkBlue,
                           ),
                         ],
                       ),

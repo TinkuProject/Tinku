@@ -20,6 +20,8 @@ import storageRoutes from "./routes/storage.routes";
 
 //Access Control related routes
 import usersRoutes from "./routes/users.routes";
+import registrarsRoutes from './routes/registrars.routes';
+import businessRegistrationsRoutes from './routes/business-registrations.routes';
 import permissionsRoutes from "./routes/permissions.routes";
 import rolePermissionsRoutes from "./routes/role-permissions.routes";
 import labelsRoutes from "./routes/labels.routes";
@@ -87,6 +89,7 @@ import mediaRoutes from "./routes/media.routes";
 import nearbyRoutes from "./routes/nearby.routes";
 import exploreRoutes from "./routes/explore.routes";
 import homeDashboardRoutes from "./routes/home-dashboard.routes";
+import publicLinksRoutes from './routes/public-links.routes';
 
 dotenv.config();
 const app = express();
@@ -115,6 +118,8 @@ app.use("/auth", authRateLimiter, authRoutes);
 app.use("/storage", storageRoutes);
 
 app.use("/users", usersRoutes);
+app.use('/registrars',registrarsRoutes);
+app.use('/business-registrations',businessRegistrationsRoutes);
 app.use("/permissions", permissionsRoutes);
 app.use("/role-permissions", rolePermissionsRoutes);
 app.use("/labels", labelsRoutes);
@@ -172,6 +177,7 @@ app.use("/media", mediaRoutes);
 app.use("/nearby", nearbyRoutes);
 app.use("/explore", exploreRoutes);
 app.use("/home-dashboard", homeDashboardRoutes);
+app.use('/public-links', publicLinksRoutes);
 
 // Healthchecks para balanceador/PM2. Readiness comprueba PostgreSQL.
 app.get(["/", "/health/live"], (_, res) => {

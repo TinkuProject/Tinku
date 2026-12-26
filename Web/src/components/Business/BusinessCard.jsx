@@ -1,4 +1,5 @@
 'use client';
+import PublicEntityLink from '@/components/PublicEntityLink';
 import { FaMapMarkerAlt, FaEdit, FaPause, FaPlay, FaTrash, FaChartBar } from 'react-icons/fa';
 
 const PLACEHOLDER = 'https://via.placeholder.com/800x400?text=Sin+imagen';
@@ -37,6 +38,7 @@ export default function BusinessCard({
       />
 
       <div className="p-4 flex flex-col gap-3">
+        {business?.status === 'active' && business?.validated && <PublicEntityLink type="business" id={business.id} />}
         {/* Info */}
         <div>
           <h2 className="text-lg font-bold text-[#0077B6] truncate">{business?.name}</h2>

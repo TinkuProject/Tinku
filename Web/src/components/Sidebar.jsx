@@ -87,6 +87,7 @@ const Sidebar = () => {
   const roleLabel = {
     user: 'Usuario',
     partner: 'Socio',
+    registrar: 'Registrador',
     admin: 'Administrador',
     master: 'Master',
   }[currentRole] || 'Usuario';

@@ -218,6 +218,7 @@ class MarketplaceOrderItemModel {
   final int id;
   final String productName;
   final String businessName;
+  final String? productImageUrl;
   final int quantity;
   final double? unitPrice;
   final int? unitTinkuPrice;
@@ -229,6 +230,7 @@ class MarketplaceOrderItemModel {
     required this.id,
     required this.productName,
     required this.businessName,
+    this.productImageUrl,
     required this.quantity,
     this.unitPrice,
     this.unitTinkuPrice,
@@ -242,6 +244,7 @@ class MarketplaceOrderItemModel {
       id: _int(json['id']),
       productName: json['product_name']?.toString() ?? 'Producto',
       businessName: json['business_name']?.toString() ?? 'Negocio',
+      productImageUrl: json['product_image_url']?.toString(),
       quantity: _int(json['quantity']),
       unitPrice: _double(json['unit_price']),
       unitTinkuPrice: json['unit_tinku_price'] == null

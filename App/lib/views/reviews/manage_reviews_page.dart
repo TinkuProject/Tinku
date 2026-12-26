@@ -75,7 +75,7 @@ class _ManageReviewsPageState extends State<ManageReviewsPage> {
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          RefreshIndicator(
+          AppLoader.refreshable(
             onRefresh: c.load,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),

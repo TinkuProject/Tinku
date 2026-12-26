@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/product/product_carousel_controller.dart';
@@ -58,9 +59,7 @@ class _ProductCarouselMiniListState extends State<ProductCarouselMiniList> {
         if (widget.controller.loading) {
           return const SizedBox(
             height: 300,
-            child: Center(
-              child: CircularProgressIndicator(),
-            ),
+            child: Center(child: AppLoader(fullscreen: false, compact: true)),
           );
         }
 

@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/enums.dart';
@@ -93,7 +94,7 @@ class _GuideEventExampleState extends State<GuideEventExample> {
           guideScreen: screen,
         ),
         body: snapshot.connectionState != ConnectionState.done
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoader(fullscreen: false, compact: true))
             : GuideTarget(
                 id: '$screen.empty',
                 child: AppEmptyState(

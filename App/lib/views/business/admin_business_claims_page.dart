@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../helpers/claim_document_helper.dart';
@@ -108,8 +109,9 @@ class _AdminBusinessClaimsPageState extends State<AdminBusinessClaimsPage> {
       await _service.review(
         claim.id,
         status,
-        comment:
-            commentCtrl.text.trim().isEmpty ? null : commentCtrl.text.trim(),
+        comment: commentCtrl.text.trim().isEmpty
+            ? null
+            : commentCtrl.text.trim(),
       );
       if (!mounted) return;
       showSnackbar(approved ? 'Reclamo aprobado' : 'Reclamo rechazado');
@@ -161,9 +163,13 @@ class _AdminBusinessClaimsPageState extends State<AdminBusinessClaimsPage> {
         ),
         body: _loading
             ? const Center(
-                child: CircularProgressIndicator(color: AppColors.darkBlue),
+                child: AppLoader(
+                  fullscreen: false,
+                  compact: true,
+                  color: AppColors.darkBlue,
+                ),
               )
-            : RefreshIndicator(
+            : AppLoader.refreshable(
                 color: AppColors.darkBlue,
                 onRefresh: _load,
                 child: TabBarView(
@@ -227,10 +233,7 @@ class _ClaimsList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (showInfo) ...[
-          const _ClaimsInfoCard(),
-          const SizedBox(height: 12),
-        ],
+        if (showInfo) ...[const _ClaimsInfoCard(), const SizedBox(height: 12)],
         if (claims.isEmpty)
           _EmptyClaims(title: emptyTitle, subtitle: emptySubtitle)
         else
@@ -268,10 +271,7 @@ class _ClaimsInfoCard extends StatelessWidget {
           Expanded(
             child: Text(
               'Esta vista es para revisar la documentacion enviada por socios y decidir si corresponde asignarles negocios sin propietario.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                height: 1.35,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, height: 1.35),
             ),
           ),
         ],
@@ -434,7 +434,7 @@ class _ClaimAdminCard extends StatelessWidget {
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: AppLoader(fullscreen: false, compact: true),
                           )
                         : const Icon(Icons.check),
                     label: const Text('Aprobar'),
@@ -496,10 +496,7 @@ class _EmptyClaims extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  const _EmptyClaims({
-    required this.title,
-    required this.subtitle,
-  });
+  const _EmptyClaims({required this.title, required this.subtitle});
 
   @override
   Widget build(BuildContext context) {

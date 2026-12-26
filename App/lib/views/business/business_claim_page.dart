@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -86,8 +87,10 @@ class _BusinessClaimPageState extends State<BusinessClaimPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
-      showSnackbar('No se pudieron cargar los negocios reclamables',
-          isError: true);
+      showSnackbar(
+        'No se pudieron cargar los negocios reclamables',
+        isError: true,
+      );
     }
   }
 
@@ -119,8 +122,10 @@ class _BusinessClaimPageState extends State<BusinessClaimPage> {
     }
 
     if (_documents.isEmpty) {
-      showSnackbar('Debes adjuntar documentación que avale el reclamo',
-          isError: true);
+      showSnackbar(
+        'Debes adjuntar documentación que avale el reclamo',
+        isError: true,
+      );
       return;
     }
 
@@ -203,16 +208,20 @@ class _BusinessClaimPageState extends State<BusinessClaimPage> {
         ),
         body: _loading
             ? const Center(
-                child: CircularProgressIndicator(color: AppColors.darkBlue),
+                child: AppLoader(
+                  fullscreen: false,
+                  compact: true,
+                  color: AppColors.darkBlue,
+                ),
               )
             : TabBarView(
                 children: [
-                  RefreshIndicator(
+                  AppLoader.refreshable(
                     color: AppColors.darkBlue,
                     onRefresh: _load,
                     child: _buildNewClaimView(),
                   ),
-                  RefreshIndicator(
+                  AppLoader.refreshable(
                     color: AppColors.darkBlue,
                     onRefresh: _load,
                     child: _ClaimHistoryView(
@@ -240,29 +249,26 @@ class _BusinessClaimPageState extends State<BusinessClaimPage> {
         if (_filteredBusinesses.isEmpty)
           const _EmptyState()
         else
-          ..._filteredBusinesses.map(
-            (business) {
-              final pending = _hasPendingClaim(business.id);
-              return _BusinessClaimCard(
-                business: business,
-                selected: _selectedBusinessId == business.id,
-                pending: pending,
-                onTap: pending
-                    ? null
-                    : () => setState(
-                          () => _selectedBusinessId = business.id,
-                        ),
-              );
-            },
-          ),
+          ..._filteredBusinesses.map((business) {
+            final pending = _hasPendingClaim(business.id);
+            return _BusinessClaimCard(
+              business: business,
+              selected: _selectedBusinessId == business.id,
+              pending: pending,
+              onTap: pending
+                  ? null
+                  : () => setState(() => _selectedBusinessId = business.id),
+            );
+          }),
         const SizedBox(height: 18),
         _DocumentPicker(
           documents: _documents,
           onPick: _pickDocuments,
           onRemove: (file) {
             setState(() {
-              _documents =
-                  _documents.where((item) => !identical(item, file)).toList();
+              _documents = _documents
+                  .where((item) => !identical(item, file))
+                  .toList();
             });
           },
         ),
@@ -275,9 +281,7 @@ class _BusinessClaimPageState extends State<BusinessClaimPage> {
             hintText: 'Agrega detalles que ayuden a revisar tu caso',
             filled: true,
             fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
         const SizedBox(height: 18),
@@ -295,15 +299,14 @@ class _BusinessClaimPageState extends State<BusinessClaimPage> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
+                  child: AppLoader(
+                    fullscreen: false,
+                    compact: true,
                     color: AppColors.pureWhite,
                   ),
                 )
               : const Icon(Icons.verified_user_outlined),
-          label: Text(
-            _submitting ? 'Enviando reclamo...' : 'Enviar reclamo',
-          ),
+          label: Text(_submitting ? 'Enviando reclamo...' : 'Enviar reclamo'),
         ),
       ],
     );
@@ -358,10 +361,7 @@ class _InfoPanel extends StatelessWidget {
 }
 
 class _SearchBox extends StatelessWidget {
-  const _SearchBox({
-    required this.controller,
-    required this.onChanged,
-  });
+  const _SearchBox({required this.controller, required this.onChanged});
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -376,9 +376,7 @@ class _SearchBox extends StatelessWidget {
         prefixIcon: const Icon(Icons.search),
         filled: true,
         fillColor: AppColors.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
@@ -578,10 +576,7 @@ class _DocumentPicker extends StatelessWidget {
 }
 
 class _ClaimHistoryView extends StatelessWidget {
-  const _ClaimHistoryView({
-    required this.claims,
-    required this.businesses,
-  });
+  const _ClaimHistoryView({required this.claims, required this.businesses});
 
   final List<BusinessClaimRequestModel> claims;
   final Map<int, BusinessModel> businesses;
@@ -591,9 +586,7 @@ class _ClaimHistoryView extends StatelessWidget {
     if (claims.isEmpty) {
       return ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
-          _HistoryEmptyState(),
-        ],
+        children: const [_HistoryEmptyState()],
       );
     }
 
@@ -606,20 +599,14 @@ class _ClaimHistoryView extends StatelessWidget {
       itemBuilder: (context, index) {
         final claim = ordered[index];
         final business = businesses[claim.businessId];
-        return _ClaimHistoryCard(
-          claim: claim,
-          business: business,
-        );
+        return _ClaimHistoryCard(claim: claim, business: business);
       },
     );
   }
 }
 
 class _ClaimHistoryCard extends StatelessWidget {
-  const _ClaimHistoryCard({
-    required this.claim,
-    required this.business,
-  });
+  const _ClaimHistoryCard({required this.claim, required this.business});
 
   final BusinessClaimRequestModel claim;
   final BusinessModel? business;
@@ -649,10 +636,7 @@ class _ClaimHistoryCard extends StatelessWidget {
                   color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  _statusIcon(claim.status),
-                  color: statusColor,
-                ),
+                child: Icon(_statusIcon(claim.status), color: statusColor),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -863,8 +847,11 @@ class _EmptyState extends StatelessWidget {
       ),
       child: const Column(
         children: [
-          Icon(Icons.store_mall_directory_outlined,
-              color: AppColors.darkBlue, size: 38),
+          Icon(
+            Icons.store_mall_directory_outlined,
+            color: AppColors.darkBlue,
+            size: 38,
+          ),
           SizedBox(height: 10),
           Text(
             'No hay negocios disponibles para reclamar',

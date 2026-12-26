@@ -48,6 +48,14 @@ class NotificationHistoryHelper {
     UserRole role,
   ) {
     final directRoute = notification.route?.trim();
+    if (notification.type == 'cashout' ||
+        directRoute == '/adminCashoutRequests') {
+      return const NotificationDirectAction(
+        label: 'Ver monedero',
+        route: '/walletBalance',
+        icon: Icons.account_balance_wallet_outlined,
+      );
+    }
     if (directRoute != null && directRoute.startsWith('/')) {
       return NotificationDirectAction(
         label: _labelForType(notification.type),

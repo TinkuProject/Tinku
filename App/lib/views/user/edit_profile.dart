@@ -32,6 +32,8 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
   final _formKey = GlobalKey<FormState>();
   UserModel? _user;
   bool _loading = true;
+  bool _saving = false;
+  String? _loadError;
   File? _compressedImage;
   LatLng? _selectedLatLng;
   Set<Marker> _markers = {};
@@ -52,6 +54,7 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
   }
 
   Future<void> _getCurrentLocation() async {
+    if (!mounted) return;
     if (_selectedLatLng != null) return;
 
     try {
@@ -82,40 +85,52 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
   }
 
   Future<void> _loadUser() async {
-    final userProvider = context.read<UserProvider>();
-    final authService = userProvider.authService;
-
-    final user = await authService.getCurrentUser();
-
-    if (user != null) {
-      _user = user;
-      usernameController = TextEditingController(text: user.username);
-      emailController = TextEditingController(text: user.email);
-      firstNameController = TextEditingController(
-        text: normalizePersonName(user.firstName ?? ''),
-      );
-      lastNameController = TextEditingController(
-        text: normalizePersonName(user.lastName ?? ''),
-      );
-      addressController = TextEditingController(text: user.address);
-      phoneController = TextEditingController(text: user.phone);
-      idCardController = TextEditingController(text: user.ci);
-
-      if (user.latitude != null && user.longitude != null) {
-        _selectedLatLng = LatLng(user.latitude!, user.longitude!);
-        _markers = {
-          Marker(
-            markerId: const MarkerId('selected'),
-            position: _selectedLatLng!,
-          )
-        };
-      }
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
     }
+    try {
+      final userProvider = context.read<UserProvider>();
+      final authService = userProvider.authService;
 
-    setState(() => _loading = false);
+      final user = await authService.getCurrentUser();
+      if (!mounted) return;
+
+      if (user != null) {
+        _user = user;
+        usernameController = TextEditingController(text: user.username);
+        emailController = TextEditingController(text: user.email);
+        firstNameController = TextEditingController(
+          text: normalizePersonName(user.firstName ?? ''),
+        );
+        lastNameController = TextEditingController(
+          text: normalizePersonName(user.lastName ?? ''),
+        );
+        addressController = TextEditingController(text: user.address);
+        phoneController = TextEditingController(text: user.phone);
+        idCardController = TextEditingController(text: user.ci);
+
+        if (user.latitude != null && user.longitude != null) {
+          _selectedLatLng = LatLng(user.latitude!, user.longitude!);
+          _markers = {
+            Marker(
+              markerId: const MarkerId('selected'),
+              position: _selectedLatLng!,
+            ),
+          };
+        }
+      }
+    } catch (error) {
+      if (mounted) setState(() => _loadError = userFacingError(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _saveChanges() async {
+    if (_saving) return;
     if (_selectedLatLng == null) {
       showSnackbar('Selecciona tu ubicación en el mapa');
       return;
@@ -148,15 +163,16 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
       },
     };
 
+    setState(() => _saving = true);
     try {
       // 🔥 1. Subir imagen si hay (pero usando MEDIA)
       final newEmail = emailController.text.trim().toLowerCase();
       if (newEmail != _user!.email.toLowerCase()) {
         final verified = await showDialog<bool>(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) =>
-                EmailChangeDialog(auth: authService, email: newEmail));
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => EmailChangeDialog(auth: authService, email: newEmail),
+        );
         if (verified != true || !mounted) return;
       }
       if (_compressedImage != null) {
@@ -186,6 +202,8 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
       if (!mounted) return;
 
       showSnackbar(userFacingError(e));
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -215,29 +233,29 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
     setState(() {
       _selectedLatLng = latLng;
       _markers = {
-        Marker(
-          markerId: const MarkerId('selected'),
-          position: latLng,
-        )
+        Marker(markerId: const MarkerId('selected'), position: latLng),
       };
     });
 
     try {
-      final placemarks =
-          await placemarkFromCoordinates(latLng.latitude, latLng.longitude);
+      final placemarks = await placemarkFromCoordinates(
+        latLng.latitude,
+        latLng.longitude,
+      );
       if (placemarks.isNotEmpty) {
         final place = placemarks.first;
-        final addressParts = <String?>[
-          place.street,
-          place.locality,
-          place.administrativeArea,
-          place.country,
-        ]
-            .whereType<String>()
-            .map((part) => part.trim())
-            .where((part) => part.isNotEmpty)
-            .toSet()
-            .toList();
+        final addressParts =
+            <String?>[
+                  place.street,
+                  place.locality,
+                  place.administrativeArea,
+                  place.country,
+                ]
+                .whereType<String>()
+                .map((part) => part.trim())
+                .where((part) => part.isNotEmpty)
+                .toSet()
+                .toList();
 
         if (!mounted) return;
         setState(() {
@@ -284,8 +302,33 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
     return Scaffold(
       backgroundColor: AppColors.pureWhite,
       appBar: const CustomAppBar(title: 'Editar Perfil'),
-      body: _loading
-          ? const AppLoader(message: 'Cargando perfil...')
+      body: _loading || _saving
+          ? AppLoader(
+              message: _saving ? 'Guardando perfil...' : 'Cargando perfil...',
+            )
+          : _user == null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _loadError ?? 'No hay una sesión activa.',
+                      textAlign: TextAlign.center,
+                    ),
+                    TextButton(
+                      onPressed: _loadUser,
+                      child: const Text('Reintentar'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pushNamed(context, '/login'),
+                      child: const Text('Iniciar sesión'),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : Container(
               color: AppColors.pureWhite,
               child: SingleChildScrollView(
@@ -303,14 +346,18 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                           ],
                         ),
                         padding: const EdgeInsets.symmetric(
-                            vertical: 30, horizontal: 20),
+                          vertical: 30,
+                          horizontal: 20,
+                        ),
                         child: Column(
                           children: [
                             Container(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                    color: Colors.grey.shade300, width: 4),
+                                  color: Colors.grey.shade300,
+                                  width: 4,
+                                ),
                                 boxShadow: [
                                   BoxShadow(
                                     color: Colors.black.withValues(alpha: 0.1),
@@ -336,11 +383,16 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                                           color: AppColors.darkBlue,
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                              color: Colors.white, width: 2),
+                                            color: Colors.white,
+                                            width: 2,
+                                          ),
                                         ),
                                         padding: const EdgeInsets.all(6),
-                                        child: const Icon(Icons.edit,
-                                            size: 18, color: Colors.white),
+                                        child: const Icon(
+                                          Icons.edit,
+                                          size: 18,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -355,7 +407,9 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                                   ? _user!.username
                                   : '${_user!.firstName} ${_user!.lastName}',
                               style: const TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.bold),
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             Text(
                               _user?.email ?? '',
@@ -379,8 +433,9 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                                 if (v == null || v.trim().isEmpty) {
                                   return 'Campo obligatorio';
                                 }
-                                final emailRegex =
-                                    RegExp(r'^[^@]+@[^@]+\.[^@]+$');
+                                final emailRegex = RegExp(
+                                  r'^[^@]+@[^@]+\.[^@]+$',
+                                );
                                 if (!emailRegex.hasMatch(v.trim())) {
                                   return 'Email inválido';
                                 }
@@ -422,40 +477,44 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
                                 child: GoogleMap(
-                                    initialCameraPosition: CameraPosition(
-                                      target: _selectedLatLng ??
-                                          const LatLng(-17.391203011521863,
-                                              -66.17961807095989),
-                                      zoom: 12,
-                                    ),
-                                    onMapCreated: (controller) async {
-                                      _mapController = controller;
-                                      if (_selectedLatLng != null) {
-                                        _mapController!.animateCamera(
-                                          CameraUpdate.newLatLngZoom(
-                                            _selectedLatLng!,
-                                            15,
-                                          ),
-                                        );
-                                      } else {
-                                        await _getCurrentLocation();
-                                      }
-                                    },
-                                    onTap: _selectLocation,
-                                    markers: _markers,
-                                    myLocationEnabled: true,
-                                    myLocationButtonEnabled: true,
-                                    zoomControlsEnabled: true,
-                                    scrollGesturesEnabled: true,
-                                    zoomGesturesEnabled: true,
-                                    rotateGesturesEnabled: true,
-                                    tiltGesturesEnabled: true,
-                                    gestureRecognizers: <Factory<
-                                        OneSequenceGestureRecognizer>>{
-                                      Factory<OneSequenceGestureRecognizer>(
-                                        () => EagerGestureRecognizer(),
-                                      ),
-                                    }),
+                                  initialCameraPosition: CameraPosition(
+                                    target:
+                                        _selectedLatLng ??
+                                        const LatLng(
+                                          -17.391203011521863,
+                                          -66.17961807095989,
+                                        ),
+                                    zoom: 12,
+                                  ),
+                                  onMapCreated: (controller) async {
+                                    _mapController = controller;
+                                    if (_selectedLatLng != null) {
+                                      _mapController!.animateCamera(
+                                        CameraUpdate.newLatLngZoom(
+                                          _selectedLatLng!,
+                                          15,
+                                        ),
+                                      );
+                                    } else {
+                                      await _getCurrentLocation();
+                                    }
+                                  },
+                                  onTap: _selectLocation,
+                                  markers: _markers,
+                                  myLocationEnabled: true,
+                                  myLocationButtonEnabled: true,
+                                  zoomControlsEnabled: true,
+                                  scrollGesturesEnabled: true,
+                                  zoomGesturesEnabled: true,
+                                  rotateGesturesEnabled: true,
+                                  tiltGesturesEnabled: true,
+                                  gestureRecognizers:
+                                      <Factory<OneSequenceGestureRecognizer>>{
+                                        Factory<OneSequenceGestureRecognizer>(
+                                          () => EagerGestureRecognizer(),
+                                        ),
+                                      },
+                                ),
                               ),
                             ),
                             _divider(),
@@ -482,15 +541,21 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                                 Expanded(
                                   child: ElevatedButton.icon(
                                     onPressed: _saveChanges,
-                                    icon: const Icon(Icons.save,
-                                        color: AppColors.pureWhite),
-                                    label: const Text('Guardar',
-                                        style: TextStyle(
-                                            color: AppColors.pureWhite)),
+                                    icon: const Icon(
+                                      Icons.save,
+                                      color: AppColors.pureWhite,
+                                    ),
+                                    label: const Text(
+                                      'Guardar',
+                                      style: TextStyle(
+                                        color: AppColors.pureWhite,
+                                      ),
+                                    ),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppColors.darkBlue,
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 14),
+                                        vertical: 14,
+                                      ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
@@ -501,14 +566,20 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                                 Expanded(
                                   child: OutlinedButton.icon(
                                     onPressed: () => Navigator.pop(context),
-                                    icon: const Icon(Icons.cancel,
-                                        color: AppColors.darkBlue),
-                                    label: const Text('Cancelar',
-                                        style: TextStyle(
-                                            color: AppColors.darkBlue)),
+                                    icon: const Icon(
+                                      Icons.cancel,
+                                      color: AppColors.darkBlue,
+                                    ),
+                                    label: const Text(
+                                      'Cancelar',
+                                      style: TextStyle(
+                                        color: AppColors.darkBlue,
+                                      ),
+                                    ),
                                     style: OutlinedButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 14),
+                                        vertical: 14,
+                                      ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
@@ -516,7 +587,7 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
                                   ),
                                 ),
                               ],
-                            )
+                            ),
                           ],
                         ),
                       ),
@@ -526,6 +597,21 @@ class _EditInlineProfileScreenState extends State<EditProfile> {
               ),
             ),
     );
+  }
+
+  @override
+  void dispose() {
+    if (_user != null) {
+      usernameController.dispose();
+      emailController.dispose();
+      firstNameController.dispose();
+      lastNameController.dispose();
+      addressController.dispose();
+      phoneController.dispose();
+      idCardController.dispose();
+    }
+    _mapController?.dispose();
+    super.dispose();
   }
 
   Widget _editableField(

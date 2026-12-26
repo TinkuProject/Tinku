@@ -42,6 +42,7 @@ export const businessViewBatchQuerySchema = z.object({
 const marketplaceListQueryBaseSchema = z.object({
   q: z.string().optional(),
   business_id: z.coerce.number().int().positive().optional(),
+  product_id: z.coerce.number().int().positive().optional(),
   availability: z.enum(['all', 'available', 'sold_out']).optional(),
   volume: z.enum(['small', 'medium', 'large']).optional(),
   min_tinkus: z.coerce.number().int().min(0).optional(),
@@ -62,6 +63,8 @@ export const marketplaceAdminListQuerySchema = marketplaceListQueryBaseSchema.ex
 
 export const marketplaceOrderListQuerySchema = z.object({
   status: z.enum(MARKETPLACE_ORDER_STATUS).optional(),
+  business_id: z.coerce.number().int().positive().optional(),
+  queue: z.enum(['attention', 'in_progress', 'history']).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -119,6 +122,7 @@ export const marketplaceOrderRejectionSchema = z.object({
 
 export const marketplacePickupValidationSchema = z.object({
   code: z.string().trim().min(4).max(20),
+  expected_order_id: z.number().int().positive().optional(),
 });
 
 export const deliveryStatusSchema = z.object({
@@ -126,6 +130,7 @@ export const deliveryStatusSchema = z.object({
 });
 
 export type MarketplaceListQuery = z.infer<typeof marketplaceListQuerySchema>;
+export type MarketplaceOrderWorkspaceQuery = Pick<z.infer<typeof marketplaceOrderListQuerySchema>, 'business_id' | 'queue'>;
 export type MarketplaceAdminListQuery = z.infer<
   typeof marketplaceAdminListQuerySchema
 >;

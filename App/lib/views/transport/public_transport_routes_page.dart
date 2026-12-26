@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import '../../widgets/guides/guide_widgets.dart';
 import 'dart:async';
 import 'dart:math' as math;

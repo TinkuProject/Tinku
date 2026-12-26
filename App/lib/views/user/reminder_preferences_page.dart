@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/user_provider.dart';
@@ -68,7 +69,7 @@ class _ReminderPreferencesPageState extends State<ReminderPreferencesPage> {
           ),
         if (preferences == null)
           error == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AppLoader(message: 'Cargando preferencias...')
               : TextButton(onPressed: load, child: const Text('Reintentar')),
         if (preferences != null) ...[
           for (final entry in labels.entries)
@@ -81,7 +82,13 @@ class _ReminderPreferencesPageState extends State<ReminderPreferencesPage> {
             ),
           FilledButton(
             onPressed: saving ? null : save,
-            child: Text(saving ? 'Guardando…' : 'Guardar preferencias'),
+            child: saving
+                ? const AppLoader(
+                    fullscreen: false,
+                    compact: true,
+                    message: 'Guardando preferencias...',
+                  )
+                : const Text('Guardar preferencias'),
           ),
         ],
       ],

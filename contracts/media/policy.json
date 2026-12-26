@@ -7,7 +7,9 @@
   "contexts": {
     "payment": { "minFiles": 1, "maxFiles": 1 },
     "user": { "maxFiles": 1 },
-    "marketplace_order_evidence": { "maxFiles": 1, "mediaTypes": ["image"], "requiredForReady": false }
+    "marketplace_order_evidence": { "maxFiles": 1, "mediaTypes": ["image"], "requiredForReady": false },
+    "registration_photo": { "maxFiles": 6, "mediaTypes": ["image"] },
+    "registration_evidence": { "maxFiles": 1, "mediaTypes": ["image", "file"] }
   },
   "image": {
     "mimeTypes": ["image/jpeg", "image/png", "image/webp"],

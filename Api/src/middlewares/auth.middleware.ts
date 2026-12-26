@@ -13,6 +13,7 @@ type AccessPayload = {
   sub: string;
   email?: string;
   role?: UserRole;
+  auth_version?: number;
 };
 
 async function resolveAuthenticatedUser(req: Request) {
@@ -34,6 +35,7 @@ async function resolveAuthenticatedUser(req: Request) {
     email: string;
     role: UserRole;
     email_verified: boolean;
+    auth_version: number;
     permissions: string[] | null;
   }>(
     `SELECT
@@ -41,6 +43,7 @@ async function resolveAuthenticatedUser(req: Request) {
        u.email,
        u.role,
        u.email_verified,
+       u.auth_version,
        COALESCE(
          array_agg(granted.code ORDER BY granted.code)
            FILTER (WHERE granted.code IS NOT NULL),
@@ -51,13 +54,18 @@ async function resolveAuthenticatedUser(req: Request) {
        SELECT p.code
        FROM role_permissions rp
        JOIN permissions p ON p.id = rp.permission_id
-       WHERE rp.role = u.role
+       WHERE rp.role = u.role AND (u.role <> 'registrar' OR p.code='account.access')
        UNION
        SELECT p.code
        FROM user_labels ul
        JOIN label_permissions lp ON lp.label_id = ul.label_id
        JOIN permissions p ON p.id = lp.permission_id
-       WHERE ul.user_id = u.id
+       WHERE ul.user_id = u.id AND u.role <> 'registrar'
+       UNION
+       SELECT unnest(ra.capabilities)::varchar
+       FROM registrar_accounts ra JOIN users manager ON manager.id=ra.manager_id
+       WHERE ra.user_id=u.id AND u.role='registrar'
+         AND manager.status='active' AND manager.role IN ('admin','master')
      ) granted ON true
      WHERE u.id = $1
        AND u.status = 'active'
@@ -71,6 +79,7 @@ async function resolveAuthenticatedUser(req: Request) {
   if (!user) {
     throw new Error("User not found in DB");
   }
+  if ((decoded.auth_version ?? 0)!==user.auth_version) throw new Error('Session revoked');
 
   return {
     id: user.id,

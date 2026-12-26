@@ -7,6 +7,7 @@ import '../../controllers/business/location_controller.dart';
 import '../../controllers/marketplace/warehouse_controller.dart';
 import '../../core/enums.dart';
 import '../../helpers/flow_timeline_helper.dart';
+import '../../helpers/error_message_helper.dart';
 import '../../models/business_model.dart';
 import '../../models/product_model.dart';
 import '../../models/warehouse_model.dart';
@@ -15,6 +16,7 @@ import '../../services/business_service.dart';
 import '../../services/product_service.dart';
 import '../../services/system_config_service.dart';
 import '../../services/warehouse_service.dart';
+import '../../services/marketplace_service.dart';
 import 'marketplace_sales_orders_page.dart';
 import '../../ui/themes/colors.dart';
 import '../../widgets/common/loaders/app_loader.dart';
@@ -27,9 +29,22 @@ part '../../widgets/marketplace/warehouses/warehouse_overview_widgets.dart';
 part '../../widgets/marketplace/warehouses/warehouse_location_widgets.dart';
 part '../../widgets/marketplace/warehouses/warehouse_stock_widgets.dart';
 part '../../widgets/marketplace/warehouses/warehouse_form_widgets.dart';
+part '../../widgets/marketplace/warehouses/warehouse_workspace.dart';
+
+enum WarehouseTask { receiving, sending, inventory, settings }
 
 class WarehousesPage extends StatefulWidget {
-  const WarehousesPage({super.key});
+  const WarehousesPage({
+    super.key,
+    this.businessId,
+    this.productId,
+    this.initialTask,
+    this.returnAfterConfiguration = false,
+  });
+  final int? businessId;
+  final int? productId;
+  final WarehouseTask? initialTask;
+  final bool returnAfterConfiguration;
 
   @override
   State<WarehousesPage> createState() => _WarehousesPageState();
@@ -42,6 +57,58 @@ class _WarehousesPageState extends State<WarehousesPage>
   late SystemConfigService _systemConfigService;
   late ProductService _productService;
   double _warehouseCreateCost = 0;
+  bool hasWarehouse = false;
+  int pendingDeliveries = 0;
+  bool summaryFailed = false;
+  bool requestBusy = false;
+  bool showRequestHistory = false;
+
+  void toggleRequestHistory(bool value) =>
+      setState(() => showRequestHistory = value);
+
+  Future<void> reloadWorkspace() async {
+    if (!mounted) return;
+    final service = MarketplaceService(
+      context.read<UserProvider>().authService,
+    );
+    await c.loadMine(admin: _isAdmin);
+    if (!mounted) return;
+    try {
+      final summary = await service.getWarehouseWorkSummary();
+      if (mounted) {
+        setState(() {
+          hasWarehouse = summary.hasWarehouse;
+          pendingDeliveries = summary.pendingCount;
+          summaryFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => summaryFailed = true);
+    }
+  }
+
+  Future<void> _initializeWorkspace() async {
+    await reloadWorkspace();
+    if (!mounted) return;
+    c.selectedBusinessId = widget.businessId ?? 0;
+    if (widget.initialTask == null) _tabController.index = hasWarehouse ? 0 : 1;
+    if (widget.initialTask == WarehouseTask.settings &&
+        widget.businessId != null) {
+      final business = c.businesses
+          .where(
+            (b) =>
+                b.id == widget.businessId &&
+                b.validated &&
+                b.status == BusinessStatus.active,
+          )
+          .firstOrNull;
+      if (business != null) await _configureBusiness(business);
+    }
+    if (widget.initialTask == WarehouseTask.sending &&
+        widget.productId != null) {
+      await _requestWarehouseStock();
+    }
+  }
 
   bool get _isAdmin {
     final role = context.read<UserProvider>().user?.role;
@@ -51,12 +118,16 @@ class _WarehousesPageState extends State<WarehousesPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 4,
+      vsync: this,
+      initialIndex: widget.initialTask?.index ?? 0,
+    );
     final auth = context.read<UserProvider>().authService;
     _systemConfigService = SystemConfigService(auth);
     _productService = ProductService(auth);
     c = WarehouseController(WarehouseService(auth), BusinessService(auth));
-    Future.microtask(() => c.loadMine(admin: _isAdmin));
+    Future.microtask(_initializeWorkspace);
   }
 
   @override
@@ -110,10 +181,12 @@ class _WarehousesPageState extends State<WarehousesPage>
     final current = await c.getFulfillment(business.id);
     if (!mounted) return;
 
-    await showModalBottomSheet(
+    final saved = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: AppColors.surface,
       builder: (_) => _FulfillmentSheet(
         business: business,
@@ -139,6 +212,9 @@ class _WarehousesPageState extends State<WarehousesPage>
             },
       ),
     );
+    if (mounted && saved == true && widget.returnAfterConfiguration) {
+      Navigator.pop(context);
+    }
   }
 
   Future<void> _showInventory(WarehouseModel warehouse) async {
@@ -226,16 +302,32 @@ class _WarehousesPageState extends State<WarehousesPage>
   }
 
   Future<void> _requestWarehouseStock() async {
+    if (requestBusy) return;
+    requestBusy = true;
     try {
       final products = await _productService.getMine();
       if (!mounted) return;
 
-      final result = await showModalBottomSheet<_StockRequestFormData>(
+      final saved = await showModalBottomSheet<bool>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
         backgroundColor: AppColors.surface,
         builder: (_) => _StockRequestSheet(
+          initialBusinessId:
+              widget.businessId ??
+              (c.selectedBusinessId == 0 ? null : c.selectedBusinessId),
+          initialProductId: widget.productId,
+          onSubmit: (result) => c.createStockRequest(
+            businessId: result.businessId,
+            warehouseId: result.warehouseId,
+            productId: result.productId,
+            quantity: result.quantity,
+            notes: result.notes,
+            admin: _isAdmin,
+          ),
           businesses: c.businesses
               .where(
                 (business) =>
@@ -247,20 +339,14 @@ class _WarehousesPageState extends State<WarehousesPage>
           products: products,
         ),
       );
-      if (result == null) return;
-
-      await c.createStockRequest(
-        businessId: result.businessId,
-        warehouseId: result.warehouseId,
-        productId: result.productId,
-        quantity: result.quantity,
-        notes: result.notes,
-        admin: _isAdmin,
-      );
-      showSnackbar('Solicitud enviada al almacén.');
+      if (mounted && saved == true) {
+        showSnackbar('Solicitud enviada al almacén.');
+      }
     } catch (_) {
       if (!mounted) return;
       showSnackbar('No se pudo enviar la solicitud.', isError: true);
+    } finally {
+      requestBusy = false;
     }
   }
 
@@ -496,210 +582,5 @@ class _WarehousesPageState extends State<WarehousesPage>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBar(
-        guideScreen: 'warehouses',
-        title: 'Almacenes',
-        subtitle: _isAdmin ? 'Panel administrativo' : 'Logística de productos',
-        actions: [
-          GuideTarget(
-            id: 'warehouses.pickup',
-            child: IconButton(
-              tooltip: 'Pedidos para retirar',
-              icon: const Icon(Icons.local_shipping_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      const MarketplaceSalesOrdersPage(warehouseOrders: true),
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Crear almacén',
-            icon: const Icon(Icons.add),
-            onPressed: _createWarehouse,
-          ),
-        ],
-      ),
-      backgroundColor: AppColors.background,
-      body: GuidePreparation(
-        screen: 'warehouses',
-        prepare: (step) async {
-          _tabController.index = step.target == 'requests' ? 1 : 0;
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-        },
-        child: GuideTarget(
-          id: 'warehouses.content',
-          child: AnimatedBuilder(
-            animation: c,
-            builder: (context, _) {
-              final list = c.warehouses;
-              return Stack(
-                children: [
-                  Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                        child: Card(
-                          child: ListTile(
-                            leading: const Icon(Icons.local_shipping_outlined),
-                            title: const Text('Pedidos para retirar'),
-                            subtitle: const Text(
-                              'Preparar pedidos, registrar estado y validar la entrega',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const MarketplaceSalesOrdersPage(
-                                      warehouseOrders: true,
-                                    ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: AppTabs(
-                          controller: _tabController,
-                          tabs: const ['Almacenes', 'Solicitudes'],
-                          children: [_warehousesTab(list), _requestsTab()],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (c.loading || c.saving)
-                    const AppLoader(message: 'Cargando almacenes...'),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _warehousesTab(List<WarehouseModel> warehouses) {
-    return RefreshIndicator(
-      onRefresh: () => c.loadMine(admin: _isAdmin),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-        children: [
-          if (c.businesses.isNotEmpty) ...[
-            const _SectionTitle('Opciones de entrega por negocio'),
-            ...c.businesses.map((business) {
-              final enabled =
-                  business.validated &&
-                  business.status == BusinessStatus.active;
-              return _BusinessFulfillmentCard(
-                business: business,
-                enabled: enabled,
-                onTap: enabled ? () => _configureBusiness(business) : null,
-              );
-            }),
-            const SizedBox(height: 18),
-          ],
-          const _SectionTitle('Almacenes'),
-          if (c.error != null)
-            _InlineEmpty(
-              icon: Icons.error_outline,
-              title: 'No se pudieron cargar los almacenes',
-              subtitle: c.error!,
-            )
-          else if (warehouses.isEmpty && !c.loading)
-            const _InlineEmpty(
-              icon: Icons.warehouse_outlined,
-              title: 'No hay almacenes para mostrar',
-              subtitle:
-                  'Crea un almacén o espera que se aprueben tus registros.',
-            )
-          else
-            ...warehouses.map(
-              (warehouse) => _WarehouseCard(
-                warehouse: warehouse,
-                isAdmin: _isAdmin,
-                canManage: _canManageWarehouse(warehouse),
-                onInventory: () => _showInventory(warehouse),
-                onLocations: () => _showLocations(warehouse),
-                onApprove: () => _approveWarehouse(warehouse),
-                onReject: () => _rejectWarehouse(warehouse),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _requestsTab() {
-    return RefreshIndicator(
-      onRefresh: () => c.loadMine(admin: _isAdmin),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-        children: [
-          if (c.businesses.isNotEmpty) ...[
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _requestWarehouseStock,
-                icon: const Icon(Icons.move_to_inbox_outlined),
-                label: const Text('Enviar productos a almacén'),
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
-          const GuideTarget(
-            id: 'warehouses.requests',
-            child: _SectionTitle('Solicitudes recibidas'),
-          ),
-          if (c.receivedRequests.isEmpty)
-            const _InlineEmpty(
-              icon: Icons.inbox_outlined,
-              title: 'No hay solicitudes recibidas',
-              subtitle:
-                  'Cuando un negocio quiera enviar productos a tus almacenes, lo verás aquí.',
-            )
-          else
-            ...c.receivedRequests.map(
-              (request) => _StockRequestCard(
-                request: request,
-                received: true,
-                onApprove: request.status == 'pending'
-                    ? () => _approveStockRequest(request)
-                    : null,
-                onReceive:
-                    request.status == 'approved' || request.status == 'sent'
-                    ? () => _receiveStockRequest(request)
-                    : null,
-                onReject: request.status == 'pending'
-                    ? () => _rejectStockRequest(request)
-                    : null,
-              ),
-            ),
-          const SizedBox(height: 18),
-          const _SectionTitle('Solicitudes enviadas'),
-          if (c.sentRequests.isEmpty)
-            const _InlineEmpty(
-              icon: Icons.outbox_outlined,
-              title: 'No hay solicitudes enviadas',
-              subtitle:
-                  'Envía productos a un almacén para que el dueño los acepte y se cree su inventario.',
-            )
-          else
-            ...c.sentRequests.map(
-              (request) => _StockRequestCard(
-                request: request,
-                received: false,
-                onMarkSent: request.status == 'approved'
-                    ? () => _markStockRequestSent(request)
-                    : null,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _buildWarehouseWorkspace(this, context);
 }

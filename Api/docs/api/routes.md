@@ -1,5 +1,12 @@
 # Catálogo Central De Rutas
 
+## Enlaces y QR públicos
+
+`GET /public-links/:type/:id` devuelve la proyección pública de una ficha y sus
+imágenes. Tipos: `business`, `event`, `place`, `product` (ID de publicación).
+No requiere sesión y no amplía visibilidad según el token. Devuelve 404 si no
+está disponible en el catálogo público. Ver [contrato, consumo y publicación](../../../docs/public-links.md).
+
 Este documento centraliza para qué sirve cada ruta de la API. La fuente técnica es `src/routes`; si cambia una ruta, actualizar este archivo y el flow correspondiente.
 
 Convenciones:
@@ -136,12 +143,12 @@ El endpoint devuelve únicamente contadores relacionados con el usuario autentic
 | PATCH | `/cashout-packages/:id/softDelete` | Admin | Archiva paquete. |
 | PATCH | `/cashout-packages/:id/deactivate` | Admin | Desactiva paquete. |
 | PATCH | `/cashout-packages/:id/activate` | Admin | Activa paquete. |
-| POST | `/cashout-requests` | Auth | Crea solicitud de retiro usando un paquete activo; valida saldo y pendiente único por usuario. |
+| POST | `/cashout-requests` | Auth | No habilitado: devuelve `503` sin crear solicitud; pendiente de integración del desembolso. |
 | GET | `/cashout-requests/me` | Auth | Lista solicitudes de retiro del usuario autenticado. |
 | GET | `/cashout-requests/pending` | Admin | Lista solicitudes pendientes para revisión. |
 | GET | `/cashout-requests` | Admin | Lista solicitudes de retiro con paginación. |
 | GET | `/cashout-requests/:id` | Admin | Obtiene solicitud de retiro por id. |
-| PATCH | `/cashout-requests/:id/approve` | Admin | Aprueba solicitud, descuenta wallet con transacción `cashout` y audita. |
+| PATCH | `/cashout-requests/:id/approve` | Admin | No habilitado: devuelve `503` sin aprobar ni descontar wallet. |
 | PATCH | `/cashout-requests/:id/reject` | Admin | Rechaza solicitud pendiente y audita. |
 | GET | `/system-config/public/:key` | Auth | Lee valor numérico público permitido por service/RLS. |
 | GET | `/system-config/:key` | Admin | Lee configuración por key. |
@@ -259,7 +266,7 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/marketplace/publications` | Público | Lista publicaciones activas de marketplace con paginación (`limit`, `offset`) y búsqueda `q`. |
 | GET | `/marketplace/publications/:id` | Público | Obtiene detalle público de una publicación activa. |
 | POST | `/marketplace/businesses/:businessId/views` | Público | Registra una vista agregada del negocio. |
-| GET | `/marketplace/publications/mine/list` | Partner/Admin | Lista publicaciones del usuario autenticado. |
+| GET | `/marketplace/publications/mine/list` | Partner/Admin | Lista publicaciones propias; admite `business_id` y `product_id` antes de paginar. |
 | POST | `/marketplace/publications/estimate` | Partner/Admin | Estima el costo en Tinkus de publicar o ampliar stock. |
 | POST | `/marketplace/publications` | Partner/Admin | Publica producto para compra exclusiva con Tinkus y cobra el costo de publicación. |
 | PATCH | `/marketplace/publications/:id/stock` | Partner/Admin | Actualiza stock/precio en Tinkus y cobra sólo el adicional si sube el costo. |
@@ -267,15 +274,18 @@ Flujos: creación con cargo, validación administrativa, claim de propiedad y ed
 | GET | `/marketplace/publications/:id/history` | Partner/Admin | Lista historial de cambios de una publicación. |
 | POST | `/marketplace/orders` | Auth | Crea y cobra pedido con Tinkus. Requiere `client_request_id` UUID estable durante los reintentos del mismo pedido. |
 | GET | `/marketplace/orders/mine/list` | Auth | Lista pedidos del usuario autenticado. |
-| GET | `/marketplace/orders/sales/list` | Partner/Admin | Lista ventas pertenecientes a negocios propios. |
-| GET | `/marketplace/orders/warehouse/list` | Partner/Admin | Lista pedidos de los almacenes propios, sin exponer el codigo de retiro del comprador. |
+| GET | `/marketplace/orders/sales/list` | Partner/Admin | Lista ventas de negocios propios; admite `business_id` y `queue=attention,in_progress,history` antes de paginar. |
+| GET | `/marketplace/orders/warehouse/list` | Partner/Admin | Lista pedidos de almacenes propios, sin clave del comprador; admite `queue` antes de paginar. |
+| GET | `/marketplace/orders/warehouse/summary` | Partner/Admin | Indica si la cuenta posee almacenes y cuántos pedidos propios tienen preparación o retiro vigente pendiente. |
+| GET | `/marketplace/orders/work/:id` | Partner/Admin | Detalle para dueño del negocio, dueño del almacén asociado o administración; sin clave del comprador. |
 | PATCH | `/marketplace/orders/warehouse/:id/ready` | Partner/Admin | El propietario del almacén marca listo el pedido propio; admite foto opcional vía multipart (`data` + `files`). Reintentar no extiende el plazo. |
 | PATCH | `/marketplace/orders/sales/:id/status` | Partner/Admin | Avanza venta propia a preparación o lista para retiro en tienda; al marcar listo admite foto opcional vía multipart. |
 | POST | `/marketplace/orders/sales/:id/reject` | Partner/Admin | Rechaza una venta con motivo obligatorio, devuelve Tinkus y restituye stock. |
 | GET | `/marketplace/orders/:id` | Auth | Obtiene pedido propio; admin/master pueden ver cualquiera. |
 | GET | `/marketplace/businesses/:businessId/view-stats` | Partner/Admin | Muestra métricas del negocio propio o administrado. `days` admite 1–365 días calendario UTC e incluye días sin visitas; el total es histórico. |
 | GET | `/marketplace/businesses/view-stats/batch` | Partner/Admin | Obtiene métricas agregadas de varios negocios propios o administrados en una sola consulta. |
-| POST | `/marketplace/orders/validate-pickup` | Partner/Admin | Valida la clave o el QR de retiro vigente; confirma entrega, liquidación y recompensa logística aplicable una sola vez. |
+| POST | `/marketplace/orders/preview-pickup` | Partner/Admin | Consulta autorizada de una clave/QR vigente sin entregar. Acepta `expected_order_id`; otra coincidencia devuelve `409`. |
+| POST | `/marketplace/orders/validate-pickup` | Partner/Admin | Confirma entrega, liquidación y recompensa una sola vez; vuelve a validar código, permisos, plazo y `expected_order_id` opcional dentro de la transacción. |
 | POST | `/marketplace/orders/:id/cancel` | Auth | Cancela un pedido elegible del comprador y devuelve cargos y stock/reservas conforme al flujo. |
 | GET | `/marketplace/admin/publications` | Admin | Lista publicaciones con filtros administrativos. |
 | GET | `/marketplace/admin/orders` | Admin | Lista pedidos con filtro opcional por estado. |

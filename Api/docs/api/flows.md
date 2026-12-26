@@ -474,12 +474,16 @@ Revisar:
 
 Estado actual:
 
+- **No habilitado para el lanzamiento**: la creación y aprobación responden `503`
+  desde el servicio antes del DAO/RPC; no generan solicitud ni débito.
+- La App no ofrece retiro ni revisión. Se conservan consulta histórica y rechazo
+  administrativo por API para solicitudes previas.
 - existen `cashout_packages`;
 - existe `transaction_type = cashout`;
 - existe `cashout_requests`;
 - el flujo HTTP está implementado para solicitud, aprobación y rechazo.
 
-Flujo:
+Flujo técnico conservado para la integración futura (solicitud y aprobación bloqueadas):
 
 1. Usuario consulta paquetes: `GET /cashout-packages`.
 2. Usuario solicita retiro: `POST /cashout-requests` con `cashout_package_id`.
@@ -494,7 +498,7 @@ Flujo:
 Nota RLS:
 
 - la app/API no inserta directamente en `cashout_requests` desde controllers;
-- `POST /cashout-requests` llama al RPC `create_cashout_request`, que es `SECURITY DEFINER`, valida `current_app_user_id()` y crea la fila dentro de la transacción;
+- el DAO de creación conserva la llamada a `create_cashout_request`, que es `SECURITY DEFINER` y valida `current_app_user_id()`; actualmente el servicio bloquea la operación antes de llegar a ella;
 - aprobación/rechazo funcionan igual: la tabla no se actualiza directo, se usan `approve_cashout_request` y `reject_cashout_request`.
 
 Pendiente operativo:

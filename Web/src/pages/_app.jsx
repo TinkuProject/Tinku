@@ -3,6 +3,7 @@ import "@/styles/globals.css";
 import "driver.js/dist/driver.css";
 import "@/styles/guides.css";
 import GuidesProvider from '@/components/guides/GuidesProvider';
+import Loader from '@/components/Loader';
 import { UserProvider, useUser } from "../context/UserContext";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
@@ -29,11 +30,7 @@ function ProtectedRoute({ children }) {
 
   // 🔥 Mejor UX
   if (loading) {
-    return (
-      <div style={{ padding: "2rem", textAlign: "center" }}>
-        Cargando sesión...
-      </div>
-    );
+    return <Loader overlay={false} text="Cargando sesión..." />;
   }
 
   if (!user) return null;

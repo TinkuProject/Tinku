@@ -141,6 +141,23 @@ class _DrawerMenuState extends State<DrawerMenu> {
 
             const Divider(color: Colors.white24),
 
+            if ([
+              UserRole.registrar,
+              UserRole.admin,
+              UserRole.master,
+            ].contains(role))
+              DrawerItem(
+                icon: Icons.fact_check_outlined,
+                title: 'Fichas de captación',
+                onTap: () => _navigate(context, '/registrations'),
+              ),
+            if ([UserRole.admin, UserRole.master].contains(role))
+              DrawerItem(
+                icon: Icons.group_outlined,
+                title: 'Registradores',
+                onTap: () => _navigate(context, '/registrarTeam'),
+              ),
+
             // MI CUENTA
             if (isLogged) ...[
               const Padding(

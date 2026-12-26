@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -97,17 +98,17 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar('Contraseña actualizada'),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar('Contraseña actualizada'));
 
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(_errorMessage(e), isError: true),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(_errorMessage(e), isError: true));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -190,7 +191,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     ),
                   ),
                   child: _loading
-                      ? const CircularProgressIndicator(color: Colors.white)
+                      ? const AppLoader(
+                          fullscreen: false,
+                          compact: true,
+                          color: Colors.white,
+                        )
                       : const Text(
                           'Actualizar contraseña',
                           style: TextStyle(color: Colors.white),

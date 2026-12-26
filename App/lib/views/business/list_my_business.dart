@@ -97,8 +97,9 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
     final isLoading = c.loading;
     final all = c.businesses;
     final selectedType = businessTypeFromString(widget.type);
-    List<BusinessModel> list =
-        all.where((b) => (b.businessType) == selectedType).toList();
+    List<BusinessModel> list = all
+        .where((b) => (b.businessType) == selectedType)
+        .toList();
 
     // FILTRO POR ESTADO
     list = list.where((b) {
@@ -128,13 +129,16 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
     }).toList();
 
     // ORDEN ASC / DESC
-    list.sort((a, b) =>
-        sortOrder == "desc" ? b.id.compareTo(a.id) : a.id.compareTo(b.id));
+    list.sort(
+      (a, b) =>
+          sortOrder == "desc" ? b.id.compareTo(a.id) : a.id.compareTo(b.id),
+    );
 
     final isService = widget.type.toLowerCase() == 'service';
     final title = isService ? 'Servicios' : 'Negocios';
-    final emptyIcon =
-        isService ? FontAwesomeIcons.briefcase : FontAwesomeIcons.store;
+    final emptyIcon = isService
+        ? FontAwesomeIcons.briefcase
+        : FontAwesomeIcons.store;
     final emptyText = isService
         ? 'Aún no tienes servicios creados'
         : 'Aún no tienes negocios creados';
@@ -142,48 +146,51 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
         ? 'Crea tu primer servicio y compártelo con la comunidad.'
         : 'Crea tu primer negocio y muéstralo a la comunidad.';
 
-    final hasData =
-        all.where((b) => (b.businessType) == selectedType).isNotEmpty;
+    final hasData = all
+        .where((b) => (b.businessType) == selectedType)
+        .isNotEmpty;
 
     final isFilteredEmpty = list.isEmpty && hasData;
 
     return Scaffold(
       appBar: CustomAppBar(guideScreen: 'business', title: title),
-      body: GuideTarget(id: 'business.content', child: Stack(
-        children: [
-          // 👇 contenido SIEMPRE presente
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: FilterBarBusinesses(
-                  status: filterStatus,
-                  order: sortOrder,
-                  onStatus: (v) => setState(() => filterStatus = v),
-                  onOrder: (v) => setState(() => sortOrder = v),
+      body: GuideTarget(
+        id: 'business.content',
+        child: Stack(
+          children: [
+            // 👇 contenido SIEMPRE presente
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  child: FilterBarBusinesses(
+                    status: filterStatus,
+                    order: sortOrder,
+                    onStatus: (v) => setState(() => filterStatus = v),
+                    onOrder: (v) => setState(() => sortOrder = v),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: c.error != null && all.isEmpty
-                    ? Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AppEmptyState(
-                            icon: Icons.error_outline,
-                            title: c.error!,
-                            subtitle:
-                                'Verifica tu conexión e inténtalo de nuevo.',
-                          ),
-                          TextButton.icon(
-                            onPressed: c.load,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Reintentar'),
-                          ),
-                        ],
-                      )
-                    : list.isEmpty
-                        ? isFilteredEmpty
+                const SizedBox(height: 12),
+                Expanded(
+                  child: c.error != null && all.isEmpty
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AppEmptyState(
+                              icon: Icons.error_outline,
+                              title: c.error!,
+                              subtitle:
+                                  'Verifica tu conexión e inténtalo de nuevo.',
+                            ),
+                            TextButton.icon(
+                              onPressed: c.load,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Reintentar'),
+                            ),
+                          ],
+                        )
+                      : list.isEmpty
+                      ? isFilteredEmpty
                             ? FilteredEmptyState(
                                 title: "No hay resultados con estos filtros",
                                 subtitle:
@@ -195,143 +202,152 @@ class _MyBusinessesPageState extends State<MyBusinessesPage> {
                                   });
                                 },
                               )
-                            : GuideTarget(id: 'business.create', child: InitialEmptyState(
-                                icon: emptyIcon,
-                                title: emptyText,
-                                description: emptyDesc,
-                                actionLabel: isService
-                                    ? 'Crear servicio'
-                                    : 'Crear negocio',
-                                onCreate: () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          BusinessFormPage(type: widget.type),
-                                    ),
-                                  );
-                                  if (!context.mounted) return;
-                                  c.load();
-                                },
-                              ))
-                        : RefreshIndicator(
-                            onRefresh: c.load,
-                            child: ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
-                              itemCount: list.length,
-                              itemBuilder: (context, index) {
-                                final b = list[index];
-                                final meta = c.statusMeta(b);
+                            : GuideTarget(
+                                id: 'business.create',
+                                child: InitialEmptyState(
+                                  icon: emptyIcon,
+                                  title: emptyText,
+                                  description: emptyDesc,
+                                  actionLabel: isService
+                                      ? 'Crear servicio'
+                                      : 'Crear negocio',
+                                  onCreate: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            BusinessFormPage(type: widget.type),
+                                      ),
+                                    );
+                                    if (!context.mounted) return;
+                                    c.load();
+                                  },
+                                ),
+                              )
+                      : AppLoader.refreshable(
+                          onRefresh: c.load,
+                          child: ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 90),
+                            itemCount: list.length,
+                            itemBuilder: (context, index) {
+                              final b = list[index];
+                              final meta = c.statusMeta(b);
 
-                                final data =
-                                    EntityManageMapper.fromBusiness(b, c, meta);
+                              final data = EntityManageMapper.fromBusiness(
+                                b,
+                                c,
+                                meta,
+                              );
 
-                                final canManage = c.canManageBusiness(b);
+                              final canManage = c.canManageBusiness(b);
 
-                                return Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 6),
-                                  child: EntityManageCard(
-                                    title: data.title,
-                                    category: data.category,
-                                    location: data.location,
-                                    imageUrl: data.imageUrl,
-                                    statusLabel: meta.label,
-                                    statusColor: meta.color,
-                                    statusIcon: meta.icon,
-                                    views: data.views,
-                                    extraContent: OutlinedButton.icon(
-                                      icon: const Icon(Icons.bar_chart),
-                                      label: const Text('Estadísticas'),
-                                      onPressed: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => BusinessAnalyticsPage(business: b),
-                                        ),
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 6,
+                                ),
+                                child: EntityManageCard(
+                                  title: data.title,
+                                  category: data.category,
+                                  location: data.location,
+                                  imageUrl: data.imageUrl,
+                                  statusLabel: meta.label,
+                                  statusColor: meta.color,
+                                  statusIcon: meta.icon,
+                                  views: data.views,
+                                  extraContent: OutlinedButton.icon(
+                                    icon: const Icon(Icons.bar_chart),
+                                    label: const Text('Estadísticas'),
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            BusinessAnalyticsPage(business: b),
                                       ),
                                     ),
-                                    rating: data.rating,
-                                    date: data.date,
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              BusinessDetailPage(business: b),
-                                        ),
-                                      );
-                                    },
-                                    onEdit: canManage
-                                        ? () async {
-                                            final updated =
-                                                await Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    BusinessFormPage(
-                                                  type: widget.type,
-                                                  business: b,
-                                                ),
-                                              ),
-                                            );
-
-                                            if (updated == true) {
-                                              await c.load();
-                                            }
-                                          }
-                                        : null,
-                                    onDelete: canManage
-                                        ? () async {
-                                            await confirmAndDelete(
-                                              context: context,
-                                              title:
-                                                  '¿Eliminar ${widget.type == 'service' ? 'servicio' : 'negocio'}?',
-                                              message:
-                                                  '¿Seguro que deseas eliminar "${b.name}"? Esta acción no se puede deshacer.',
-                                              onDelete: () =>
-                                                  c.softDeleteBusiness(b),
-                                              successMessage:
-                                                  '${widget.type == 'service' ? 'Servicio' : 'Negocio'} eliminado exitosamente',
-                                              errorMessage:
-                                                  'No se pudo eliminar',
-                                            );
-                                          }
-                                        : null,
                                   ),
-                                );
-                              },
-                            ),
-                          ),
-              ),
-            ],
-          ),
+                                  rating: data.rating,
+                                  date: data.date,
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            BusinessDetailPage(business: b),
+                                      ),
+                                    );
+                                  },
+                                  onEdit: canManage
+                                      ? () async {
+                                          final updated = await Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => BusinessFormPage(
+                                                type: widget.type,
+                                                business: b,
+                                              ),
+                                            ),
+                                          );
 
-          // LOADER
-          if (isLoading)
-            AppLoader(
-              message: isService
-                  ? "Cargando tus servicios..."
-                  : "Cargando tus negocios...",
+                                          if (updated == true) {
+                                            await c.load();
+                                          }
+                                        }
+                                      : null,
+                                  onDelete: canManage
+                                      ? () async {
+                                          await confirmAndDelete(
+                                            context: context,
+                                            title:
+                                                '¿Eliminar ${widget.type == 'service' ? 'servicio' : 'negocio'}?',
+                                            message:
+                                                '¿Seguro que deseas eliminar "${b.name}"? Esta acción no se puede deshacer.',
+                                            onDelete: () =>
+                                                c.softDeleteBusiness(b),
+                                            successMessage:
+                                                '${widget.type == 'service' ? 'Servicio' : 'Negocio'} eliminado exitosamente',
+                                            errorMessage: 'No se pudo eliminar',
+                                          );
+                                        }
+                                      : null,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                ),
+              ],
             ),
-        ],
-      )),
+
+            // LOADER
+            if (isLoading)
+              AppLoader(
+                message: isService
+                    ? "Cargando tus servicios..."
+                    : "Cargando tus negocios...",
+              ),
+          ],
+        ),
+      ),
       floatingActionButton: list.isEmpty
           ? null
-          : GuideTarget(id: 'business.create', child: AppFAB(
-              icon: FontAwesomeIcons.plus,
-              label: isService ? 'Agregar servicio' : 'Agregar negocio',
-              onPressed: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BusinessFormPage(type: widget.type),
-                  ),
-                );
-                if (!context.mounted) return;
-                c.load();
-              },
-            )),
+          : GuideTarget(
+              id: 'business.create',
+              child: AppFAB(
+                icon: FontAwesomeIcons.plus,
+                label: isService ? 'Agregar servicio' : 'Agregar negocio',
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BusinessFormPage(type: widget.type),
+                    ),
+                  );
+                  if (!context.mounted) return;
+                  c.load();
+                },
+              ),
+            ),
     );
   }
 }

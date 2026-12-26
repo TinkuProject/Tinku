@@ -92,6 +92,9 @@ export const authRateLimiter = rateLimit({
 export const corsMiddleware = cors(corsOptions);
 export const pickupRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 30,
+  // Preview + confirmation are two requests; successful deliveries must not
+  // consume the failed-code budget used to prevent guessing.
+  skipSuccessfulRequests: true,
   keyGenerator: req => req.user!.id,
   standardHeaders: "draft-8", legacyHeaders: false,
   message: { error: "Demasiados intentos de validacion. Intenta mas tarde." },

@@ -77,10 +77,19 @@ class MarketplaceService {
   Future<List<MarketplacePublicationModel>> getMine({
     int limit = 20,
     int offset = 0,
+    int? businessId,
+    int? productId,
   }) async {
-    final uri = Uri.parse(
-      '$baseUrl/marketplace/publications/mine/list',
-    ).replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
+    final uri = Uri.parse('$baseUrl/marketplace/publications/mine/list')
+        .replace(
+          queryParameters: {
+            'limit': '$limit',
+            'offset': '$offset',
+            if (businessId != null && businessId > 0)
+              'business_id': '$businessId',
+            if (productId != null) 'product_id': '$productId',
+          },
+        );
     final response = await authService.client.get(
       uri,
       headers: await _headers(),
@@ -245,6 +254,8 @@ class MarketplaceService {
 
   Future<List<MarketplaceOrderModel>> getSalesOrders({
     String? status,
+    String? queue,
+    int? businessId,
     int limit = 20,
     int offset = 0,
   }) async {
@@ -253,6 +264,8 @@ class MarketplaceService {
         'limit': '$limit',
         'offset': '$offset',
         if (status != null) 'status': status,
+        if (queue != null) 'queue': queue,
+        if (businessId != null && businessId > 0) 'business_id': '$businessId',
       },
     );
     final response = await authService.client.get(
@@ -270,10 +283,15 @@ class MarketplaceService {
   Future<List<MarketplaceOrderModel>> getWarehouseOrders({
     int limit = 20,
     int offset = 0,
+    String? queue,
   }) async {
-    final uri = Uri.parse(
-      '$baseUrl/marketplace/orders/warehouse/list',
-    ).replace(queryParameters: {'limit': '$limit', 'offset': '$offset'});
+    final uri = Uri.parse('$baseUrl/marketplace/orders/warehouse/list').replace(
+      queryParameters: {
+        'limit': '$limit',
+        'offset': '$offset',
+        if (queue != null) 'queue': queue,
+      },
+    );
     final response = await authService.client.get(
       uri,
       headers: await _headers(),
@@ -285,6 +303,15 @@ class MarketplaceService {
               MarketplaceOrderModel.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList();
+  }
+
+  Future<MarketplaceOrderModel> getWorkOrder(int id) async {
+    final response = await authService.client.get(
+      Uri.parse('$baseUrl/marketplace/orders/work/$id'),
+      headers: await _headers(),
+    );
+    _handle(response);
+    return MarketplaceOrderModel.fromJson(jsonDecode(response.body));
   }
 
   Future<void> markWarehouseOrderReady(int id, {XFile? conditionPhoto}) =>
@@ -336,12 +363,48 @@ class MarketplaceService {
     _handle(response);
   }
 
-  Future<MarketplaceOrderModel> validatePickupCode(String code) async {
+  Future<({bool hasWarehouse, int pendingCount})>
+  getWarehouseWorkSummary() async {
+    final response = await authService.client.get(
+      Uri.parse('$baseUrl/marketplace/orders/warehouse/summary'),
+      headers: await _headers(),
+    );
+    _handle(response);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return (
+      hasWarehouse: data['has_warehouse'] == true,
+      pendingCount: (data['pending_count'] as num).toInt(),
+    );
+  }
+
+  Future<MarketplaceOrderModel> previewPickupCode(
+    String code, {
+    int? expectedOrderId,
+  }) async {
+    final response = await authService.client.post(
+      Uri.parse('$baseUrl/marketplace/orders/preview-pickup'),
+      headers: await _headers(),
+      body: jsonEncode({
+        'code': _normalizePickupCode(code),
+        if (expectedOrderId != null) 'expected_order_id': expectedOrderId,
+      }),
+    );
+    _handle(response);
+    return MarketplaceOrderModel.fromJson(jsonDecode(response.body));
+  }
+
+  Future<MarketplaceOrderModel> validatePickupCode(
+    String code, {
+    int? expectedOrderId,
+  }) async {
     final normalizedCode = _normalizePickupCode(code);
     final response = await authService.client.post(
       Uri.parse('$baseUrl/marketplace/orders/validate-pickup'),
       headers: await _headers(),
-      body: jsonEncode({'code': normalizedCode}),
+      body: jsonEncode({
+        'code': normalizedCode,
+        if (expectedOrderId != null) 'expected_order_id': expectedOrderId,
+      }),
     );
     _handle(response);
     return MarketplaceOrderModel.fromJson(jsonDecode(response.body));

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "roles": ["user", "partner", "registrar", "admin", "master"],
+  "capabilities": {
+    "registration.create": "Crear fichas",
+    "registration.read_assigned": "Consultar fichas asignadas",
+    "registration.edit_assigned": "Editar fichas asignadas",
+    "registration.submit": "Enviar fichas a revisión",
+    "registration.attach_evidence": "Adjuntar documentación privada"
+  },
+  "required": ["registration.read_assigned"],
+  "defaults": ["registration.create", "registration.read_assigned", "registration.edit_assigned", "registration.submit", "registration.attach_evidence"],
+  "statuses": {"draft": "Borrador", "submitted": "En revisión", "approved": "Aprobada", "rejected": "Observada"}
+}

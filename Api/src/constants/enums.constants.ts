@@ -1,9 +1,10 @@
 import { BUSINESS_TYPE } from "../generated/business-contract";
+import { ACCESS_POLICY } from '../generated/access-policy';
 import { PAYMENT_METHODS, PAYMENT_STATUS, PAYMENT_TYPE, APPROVAL_STATUS, TRANSACTION_STATUS } from "../generated/finance-contract";
 // =========================
 // USERS
 // =========================
-export const USER_ROLES = ["user", "partner", "admin", "master"] as const;
+export const USER_ROLES = ACCESS_POLICY.roles;
 export type UserRole = typeof USER_ROLES[number];
 
 export const USER_STATUS = ["active", "inactive", "suspended", "deleted"] as const;

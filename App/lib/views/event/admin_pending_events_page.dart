@@ -43,8 +43,10 @@ class _AdminPendingEventsPageState extends State<AdminPendingEventsPage> {
       setState(() => _events = data);
     } catch (_) {
       if (!mounted) return;
-      showSnackbar('No se pudieron cargar los eventos pendientes',
-          isError: true);
+      showSnackbar(
+        'No se pudieron cargar los eventos pendientes',
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -169,7 +171,7 @@ class _AdminPendingEventsPageState extends State<AdminPendingEventsPage> {
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          RefreshIndicator(
+          AppLoader.refreshable(
             color: AppColors.darkBlue,
             onRefresh: _load,
             child: ListView(
@@ -284,8 +286,10 @@ class _PendingEventCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(range, style: const TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 6),
-          Text(event.address,
-              style: const TextStyle(color: AppColors.textSecondary)),
+          Text(
+            event.address,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
           if ((event.description ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
@@ -322,7 +326,7 @@ class _PendingEventCard extends StatelessWidget {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: AppLoader(fullscreen: false, compact: true),
                         )
                       : const Icon(Icons.check),
                   label: const Text('Aprobar'),

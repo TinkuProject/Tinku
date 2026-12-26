@@ -1,5 +1,10 @@
 # Contratos compartidos
 
+`public-links/policy.json` define tipos de ficha, rutas, esquema nativo, paquete
+Android y huellas públicas de firma. Su generador combina `config/domains.json`
+y produce constantes para API/App/Web y `assetlinks.json`. Ver
+[enlaces públicos y QR](../docs/public-links.md).
+
 Los contratos definen datos y restricciones que consumen API, App y Web. Cada proyecto conserva su estructura interna y sus componentes de interfaz. Los archivos generados se incluyen en Git para que los builds y releases usen las mismas definiciones sin instalar herramientas de generación en producción.
 
 ## Fuentes y consumidores
@@ -11,6 +16,7 @@ Los contratos definen datos y restricciones que consumen API, App y Web. Cada pr
 | `media/policy.json` | Constantes TypeScript, Dart y JavaScript. | Preparación de adjuntos, límites de carga, compresión y selectores de archivos. |
 | `guides/catalog.json` | Catálogos Dart y JavaScript. | Recorridos por módulos, textos, variantes por plataforma/rol e identificadores de pasos. |
 | `analytics/policy.json` | Constantes TypeScript, Dart y JavaScript. | Períodos, acciones, etiquetas y aclaraciones de las estadísticas por negocio en API/App/Web. |
+| `access/policy.json` | Roles/catálogo TypeScript, catálogo JavaScript y enum/catálogo Dart. | Roles, capacidades delegables de registradores, concesión base, valores iniciales y etiquetas de estados. |
 
 ## Generación
 
@@ -44,6 +50,24 @@ La política distingue el archivo original que un cliente puede preparar del arc
 Los MIME admitidos por API y Web, las extensiones que puede preparar Flutter, dimensiones y calidades se definen en `media/policy.json`. Flutter y el navegador conservan sus implementaciones de compresión y selección de archivos. HEIC/HEIF se declaran como originales para el adaptador nativo; no se ofrecen como originales del adaptador Web. API detecta el tipo real de los bytes y aplica sus límites independientemente de lo declarado por el cliente.
 
 El contexto `marketplace_order_evidence` admite una sola imagen y declara `requiredForReady: false`: es opcional tanto para retiro en tienda como en almacén. `mediaTypes` restringe el tipo en los adaptadores y API verifica los bytes de nuevo. Los permisos, almacenamiento privado, inmutabilidad y transición del pedido se resuelven en API; ver [retiro y constancia](../Api/docs/11-marketplace-pickup.md).
+
+`registration_photo` admite hasta seis imágenes de presentación y
+`registration_evidence` un documento por envío (imagen/PDF). Las fotos se preparan
+para publicación; la evidencia se almacena privada, con lectura autorizada y URL
+temporal. El flujo admite hasta diez documentos distintos por ficha y deduplica
+reintentos por la huella del archivo procesado.
+
+## Acceso y registradores
+
+`access/policy.json` mantiene roles y capacidades de captación comunes a los tres
+proyectos. `core/enums.dart` reexporta el enum generado; API deriva `USER_ROLES` del
+catálogo. La autorización se resuelve en API y las asignaciones concretas permanecen
+en PostgreSQL. El contrato no concede permisos por mostrar un control en pantalla.
+
+Agregar un rol exige una migración del enum PostgreSQL antes de usarlo. Agregar una
+capacidad exige conectarla a los servicios y actualizar la lista permitida en una
+migración nueva; regenerar un catálogo por sí solo no implementa autorización.
+Ver [reglas de registradores](../docs/registrar-permissions.md).
 
 `Api/src/config/media.config.ts`, el middleware de carga y `fileProcessor` consumen la política generada. `UploadPreparation`/`StorageService` en App y `prepareUploadFiles`/`storageService` en Web la usan para preparar cargas nuevas y adjuntos de entidades existentes. El proxy Nginx sigue teniendo configuración propia: debe permitir el tamaño total admitido por API.
 

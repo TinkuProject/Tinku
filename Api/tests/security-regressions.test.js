@@ -44,8 +44,8 @@ test('partners cannot approve or transfer their warehouse through editing', asyn
 
 test('profile editing cannot bypass new-email verification', async () => {
   const service = new UsersService({ findById: async () => ({ email: 'old@example.test' }), update: async input => input });
-  await assert.rejects(service.update({ id: 'user', email: 'new@example.test' }), /require verification/);
-  assert.equal((await service.update({ id: 'user', email: 'old@example.test' })).email, 'old@example.test');
+  await assert.rejects(service.update({ id: 'user', email: 'new@example.test' }, {id:'user',role:'user'}), /require verification/);
+  assert.equal((await service.update({ id: 'user', email: 'old@example.test' }, {id:'user',role:'user'})).email, 'old@example.test');
 });
 
 test('seller responses do not contain pickup or idempotency secrets', () => {

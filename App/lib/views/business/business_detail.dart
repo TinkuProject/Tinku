@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../models/public_entity_link.dart';
+import '../../widgets/common/public_entity_share_button.dart';
 import 'package:tinkuapp/core/enums.dart';
 import 'package:tinkuapp/services/business_service.dart';
 import 'package:tinkuapp/services/entity_transport_relation_service.dart';
@@ -208,6 +210,12 @@ class _BusinessDetailPageState extends State<BusinessDetailPage>
         child: Stack(
           children: [
             BusinessHeader(
+              shareButton: b.validated && b.status.name == 'active'
+                  ? PublicEntityShareButton(
+                      link: PublicEntityLink('business', b.id),
+                      title: b.name,
+                    )
+                  : null,
               images: c.mediaC.existingMedia
                   .map((m) => m.url)
                   .where((url) => url.trim().isNotEmpty)

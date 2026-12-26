@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../models/media_model.dart';
 import '../../common/image_carousel.dart';
+import '../../common/loaders/app_loader.dart';
+import '../../common/network_image_with_loader.dart';
 
 class EventHero extends StatelessWidget {
   final String title;
@@ -27,17 +29,21 @@ class EventHero extends StatelessWidget {
             height: 320,
             width: double.infinity,
             child: isLoading
-                ? Container(color: Colors.grey[200])
+                ? const AppLoader(
+                    fullscreen: false,
+                    compact: true,
+                    message: 'Cargando imágenes...',
+                  )
                 : medias.isEmpty
                 ? _errorImage()
                 : (medias.length == 1
-                ? Image.network(
-              medias.first.url,
-              height: 320,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            )
-                : ImageCarousel(medias: medias)),
+                      ? NetworkImageWithLoader(
+                          imageUrl: medias.first.url,
+                          height: 320,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        )
+                      : ImageCarousel(medias: medias)),
           ),
         ),
 

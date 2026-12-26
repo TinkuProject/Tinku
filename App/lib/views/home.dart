@@ -2,6 +2,7 @@ import '../widgets/guides/guide_widgets.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/common/loaders/app_loader.dart';
 import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
@@ -506,10 +507,12 @@ class _HomePageState extends State<HomePage>
                               if (locationLoading)
                                 const Row(
                                   children: [
-                                    Icon(
-                                      Icons.location_on,
+                                    AppLoader(
+                                      fullscreen: false,
+                                      compact: true,
                                       size: 14,
-                                      color: Colors.white70,
+                                      color: Colors.white,
+                                      message: 'Detectando ubicación...',
                                     ),
                                     SizedBox(width: 4),
                                     Expanded(

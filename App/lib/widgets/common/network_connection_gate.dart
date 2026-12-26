@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,10 +6,7 @@ import '../../services/network_status_service.dart';
 import '../../ui/themes/colors.dart';
 
 class NetworkConnectionGate extends StatelessWidget {
-  const NetworkConnectionGate({
-    super.key,
-    required this.child,
-  });
+  const NetworkConnectionGate({super.key, required this.child});
 
   final Widget child;
 
@@ -96,8 +94,9 @@ class NoConnectionScreen extends StatelessWidget {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
+                              child: AppLoader(
+                                fullscreen: false,
+                                compact: true,
                                 color: AppColors.pureWhite,
                               ),
                             )

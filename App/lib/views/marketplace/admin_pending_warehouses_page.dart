@@ -44,8 +44,10 @@ class _AdminPendingWarehousesPageState
       setState(() => _warehouses = data);
     } catch (_) {
       if (!mounted) return;
-      showSnackbar('No se pudieron cargar los almacenes pendientes',
-          isError: true);
+      showSnackbar(
+        'No se pudieron cargar los almacenes pendientes',
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -172,7 +174,7 @@ class _AdminPendingWarehousesPageState
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          RefreshIndicator(
+          AppLoader.refreshable(
             color: AppColors.darkBlue,
             onRefresh: _load,
             child: ListView(
@@ -323,7 +325,7 @@ class _PendingWarehouseCard extends StatelessWidget {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: AppLoader(fullscreen: false, compact: true),
                         )
                       : const Icon(Icons.check),
                   label: const Text('Aprobar'),

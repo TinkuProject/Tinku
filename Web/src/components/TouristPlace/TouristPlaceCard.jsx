@@ -1,5 +1,6 @@
 // File: src/components/TouristPlace/TouristPlaceCard.jsx
 'use client';
+import PublicEntityLink from '@/components/PublicEntityLink';
 
 import {
   FaMapMarkerAlt,
@@ -74,6 +75,7 @@ export default function TouristPlaceCard({
 
       {/* Body */}
       <div className="p-4 flex flex-col gap-3">
+        {status === 'active' && <PublicEntityLink type="place" id={place.id} />}
         <div>
           <h2
             className="text-lg font-bold truncate"

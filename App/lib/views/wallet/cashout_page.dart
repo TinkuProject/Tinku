@@ -125,7 +125,7 @@ class _CashoutPageState extends State<CashoutPage> {
               ),
             )
           else
-            RefreshIndicator(
+            AppLoader.refreshable(
               onRefresh: load,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
@@ -204,16 +204,16 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      value,
+      style: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 }
 
 class _CashoutPackageTile extends StatelessWidget {
@@ -223,36 +223,36 @@ class _CashoutPackageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.currency_exchange, color: AppColors.darkBlue),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    package.name,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    '${package.tinkusAmount} Tinkus · Bs ${package.cashAmount.toStringAsFixed(2)}',
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                ],
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.currency_exchange, color: AppColors.darkBlue),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                package.name,
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-            ),
-            FilledButton(onPressed: onTap, child: const Text('Solicitar')),
-          ],
+              Text(
+                '${package.tinkusAmount} Tinkus · Bs ${package.cashAmount.toStringAsFixed(2)}',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
         ),
-      );
+        FilledButton(onPressed: onTap, child: const Text('Solicitar')),
+      ],
+    ),
+  );
 }
 
 class _CashoutRequestTile extends StatelessWidget {
@@ -261,28 +261,25 @@ class _CashoutRequestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-        leading: Icon(
-          request.status == ApprovalStatus.approved
-              ? Icons.check_circle_outline
-              : request.status == ApprovalStatus.rejected
-                  ? Icons.cancel_outlined
-                  : Icons.schedule,
-          color: request.status == ApprovalStatus.rejected
-              ? AppColors.error
-              : AppColors.darkBlue,
-        ),
-        title: Text('${request.tinkusAmount} Tinkus'),
-        subtitle: Text(
-          '${DateFormat('dd/MM/yyyy HH:mm').format(request.createdAt)}${request.comment?.trim().isNotEmpty == true ? '\n${request.comment}' : ''}',
-        ),
-        trailing: Text(
-          switch (request.status) {
-            ApprovalStatus.approved => 'Aprobado',
-            ApprovalStatus.rejected => 'Rechazado',
-            ApprovalStatus.pending => 'Pendiente',
-          },
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      );
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    leading: Icon(
+      request.status == ApprovalStatus.approved
+          ? Icons.check_circle_outline
+          : request.status == ApprovalStatus.rejected
+          ? Icons.cancel_outlined
+          : Icons.schedule,
+      color: request.status == ApprovalStatus.rejected
+          ? AppColors.error
+          : AppColors.darkBlue,
+    ),
+    title: Text('${request.tinkusAmount} Tinkus'),
+    subtitle: Text(
+      '${DateFormat('dd/MM/yyyy HH:mm').format(request.createdAt)}${request.comment?.trim().isNotEmpty == true ? '\n${request.comment}' : ''}',
+    ),
+    trailing: Text(switch (request.status) {
+      ApprovalStatus.approved => 'Aprobado',
+      ApprovalStatus.rejected => 'Rechazado',
+      ApprovalStatus.pending => 'Pendiente',
+    }, style: const TextStyle(fontWeight: FontWeight.w700)),
+  );
 }

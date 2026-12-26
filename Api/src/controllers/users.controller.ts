@@ -116,7 +116,7 @@ export class UsersController {
 
       const service = this.getService(req);
       await this.assertAdministrativeMutationAllowed(req, service, input.id);
-      const updated = await service.update(input);
+      const updated = await service.update(input, req.user);
 
       res.json(updated);
     } catch (err) {
@@ -127,7 +127,7 @@ export class UsersController {
   create = async (req: Request, res: Response): Promise<void> => {
     try {
       const input = adminCreateUserSchema.parse(req.body);
-      const created = await AuthService.createUserByAdmin(input);
+      const created = await AuthService.createUserByAdmin(input, req.user!);
 
       res.status(201).json(created);
     } catch (err) {
@@ -149,7 +149,7 @@ export class UsersController {
       });
 
       const service = this.getService(req);
-      const updated = await service.update(input);
+      const updated = await service.update(input, req.user);
 
       res.json(updated);
     } catch (err) {
@@ -167,7 +167,7 @@ export class UsersController {
       await this.assertAdministrativeMutationAllowed(req, service, input.id, {
         deleting: true,
       });
-      await service.delete(input);
+      await service.delete(input, req.user!);
 
       res.status(204).send();
     } catch (err) {

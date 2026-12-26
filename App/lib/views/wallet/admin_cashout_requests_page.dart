@@ -121,7 +121,7 @@ class _AdminCashoutRequestsPageState extends State<AdminCashoutRequestsPage> {
               ),
             )
           else
-            RefreshIndicator(
+            AppLoader.refreshable(
               onRefresh: load,
               child: ListView.builder(
                 padding: const EdgeInsets.all(16),
@@ -149,8 +149,9 @@ class _AdminCashoutRequestsPageState extends State<AdminCashoutRequestsPage> {
                         const SizedBox(height: 6),
                         Text(
                           '${request.tinkusAmount} Tinkus · Bs ${request.cashAmount.toStringAsFixed(2)}',
-                          style:
-                              const TextStyle(color: AppColors.textSecondary),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Row(

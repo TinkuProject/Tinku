@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'services/public_links_service.dart';
 import 'controllers/guides/guide_controller.dart';
 import 'widgets/guides/guide_widgets.dart';
 import 'views/support/guides_page.dart';
 import 'views/support/guide_examples.dart';
 import 'views/business/business_form.dart';
+import 'views/registrars/business_registrations_page.dart';
+import 'views/registrars/registrar_team_page.dart';
+import 'views/registrars/account_management_page.dart';
 import 'views/marketplace/marketplace_page.dart';
 
 import 'package:flutter/material.dart';
@@ -48,7 +52,6 @@ import 'views/user/favourite.dart';
 import 'views/user/notification.dart';
 import 'views/wallet/charging_point.dart';
 import 'views/wallet/balance.dart';
-import 'views/wallet/admin_cashout_requests_page.dart';
 
 import 'views/business/list_my_business.dart';
 
@@ -63,10 +66,14 @@ import 'core/route_observer.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final deps = AppInitializer.create();
+  PublicLinksService.instance.start(deps.userProvider);
 
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider<PublicLinksService>.value(
+          value: PublicLinksService.instance,
+        ),
         ChangeNotifierProvider(create: (_) => GuideController()),
         Provider<AuthService>.value(value: deps.authService),
         Provider<NotificationService>(
@@ -113,6 +120,7 @@ class MyApp extends StatelessWidget {
       ),
       navigatorObservers: [
         routeObserver,
+        PublicLinksService.instance.observer,
         if (context.read<GuideController?>() case final guides?)
           guides.observer,
       ],
@@ -214,6 +222,12 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialRoute: '/',
       routes: {
+        '/registrations': (_) =>
+            const MenuZoom(mainScreen: BusinessRegistrationsPage()),
+        '/registrarTeam': (_) =>
+            const MenuZoom(mainScreen: RegistrarTeamPage()),
+        '/manageAccounts': (_) =>
+            const MenuZoom(mainScreen: AccountManagementPage()),
         '/guides': (_) => const GuidesPage(),
         '/guide/business-form': (_) => const BusinessFormPage(type: 'business'),
         '/guide/event': (_) => const GuideEventExample(),
@@ -304,8 +318,9 @@ class MyApp extends StatelessWidget {
             const MenuZoom(mainScreen: ListCertificationsPage()),
 
         '/walletBalance': (context) => const MenuZoom(mainScreen: WalletPage()),
+        // Old notifications may still point here; never open the cashout review.
         '/adminCashoutRequests': (_) =>
-            const MenuZoom(mainScreen: AdminCashoutRequestsPage()),
+            const MenuZoom(mainScreen: WalletPage()),
         '/chargingPoints': (context) =>
             const MenuZoom(mainScreen: ChargingPointsMapPage()),
 

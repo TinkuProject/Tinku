@@ -511,9 +511,10 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(
+                          child: AppLoader(
+                            fullscreen: false,
+                            compact: true,
                             color: Colors.white,
-                            strokeWidth: 2,
                           ),
                         )
                       : const Icon(Icons.credit_card),
@@ -666,9 +667,10 @@ class _BecomePartnerPageState extends State<BecomePartnerPage> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: submitting
-                        ? const CircularProgressIndicator(
+                        ? const AppLoader(
+                            fullscreen: false,
+                            compact: true,
                             color: Colors.white,
-                            strokeWidth: 2,
                           )
                         : Text(
                             _hasPendingPartnerUpgrade

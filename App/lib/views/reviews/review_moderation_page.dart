@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/user_provider.dart';
@@ -70,12 +71,18 @@ class _ReviewModerationPageState extends State<ReviewModerationPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Moderar reseñas')),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
-        : RefreshIndicator(
+        ? const AppLoader(message: 'Cargando reseñas...')
+        : AppLoader.refreshable(
             onRefresh: load,
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (saving)
+                  const AppLoader(
+                    fullscreen: false,
+                    compact: true,
+                    message: 'Actualizando reseñas...',
+                  ),
                 const Text(
                   'Revisa las denuncias y registra el motivo de tu decisión. Las reseñas no se ocultan automáticamente al denunciarlas.',
                 ),

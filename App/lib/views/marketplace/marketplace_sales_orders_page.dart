@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers/error_message_helper.dart';
+import '../../helpers/flow_timeline_helper.dart';
 import '../../models/marketplace_model.dart';
 import '../../providers/user_provider.dart';
 import '../../services/marketplace_service.dart';
@@ -12,21 +13,35 @@ import '../../ui/themes/colors.dart';
 import '../../widgets/common/empty/app_empty.dart';
 import '../../widgets/common/loaders/app_loader.dart';
 import '../../widgets/common/navigation/custom_app_bar.dart';
+import '../../widgets/common/flow_timeline.dart';
 import '../../widgets/marketplace/marketplace_pickup_code_dialog.dart';
 import '../../widgets/marketplace/marketplace_pickup_scanner_page.dart';
 import '../../widgets/marketplace/order_condition_photo.dart';
 
+part '../../widgets/marketplace/sales_orders_workspace.dart';
+
 class MarketplaceSalesOrdersPage extends StatefulWidget {
-  const MarketplaceSalesOrdersPage({super.key, this.warehouseOrders = false});
+  const MarketplaceSalesOrdersPage({
+    super.key,
+    this.warehouseOrders = false,
+    this.embedded = false,
+    this.businessId = 0,
+    this.onOrderChanged,
+  });
   final bool warehouseOrders;
+  final bool embedded;
+  final int businessId;
+  final Future<void> Function()? onOrderChanged;
 
   @override
   State<MarketplaceSalesOrdersPage> createState() =>
       _MarketplaceSalesOrdersPageState();
 }
 
-class _MarketplaceSalesOrdersPageState
-    extends State<MarketplaceSalesOrdersPage> {
+class _MarketplaceSalesOrdersPageState extends State<MarketplaceSalesOrdersPage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   late final MarketplaceService service;
   final List<MarketplaceOrderModel> orders = [];
   bool loading = true;
@@ -37,6 +52,37 @@ class _MarketplaceSalesOrdersPageState
   bool hasMore = true;
   static const pageSize = 20;
   String? error;
+  String queue = 'attention';
+  int requestVersion = 0;
+  int nextOffset = 0;
+
+  void selectQueue(String value) {
+    if (value == queue || saving || validationOpen) return;
+    setState(() => queue = value);
+    load();
+  }
+
+  Future<void> openDetail(MarketplaceOrderModel order) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _SalesOrderDetailPage(
+          order: order,
+          warehouseOrders: widget.warehouseOrders,
+          service: service,
+          onStatus: changeStatus,
+          onReject: rejectOrder,
+          onValidate: (current) => openValidation(expectedOrder: current),
+        ),
+      ),
+    );
+    if (mounted) await load();
+  }
+
+  @override
+  void didUpdateWidget(covariant MarketplaceSalesOrdersPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.businessId != widget.businessId) load();
+  }
 
   @override
   void initState() {
@@ -46,31 +92,48 @@ class _MarketplaceSalesOrdersPageState
   }
 
   Future<void> load({bool reset = true}) async {
-    if (!mounted || loadingMore) return;
+    if (!mounted || (!reset && (loading || loadingMore))) return;
+    final version = reset ? ++requestVersion : requestVersion;
+    final selectedQueue = queue;
     setState(() {
       if (reset) {
         loading = true;
+        loadingMore = false;
+        orders.clear();
+        nextOffset = 0;
       } else {
         loadingMore = true;
       }
       error = null;
     });
     try {
-      final offset = reset ? 0 : orders.length;
+      final offset = reset ? 0 : nextOffset;
       final data = widget.warehouseOrders
-          ? await service.getWarehouseOrders(limit: pageSize, offset: offset)
-          : await service.getSalesOrders(limit: pageSize, offset: offset);
-      if (!mounted) return;
+          ? await service.getWarehouseOrders(
+              limit: pageSize,
+              offset: offset,
+              queue: selectedQueue,
+            )
+          : await service.getSalesOrders(
+              limit: pageSize,
+              offset: offset,
+              queue: selectedQueue,
+              businessId: widget.businessId,
+            );
+      if (!mounted || version != requestVersion) return;
       setState(() {
         if (reset) orders.clear();
         final existing = orders.map((order) => order.id).toSet();
         orders.addAll(data.where((order) => !existing.contains(order.id)));
+        nextOffset = offset + data.length;
         hasMore = data.length == pageSize;
       });
     } catch (e) {
-      if (mounted) setState(() => error = userFacingError(e));
+      if (mounted && version == requestVersion) {
+        setState(() => error = userFacingError(e));
+      }
     } finally {
-      if (mounted) {
+      if (mounted && version == requestVersion) {
         setState(() {
           loading = false;
           loadingMore = false;
@@ -109,6 +172,7 @@ class _MarketplaceSalesOrdersPageState
         await service.updateSalesOrderStatus(order.id, status);
       }
       await load();
+      await widget.onOrderChanged?.call();
       if (mounted) showMessage('Pedido actualizado.');
     } catch (e) {
       if (mounted) showMessage(userFacingError(e), error: true);
@@ -161,6 +225,7 @@ class _MarketplaceSalesOrdersPageState
     try {
       await service.rejectSalesOrder(order.id, reason);
       await load();
+      await widget.onOrderChanged?.call();
       if (mounted) showMessage('Pedido cancelado y Tinkus devueltos.');
     } catch (e) {
       if (mounted) showMessage(userFacingError(e), error: true);
@@ -169,7 +234,7 @@ class _MarketplaceSalesOrdersPageState
     }
   }
 
-  Future<void> openValidation() async {
+  Future<void> openValidation({MarketplaceOrderModel? expectedOrder}) async {
     if (!mounted || saving || validationOpen) return;
     setState(() => validationOpen = true);
     try {
@@ -187,7 +252,7 @@ class _MarketplaceSalesOrdersPageState
         code = await askCode();
       }
       if (!mounted || code == null || code.trim().isEmpty) return;
-      await validate(code);
+      await validate(code, expectedOrderId: expectedOrder?.id);
     } finally {
       if (mounted) setState(() => validationOpen = false);
     }
@@ -265,12 +330,60 @@ class _MarketplaceSalesOrdersPageState
     return code;
   }
 
-  Future<void> validate(String code) async {
+  Future<void> validate(String code, {int? expectedOrderId}) async {
     if (!mounted || saving) return;
     setState(() => saving = true);
     try {
-      await service.validatePickupCode(code);
+      final preview = await service.previewPickupCode(
+        code,
+        expectedOrderId: expectedOrderId,
+      );
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text('Entregar pedido #${preview.id}'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Comprador: ${preview.buyerName ?? preview.buyerUsername ?? 'Usuario'}',
+                ),
+                const SizedBox(height: 12),
+                ...preview.items.map(
+                  (item) => Text('${item.quantity} × ${item.productName}'),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  preview.fulfillment == 'pickup'
+                      ? 'Retiro en ${preview.pickupBusinessName ?? 'tienda'}'
+                      : 'Retiro en ${preview.warehouseName ?? 'almacén'}',
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Confirma solo cuando entregues los productos. Esta acción completa el pedido y libera la liquidación correspondiente.',
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Volver'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Confirmar entrega'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await service.validatePickupCode(code, expectedOrderId: preview.id);
       await load();
+      await widget.onOrderChanged?.call();
       if (mounted) showMessage('Entrega validada correctamente.');
     } catch (e) {
       if (mounted) showMessage(userFacingError(e), error: true);
@@ -299,103 +412,8 @@ class _MarketplaceSalesOrdersPageState
 
   @override
   Widget build(BuildContext context) {
-    final displayOrders = [...orders];
-    final screen = widget.warehouseOrders ? 'warehouse-orders' : 'sales-orders';
-    final step = context.watch<GuideController?>()?.step;
-    if (step?.screen == screen &&
-        ['preparation', 'condition'].contains(step?.target)) {
-      int priority(MarketplaceOrderModel order) => step!.target == 'preparation'
-          ? (_nextOrderStatus(order, widget.warehouseOrders) != null ? 1 : 0)
-          : (_hasConditionTarget(order, widget.warehouseOrders) ? 1 : 0);
-      displayOrders.sort((a, b) => priority(b).compareTo(priority(a)));
-    }
-    return Scaffold(
-      appBar: CustomAppBar(
-        guideScreen: widget.warehouseOrders
-            ? 'warehouse-orders'
-            : 'sales-orders',
-        title: widget.warehouseOrders
-            ? 'Retiros del almacén'
-            : 'Pedidos recibidos',
-        subtitle: widget.warehouseOrders
-            ? 'Pedidos y entregas a compradores'
-            : 'Preparación y entrega de tus ventas',
-        actions: [
-          GuideTarget(
-            id: '${widget.warehouseOrders ? 'warehouse-orders' : 'sales-orders'}.validate',
-            child: IconButton(
-              tooltip: 'Validar retiro',
-              onPressed: saving || validationOpen ? null : openValidation,
-              icon: const Icon(Icons.qr_code_scanner),
-            ),
-          ),
-        ],
-      ),
-      backgroundColor: AppColors.background,
-      body: GuideTarget(
-        id: 'sales-orders.content',
-        child: Stack(
-          children: [
-            if (error != null && orders.isEmpty)
-              Center(
-                child: AppEmptyState(
-                  icon: Icons.error_outline,
-                  title: 'No se pudieron cargar los pedidos',
-                  subtitle: error!,
-                  iconColor: AppColors.error,
-                ),
-              )
-            else if (!loading && orders.isEmpty)
-              Center(
-                child: GuideTarget(
-                  id: '$screen.empty',
-                  child: const AppEmptyState(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Todavía no recibiste pedidos',
-                    subtitle:
-                        'Las compras de tus publicaciones aparecerán acá.',
-                    iconColor: AppColors.darkBlue,
-                  ),
-                ),
-              )
-            else
-              RefreshIndicator(
-                onRefresh: load,
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-                  itemCount: displayOrders.length + (hasMore ? 1 : 0),
-                  itemBuilder: (_, index) => index == displayOrders.length
-                      ? Center(
-                          child: TextButton.icon(
-                            onPressed: loadingMore
-                                ? null
-                                : () => load(reset: false),
-                            icon: const Icon(Icons.expand_more),
-                            label: Text(
-                              loadingMore ? 'Cargando...' : 'Cargar más',
-                            ),
-                          ),
-                        )
-                      : _SalesOrderCard(
-                          order: displayOrders[index],
-                          warehouseOrders: widget.warehouseOrders,
-                          onStatus: (status) =>
-                              changeStatus(displayOrders[index], status),
-                          onReject: () => rejectOrder(displayOrders[index]),
-                          onValidate: openValidation,
-                        ),
-                ),
-              ),
-            if (loading || (saving && !readySheetOpen))
-              AppLoader(
-                message: saving
-                    ? 'Actualizando pedido...'
-                    : 'Cargando pedidos...',
-              ),
-          ],
-        ),
-      ),
-    );
+    super.build(context);
+    return _buildSalesOrdersWorkspace(this, context);
   }
 }
 
@@ -417,20 +435,11 @@ bool _hasConditionTarget(MarketplaceOrderModel order, bool warehouseOrders) =>
         (warehouseOrders || order.fulfillment == 'pickup') &&
         order.pickupExpiresAt?.isAfter(DateTime.now()) == true);
 
-class _SalesOrderCard extends StatelessWidget {
-  const _SalesOrderCard({
-    required this.order,
-    required this.onStatus,
-    required this.onReject,
-    required this.onValidate,
-    this.warehouseOrders = false,
-  });
+class _SalesOrderInfo extends StatelessWidget {
+  const _SalesOrderInfo({required this.order, this.warehouseOrders = false});
   final bool warehouseOrders;
 
   final MarketplaceOrderModel order;
-  final ValueChanged<String> onStatus;
-  final VoidCallback onReject;
-  final VoidCallback onValidate;
 
   @override
   Widget build(BuildContext context) {
@@ -440,7 +449,6 @@ class _SalesOrderCard extends StatelessWidget {
     final date = order.createdAt == null
         ? ''
         : DateFormat('dd/MM/yyyy HH:mm').format(order.createdAt!.toLocal());
-    final nextStatus = _nextOrderStatus(order, warehouseOrders);
     final screen = warehouseOrders ? 'warehouse-orders' : 'sales-orders';
 
     return Container(
@@ -522,7 +530,7 @@ class _SalesOrderCard extends StatelessWidget {
           GuideTarget(
             id: '$screen.condition',
             available: order.conditionPhotoUrl?.isNotEmpty == true,
-            child: OrderConditionPhoto(order: order),
+            child: OrderConditionPhoto(order: order, compact: true),
           ),
           if (order.status == 'preparing' &&
               order.fulfillment == 'warehouse_delivery' &&
@@ -534,58 +542,6 @@ class _SalesOrderCard extends StatelessWidget {
                 style: TextStyle(color: AppColors.textSecondary),
               ),
             ),
-          if (order.status == 'ready_for_pickup' &&
-              (warehouseOrders || order.fulfillment == 'pickup') &&
-              order.pickupExpiresAt?.isAfter(DateTime.now()) == true) ...[
-            if (order.conditionPhotoUrl == null)
-              GuideTarget(
-                id: '$screen.condition',
-                child: OutlinedButton.icon(
-                  onPressed: () => onStatus('ready_for_pickup'),
-                  icon: const Icon(Icons.add_a_photo_outlined),
-                  label: const Text('Registrar estado del producto'),
-                ),
-              ),
-            FilledButton.icon(
-              onPressed: onValidate,
-              icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Validar retiro con QR o código'),
-            ),
-          ],
-          if (nextStatus != null) ...[
-            const SizedBox(height: 12),
-            GuideTarget(
-              id: '$screen.preparation',
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => onStatus(nextStatus),
-                  icon: Icon(
-                    nextStatus == 'preparing'
-                        ? Icons.inventory_2_outlined
-                        : Icons.storefront_outlined,
-                  ),
-                  label: Text(
-                    nextStatus == 'preparing'
-                        ? 'Comenzar preparación'
-                        : 'Marcar listo para retirar',
-                  ),
-                ),
-              ),
-            ),
-          ],
-          if (!warehouseOrders &&
-              (order.status == 'paid' || order.status == 'preparing')) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: onReject,
-                icon: const Icon(Icons.cancel_outlined),
-                label: const Text('No puedo completar el pedido'),
-              ),
-            ),
-          ],
           if (order.status == 'cancelled' &&
               order.cancellationReason?.isNotEmpty == true) ...[
             const SizedBox(height: 8),

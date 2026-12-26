@@ -6,6 +6,16 @@ import {
 } from "../validation/cashout-requests.validation";
 import { NotificationsService } from "./notifications.service";
 import { buildStatusNotification } from "../helper/notification.helper";
+import { AppError } from "../utils/AppError";
+
+// Keep cashout unavailable until the external payout integration is ready.
+// Enforce this in the service so older installed clients cannot request/approve it.
+function requireCashoutIntegration(): void {
+  throw new AppError(
+    "Los retiros de Tinkus todavía no están disponibles. La integración está pendiente.",
+    503
+  );
+}
 
 export class CashoutRequestsService {
   constructor(
@@ -17,6 +27,7 @@ export class CashoutRequestsService {
     userId: string,
     input: CreateCashoutRequestInput
   ): Promise<CashoutRequest> {
+    requireCashoutIntegration();
     const request = await this.dao.create({
       user_id: userId,
       cashout_package_id: input.cashout_package_id,
@@ -57,6 +68,7 @@ export class CashoutRequestsService {
     adminId: string,
     input: ReviewCashoutRequestInput
   ): Promise<CashoutRequest> {
+    requireCashoutIntegration();
     const request = await this.dao.approve({
       id,
       admin_id: adminId,

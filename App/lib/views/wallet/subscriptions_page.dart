@@ -484,12 +484,9 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                                   ? const SizedBox(
                                       width: 18,
                                       height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                              Colors.white,
-                                            ),
+                                      child: AppLoader(
+                                        fullscreen: false,
+                                        compact: true,
                                       ),
                                     )
                                   : const Icon(Icons.credit_card),
@@ -569,12 +566,9 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                                   ? const SizedBox(
                                       width: 18,
                                       height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                              Colors.white,
-                                            ),
+                                      child: AppLoader(
+                                        fullscreen: false,
+                                        compact: true,
                                       ),
                                     )
                                   : const Icon(Icons.lock),

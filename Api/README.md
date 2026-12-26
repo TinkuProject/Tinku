@@ -1,5 +1,19 @@
 # Tinku API
 
+`GET /public-links/:type/:id` resuelve [fichas públicas compartidas](../docs/public-links.md)
+sin ampliar visibilidad según el rol del visitante. Admite `business`, `event`,
+`place` y `product` (ID de publicación). Devuelve datos públicos e imágenes y
+responde 404 para contenido no disponible. No requiere una migración nueva.
+
+Las [reglas de negocio vigentes](../docs/business-rules.md) centralizan cobros por
+rol, primer negocio, estados, suscripciones, permisos y límites pendientes de los
+PDF comerciales. Deben actualizarse cuando cambie cualquiera de esas reglas.
+
+El [canal de registradores](../docs/registrar-permissions.md) usa `/registrars`
+para equipos/capacidades y `/business-registrations` para borradores, revisión,
+asignación y evidencia privada. Admin administra su equipo; máster todos y los
+roles elevados. La publicación de captación no convierte al registrador en dueño.
+
 La [guía de exploración y seguimiento](../docs/discovery-and-engagement.md) describe filtros, horarios, recomendaciones, recordatorios y métricas comerciales. Sus reglas se calculan en API; los clientes consumen estados y agregados.
 
 `GET /businesses/:id/analytics?days=30` ofrece estadísticas individuales para el
@@ -214,7 +228,7 @@ La API monta rutas sin prefijo global:
 - Crear evento con cargo: `POST /events` usa el RPC `create_event_with_charge`.
 - Crear descuento/boost con cargo: los módulos usan RPC con cobro atómico.
 - Reservar evento: `POST /reservations` usa `create_reservation_with_payment` y genera tickets QR por día.
-- Cashout: usuario crea y consulta solicitudes en `/cashout-requests`; admin/master confirma primero el pago externo manual y luego aprueba o rechaza con RPC transaccional. La App incluye ambas vistas.
+- Cashout no habilitado: `/cashout-requests` bloquea creación y aprobación con `503`, antes del DAO/RPC. La App no ofrece retiro ni revisión. Se conservan consulta histórica y rechazo administrativo por API para solicitudes previas, sin débito.
 - Updates pendientes: partner crea `entity_updates`; admin/master aprueba o rechaza.
 - Registro público: `POST /auth/register` siempre crea rol `user`; el rol no se acepta desde el cliente.
 - Gestión de usuarios: admin/master puede crear cualquier rol con `POST /users`; `PUT /users/me` nunca permite cambiar `role` ni `status`.
@@ -229,13 +243,13 @@ La API monta rutas sin prefijo global:
 ## Cosas Que Deberían Solucionarse
 
 1. **Ampliar la granularidad cuando aparezcan nuevos cargos operativos.** La base RBAC ya utiliza permisos efectivos; los nuevos módulos deben declarar códigos de permiso y evitar nuevas comparaciones manuales de roles.
-2. **Proveedor automático de cashout.** El flujo actual es de liquidación manual: el administrador realiza el pago externo, registra su referencia y recién entonces aprueba. Si se automatiza, deberá añadirse compensación ante fallos del proveedor.
+2. **Integración de cashout.** El módulo permanece deshabilitado hasta integrar desembolso externo, confirmación y compensación ante fallos. No habilitar únicamente las pantallas o quitar el bloqueo del servicio sin completar ese circuito.
 3. **Seeds y fixtures.** Los usuarios de prueba son optativos y estan bloqueados en produccion. `npm run test:database` valida fixtures aislados, cobros, devoluciones, concurrencia y permisos.
 
 ## Seguridad Y Operación
 
 - Auditoría centralizada con `write_audit_log(...)` para cashout, pagos, reservas, check-in de tickets QR, creaciones con cargo y claims de negocio.
-- Cashout implementado con `cashout_requests`, autorización por dueño/admin en la API y aprobación/rechazo vía RPC.
+- Base técnica de cashout conservada en `cashout_requests` y RPC; solicitud y aprobación bloqueadas en el servicio hasta su integración.
 - Rutas sensibles endurecidas: usuarios, suscripciones, broadcast de notificaciones y escrituras de horarios.
 - Manejo de errores más uniforme mediante `AppError` y mapeo de errores conocidos.
 - El perfil autenticado nunca devuelve `password_hash` ni `google_sub`.

@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -10,11 +11,7 @@ class ExploreMap extends StatefulWidget {
   final Set<Marker> markers;
   final Set<Polyline>? polylines;
 
-  const ExploreMap({
-    super.key,
-    required this.markers,
-    this.polylines,
-  });
+  const ExploreMap({super.key, required this.markers, this.polylines});
 
   @override
   State<ExploreMap> createState() => _ExploreMapState();
@@ -78,9 +75,7 @@ class _ExploreMapState extends State<ExploreMap> {
     // 🔥 múltiples markers
     final bounds = boundsFromMarkers(widget.markers);
 
-    _controller!.animateCamera(
-      CameraUpdate.newLatLngBounds(bounds, 60),
-    );
+    _controller!.animateCamera(CameraUpdate.newLatLngBounds(bounds, 60));
   }
 
   Future<void> _centerOnUserLocation() async {
@@ -99,9 +94,7 @@ class _ExploreMapState extends State<ExploreMap> {
           permission == LocationPermission.deniedForever) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No pudimos acceder a tu ubicación'),
-          ),
+          const SnackBar(content: Text('No pudimos acceder a tu ubicación')),
         );
         return;
       }
@@ -110,9 +103,7 @@ class _ExploreMapState extends State<ExploreMap> {
       if (!enabled) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Activá la ubicación del dispositivo'),
-          ),
+          const SnackBar(content: Text('Activá la ubicación del dispositivo')),
         );
         return;
       }
@@ -174,7 +165,7 @@ class _ExploreMapState extends State<ExploreMap> {
                 myLocationButtonEnabled: false,
                 gestureRecognizers: {
                   Factory<OneSequenceGestureRecognizer>(
-                        () => EagerGestureRecognizer(),
+                    () => EagerGestureRecognizer(),
                   ),
                 },
                 onMapCreated: (controller) {
@@ -243,17 +234,17 @@ class _ExploreMapState extends State<ExploreMap> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: AppLoader(fullscreen: false, compact: true),
                           )
                         : const Icon(
                             Icons.my_location,
                             size: 20,
                             color: Colors.black87,
                           ),
-                    ),
                   ),
                 ),
               ),
+            ),
           ],
         ),
       ),

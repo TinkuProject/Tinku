@@ -23,12 +23,12 @@ if (!process.env.TEST_DATABASE_URL) {
   test('event ticket check-in returns a root status from the real PostgreSQL RPC', async () => {
     const id = randomUUID();
     await query(
-      "INSERT INTO users (id, username, email, role, email_verified) VALUES ($1,$2,$3,'master',true)",
+      "INSERT INTO users (id, username, email, role, email_verified) VALUES ($1,$2,$3,'admin',true)",
       [id, `checkin-${id}`, `${id}@tinku.test`]
     );
     try {
       const result = await new EventTicketsDAO(
-        new PgDbClient({ userId: id, role: 'master' })
+        new PgDbClient({ userId: id, role: 'admin' })
       ).checkIn({ token: 'unknown-ticket-token', event_id: 1, scanner_id: id });
       assert.equal(result.status, 'invalid');
       assert.equal(result.reason, 'ticket_not_found');

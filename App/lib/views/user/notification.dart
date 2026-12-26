@@ -283,7 +283,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         id: 'notifications.content',
         child: _loading
             ? const AppLoader(message: 'Cargando notificaciones...')
-            : RefreshIndicator(
+            : AppLoader.refreshable(
                 onRefresh: _refresh,
                 child: _notifications.isEmpty
                     ? ListView(
@@ -382,7 +382,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               child: Center(
                                 child: _loadingMore
-                                    ? const CircularProgressIndicator()
+                                    ? const AppLoader(
+                                        fullscreen: false,
+                                        compact: true,
+                                      )
                                     : TextButton(
                                         onPressed: () => _loadNotifications(),
                                         child: Text(
@@ -498,9 +501,10 @@ class _HeroHeader extends StatelessWidget {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(
+                          child: AppLoader(
+                            fullscreen: false,
+                            compact: true,
                             color: Colors.white,
-                            strokeWidth: 2,
                           ),
                         )
                       : const Icon(Icons.delete_sweep_outlined),

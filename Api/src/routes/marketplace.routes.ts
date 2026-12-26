@@ -83,6 +83,8 @@ router.get(
 router.post("/orders", controller.createOrder);
 router.get("/orders/mine/list", controller.listMyOrders);
 router.get("/orders/warehouse/list", roleMiddleware(["partner", "admin", "master"]), controller.listWarehouseOrders);
+router.get("/orders/warehouse/summary", roleMiddleware(["partner", "admin", "master"]), controller.warehouseWorkSummary);
+router.get("/orders/work/:id", roleMiddleware(["partner", "admin", "master"]), controller.getWorkOrder);
 router.patch("/orders/warehouse/:id/ready", roleMiddleware(["partner", "admin", "master"]), ...orderConditionUpload, controller.markWarehouseOrderReady);
 router.get(
   "/orders/sales/list",
@@ -99,6 +101,12 @@ router.post(
   "/orders/sales/:id/reject",
   roleMiddleware(["partner", "admin", "master"]),
   controller.rejectSalesOrder
+);
+router.post(
+  "/orders/preview-pickup",
+  roleMiddleware(["partner", "admin", "master"]),
+  pickupRateLimiter,
+  controller.previewPickupCode
 );
 router.post(
   "/orders/validate-pickup",

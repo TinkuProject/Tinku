@@ -8,6 +8,19 @@ import '../../services/media_service.dart';
 import '../../services/product_service.dart';
 
 class ProductController extends ChangeNotifier {
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   ProductController(
     this._productService,
     this._businessService,
@@ -27,6 +40,7 @@ class ProductController extends ChangeNotifier {
 
   double? averagePrice;
   bool loading = false;
+  String? error;
 
   // Filtros de UI que sí conviene centralizar aquí
   int _filterOrder = 0;
@@ -60,6 +74,7 @@ class ProductController extends ChangeNotifier {
   // =========================
   Future<void> loadMine() async {
     loading = true;
+    error = null;
     notifyListeners();
 
     try {
@@ -74,6 +89,7 @@ class ProductController extends ChangeNotifier {
       _recalculateAverage();
     } catch (_) {
       // Conserva los últimos datos válidos ante errores temporales.
+      error = 'No se pudieron actualizar los productos. Reintenta la carga.';
     } finally {
       loading = false;
       notifyListeners();
@@ -222,10 +238,7 @@ class ProductController extends ChangeNotifier {
   // SELECTOR HELPERS
   // =========================
   Map<int, String> get businessSelectorItems {
-    return {
-      0: "Todos mis productos",
-      for (final b in businesses) b.id: b.name,
-    };
+    return {0: "Todos mis productos", for (final b in businesses) b.id: b.name};
   }
 
   Set<int> get disabledBusinessSelectorIds {

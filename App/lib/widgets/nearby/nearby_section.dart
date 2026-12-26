@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import '../../controllers/nearby/nearby_controller.dart';
 import '../../core/enums.dart';
@@ -32,7 +33,6 @@ class NearbySection extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 /// 🔹 FILTRO SIEMPRE VISIBLE
                 NearbyRadiusSelector(
                   selected: controller.radius,
@@ -46,10 +46,9 @@ class NearbySection extends StatelessWidget {
                   SizedBox(
                     height: height,
                     child: const Center(
-                      child: CircularProgressIndicator(),
+                      child: AppLoader(fullscreen: false, compact: true),
                     ),
                   )
-
                 /// 🔹 ERROR
                 else if (controller.error != null)
                   SizedBox(
@@ -57,52 +56,45 @@ class NearbySection extends StatelessWidget {
                     child: const Center(
                       child: Text(
                         'Error al cargar cercanos',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                  )
+                /// 🔹 EMPTY
+                else if (controller.items.isEmpty)
+                  SizedBox(
+                    height: height,
+                    child: const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          'No hay lugares dentro de este rango.\nPrueba aumentando la distancia.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textSecondary),
                         ),
                       ),
                     ),
                   )
+                /// 🔹 LIST
+                else
+                  SizedBox(
+                    height: height,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: controller.items.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) {
+                        final item = controller.items[index];
 
-                /// 🔹 EMPTY
-                else if (controller.items.isEmpty)
-                    SizedBox(
-                      height: height,
-                      child: const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24),
-                          child: Text(
-                            'No hay lugares dentro de este rango.\nPrueba aumentando la distancia.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-
-                  /// 🔹 LIST
-                  else
-                    SizedBox(
-                      height: height,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: controller.items.length,
-                        separatorBuilder: (_, __) =>
-                        const SizedBox(width: 12),
-                        itemBuilder: (context, index) {
-                          final item = controller.items[index];
-
-                          return _NearbyCard(
-                            item: item,
-                            width: itemWidth,
-                            onTap: () => onTapItem(item),
-                          );
-                        },
-                      ),
+                        return _NearbyCard(
+                          item: item,
+                          width: itemWidth,
+                          onTap: () => onTapItem(item),
+                        );
+                      },
                     ),
+                  ),
               ],
             );
           },

@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import '../../../ui/themes/colors.dart';
 
@@ -26,8 +27,7 @@ class LoadingButton extends StatelessWidget {
         onPressed: isDisabled ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.navyBlue,
-          disabledBackgroundColor:
-          AppColors.navyBlue.withValues(alpha: 0.6),
+          disabledBackgroundColor: AppColors.navyBlue.withValues(alpha: 0.6),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -36,22 +36,23 @@ class LoadingButton extends StatelessWidget {
           duration: const Duration(milliseconds: 250),
           child: loading
               ? const SizedBox(
-            key: ValueKey('loading'),
-            height: 22,
-            width: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: Colors.white,
-            ),
-          )
+                  key: ValueKey('loading'),
+                  height: 22,
+                  width: 22,
+                  child: AppLoader(
+                    fullscreen: false,
+                    compact: true,
+                    color: Colors.white,
+                  ),
+                )
               : Text(
-            text,
-            key: const ValueKey('text'),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+                  text,
+                  key: const ValueKey('text'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
         ),
       ),
     );

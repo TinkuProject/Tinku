@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/discount/discount_controller.dart';
@@ -30,9 +31,7 @@ class DiscountsSection extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: SizedBox(
               height: 280,
-              child: Center(
-                child: CircularProgressIndicator(),
-              ),
+              child: Center(child: AppLoader(fullscreen: false, compact: true)),
             ),
           );
         }
@@ -85,11 +84,7 @@ class DiscountsSection extends StatelessWidget {
 
             /// 🔹 SUBTITLE
             Padding(
-              padding: const EdgeInsets.only(
-                left: 16,
-                right: 16,
-                bottom: 4,
-              ),
+              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 4),
               child: Text(
                 'Ofertas disponibles por tiempo limitado.',
                 style: TextStyle(

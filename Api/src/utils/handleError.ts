@@ -48,6 +48,14 @@ export function handleError(
   // DB ERRORS
   // =========================
   if (isErrorWithCode(err)) {
+    if (err.code === '40P01' || err.code === '40001') {
+      sendErrorResponse(res, 409, 'La operación coincidió con otro cambio. Actualizá y reintentá.', errorId);
+      return;
+    }
+    if (err.code === '42501') {
+      sendErrorResponse(res, 403, 'Forbidden', errorId);
+      return;
+    }
     if (err.code === "23514") {
       sendErrorResponse(res, 400, err.message, errorId);
       return;

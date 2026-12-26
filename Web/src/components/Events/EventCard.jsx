@@ -1,5 +1,6 @@
 // File: src/components/Events/EventCard.jsx
 'use client';
+import PublicEntityLink from '@/components/PublicEntityLink';
 
 import {
   FaCalendarAlt,
@@ -108,6 +109,7 @@ export default function EventCard({
       />
 
       <div className="p-4 flex flex-col gap-3">
+        {(isActive || isFinished) && <PublicEntityLink type="event" id={event.id} />}
         <div>
           <h2 className="text-lg font-bold text-[#0077B6] truncate">
             {event?.name || '—'}

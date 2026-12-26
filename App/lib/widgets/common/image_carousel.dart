@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'network_image_with_loader.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../../models/media_model.dart';
@@ -9,11 +10,7 @@ class ImageCarousel extends StatefulWidget {
   final List<MediaModel> medias;
   final double height;
 
-  const ImageCarousel({
-    super.key,
-    required this.medias,
-    this.height = 300,
-  });
+  const ImageCarousel({super.key, required this.medias, this.height = 300});
 
   @override
   State<ImageCarousel> createState() => _ImageCarouselState();
@@ -50,8 +47,7 @@ class _ImageCarouselState extends State<ImageCarousel> {
       _timer = Timer.periodic(const Duration(seconds: 3), (_) {
         if (!mounted || !_pageController.hasClients) return;
 
-        _currentPage =
-            (_currentPage + 1) % widget.medias.length;
+        _currentPage = (_currentPage + 1) % widget.medias.length;
 
         _pageController.animateToPage(
           _currentPage,
@@ -89,10 +85,7 @@ class _ImageCarouselState extends State<ImageCarousel> {
   @override
   Widget build(BuildContext context) {
     if (!_hasImages) {
-      return SizedBox(
-        height: widget.height,
-        child: _fallback(),
-      );
+      return SizedBox(height: widget.height, child: _fallback());
     }
 
     return SizedBox(
@@ -114,11 +107,10 @@ class _ImageCarouselState extends State<ImageCarousel> {
             _currentPage = index;
           },
           itemBuilder: (context, index) {
-            return Image.network(
-              widget.medias[index].url,
+            return NetworkImageWithLoader(
+              imageUrl: widget.medias[index].url,
               width: double.infinity,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _fallback(),
             );
           },
         ),

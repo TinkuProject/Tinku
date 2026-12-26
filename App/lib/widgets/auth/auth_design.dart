@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -399,8 +400,9 @@ class AuthPrimaryButton extends StatelessWidget {
           ? const SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
+              child: AppLoader(
+                fullscreen: false,
+                compact: true,
                 color: Colors.white,
               ),
             )
@@ -476,7 +478,7 @@ class AuthGoogleButton extends StatelessWidget {
           ? const SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppLoader(fullscreen: false, compact: true),
             )
           : const ExcludeSemantics(
               child: SizedBox(

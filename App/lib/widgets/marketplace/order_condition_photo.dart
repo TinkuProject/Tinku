@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -9,8 +10,13 @@ import '../../ui/themes/colors.dart';
 import '../shared/media/media_picker_section.dart';
 
 class OrderConditionPhoto extends StatelessWidget {
-  const OrderConditionPhoto({super.key, required this.order});
+  const OrderConditionPhoto({
+    super.key,
+    required this.order,
+    this.compact = false,
+  });
   final MarketplaceOrderModel order;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +37,7 @@ class OrderConditionPhoto extends StatelessWidget {
         ),
       ),
     );
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,6 +78,23 @@ class OrderConditionPhoto extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!compact) return content;
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          url,
+          width: 48,
+          height: 48,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const Icon(Icons.photo_outlined),
+        ),
+      ),
+      title: const Text('Constancia del producto'),
+      subtitle: const Text('Toca para ver la imagen y su fecha'),
+      children: [content],
     );
   }
 }
@@ -206,7 +229,7 @@ class _OrderReadySheetState extends State<OrderReadySheet> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: AppLoader(fullscreen: false, compact: true),
                     )
                   : const Icon(Icons.check),
               label: Text(

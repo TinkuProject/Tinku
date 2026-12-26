@@ -102,7 +102,7 @@ class _MyCalendarPageState extends State<MyCalendarPage> {
         id: 'calendar.content',
         child: c.loading
             ? const AppLoader(message: 'Cargando calendario...')
-            : RefreshIndicator(
+            : AppLoader.refreshable(
                 onRefresh: _onRefresh,
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),

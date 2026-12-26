@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../common/loaders/app_loader.dart';
+import '../common/network_image_with_loader.dart';
 import '../../../ui/themes/colors.dart';
 
 class TouristPlaceHeader extends StatelessWidget {
@@ -7,6 +9,8 @@ class TouristPlaceHeader extends StatelessWidget {
   final String category;
   final bool isVisited;
   final VoidCallback onVisitedTap;
+  final Widget? shareButton;
+  final bool savingVisit;
 
   const TouristPlaceHeader({
     super.key,
@@ -15,6 +19,8 @@ class TouristPlaceHeader extends StatelessWidget {
     required this.category,
     required this.isVisited,
     required this.onVisitedTap,
+    this.shareButton,
+    this.savingVisit = false,
   });
 
   @override
@@ -23,15 +29,19 @@ class TouristPlaceHeader extends StatelessWidget {
       expandedHeight: 280,
       pinned: true,
       backgroundColor: AppColors.textPrimary,
+      actions: [
+        if (shareButton != null)
+          Material(
+            color: Colors.white,
+            shape: const CircleBorder(),
+            child: shareButton,
+          ),
+      ],
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              image,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _fallback(),
-            ),
+            NetworkImageWithLoader(imageUrl: image, fit: BoxFit.cover),
 
             /// Overlay
             Container(
@@ -81,7 +91,7 @@ class TouristPlaceHeader extends StatelessWidget {
 
             /// BUTTON
             Positioned(
-              top: MediaQuery.of(context).padding.top + 12,
+              top: MediaQuery.of(context).padding.top + 64,
               right: 16,
               child: AnimatedScale(
                 scale: isVisited ? 1.2 : 1,
@@ -94,14 +104,18 @@ class TouristPlaceHeader extends StatelessWidget {
                     onTap: onVisitedTap,
                     child: Padding(
                       padding: const EdgeInsets.all(10),
-                      child: Icon(
-                        isVisited
-                            ? Icons.check
-                            : Icons.place_outlined,
-                        color: isVisited
-                            ? Colors.green
-                            : AppColors.lightBlue,
-                      ),
+                      child: savingVisit
+                          ? const AppLoader(
+                              fullscreen: false,
+                              compact: true,
+                              message: 'Actualizando visita...',
+                            )
+                          : Icon(
+                              isVisited ? Icons.check : Icons.place_outlined,
+                              color: isVisited
+                                  ? Colors.green
+                                  : AppColors.lightBlue,
+                            ),
                     ),
                   ),
                 ),
@@ -109,18 +123,6 @@ class TouristPlaceHeader extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _fallback() {
-    return Container(
-      color: AppColors.surfaceSoft,
-      alignment: Alignment.center,
-      child: Icon(
-        Icons.image,
-        size: 40,
-        color: AppColors.textSecondary.withValues(alpha: 0.5),
       ),
     );
   }

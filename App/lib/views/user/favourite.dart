@@ -34,10 +34,12 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
   late TouristPlaceService _touristPlaceService;
   late MediaService _mediaService;
 
-  final PageController _likedCarouselController =
-      PageController(viewportFraction: 0.88);
-  final PageController _visitedCarouselController =
-      PageController(viewportFraction: 0.88);
+  final PageController _likedCarouselController = PageController(
+    viewportFraction: 0.88,
+  );
+  final PageController _visitedCarouselController = PageController(
+    viewportFraction: 0.88,
+  );
 
   final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
@@ -136,20 +138,28 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
       final Map<int, String?> touristPlaceImages = {};
 
       final favoriteBusinessVisits = visits
-          .where((v) =>
-              v.type == VisitType.favorited &&
-              v.entityType == VisitEntity.business)
+          .where(
+            (v) =>
+                v.type == VisitType.favorited &&
+                v.entityType == VisitEntity.business,
+          )
           .toList();
       final visitedPlaceVisits = visits
-          .where((v) =>
-              v.type == VisitType.visited &&
-              v.entityType == VisitEntity.tourist_place)
+          .where(
+            (v) =>
+                v.type == VisitType.visited &&
+                v.entityType == VisitEntity.tourist_place,
+          )
           .toList();
 
-      final businessIds =
-          favoriteBusinessVisits.map((v) => v.entityId).toSet().toList();
-      final placeIds =
-          visitedPlaceVisits.map((v) => v.entityId).toSet().toList();
+      final businessIds = favoriteBusinessVisits
+          .map((v) => v.entityId)
+          .toSet()
+          .toList();
+      final placeIds = visitedPlaceVisits
+          .map((v) => v.entityId)
+          .toSet()
+          .toList();
 
       final businessesFuture = businessService.getByIds(businessIds);
       final placesFuture = touristPlaceService.getByIds(placeIds);
@@ -230,9 +240,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
 
       setState(() => _loading = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar(userFacingError(e), isError: true),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar(userFacingError(e), isError: true));
     }
   }
 
@@ -256,9 +266,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
     _loadAllData();
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        tinkuSnackBar('Lugar eliminado de visitados'),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(tinkuSnackBar('Lugar eliminado de visitados'));
     }
   }
 
@@ -293,7 +303,7 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
       backgroundColor: AppColors.background,
       body: _loading
           ? const AppLoader(message: 'Cargando favoritos...')
-          : RefreshIndicator(
+          : AppLoader.refreshable(
               onRefresh: _refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -313,7 +323,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
                       filled: true,
                       fillColor: AppColors.surfaceSoft,
                       contentPadding: const EdgeInsets.symmetric(
-                          vertical: 14, horizontal: 12),
+                        vertical: 14,
+                        horizontal: 12,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
@@ -341,8 +353,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
                             label: Text(_filters[i]),
                             selected: selected,
                             onSelected: (_) => setState(() => _filterIndex = i),
-                            selectedColor:
-                                AppColors.darkBlue.withValues(alpha: 0.15),
+                            selectedColor: AppColors.darkBlue.withValues(
+                              alpha: 0.15,
+                            ),
                             backgroundColor: AppColors.surfaceSoft,
                             side: BorderSide(
                               color: selected
@@ -353,8 +366,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
                               color: selected
                                   ? AppColors.darkBlue
                                   : Colors.black87,
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(24),
@@ -370,8 +384,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
                   // Sección: Favoritos
                   if (_showLiked) ...[
                     const _SectionTitle(
-                        icon: Icons.favorite_border,
-                        title: 'Lugares que te gustaron'),
+                      icon: Icons.favorite_border,
+                      title: 'Lugares que te gustaron',
+                    ),
                     const SizedBox(height: 8),
                     if (_likedFiltered.isNotEmpty)
                       LikedCarousel(
@@ -402,8 +417,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
                   // Sección: Visitados
                   if (_showVisited) ...[
                     const _SectionTitle(
-                        icon: Icons.place_outlined,
-                        title: 'Tus lugares visitados'),
+                      icon: Icons.place_outlined,
+                      title: 'Tus lugares visitados',
+                    ),
                     const SizedBox(height: 5),
                     if (_visitedFiltered.isNotEmpty)
                       TouristPlaceCarousel(
@@ -420,8 +436,9 @@ class _FavoriteBusinessesPageState extends State<FavoriteBusinessesPage> {
                           );
                         },
                         onRemove: (place) {
-                          final index = _visitedPlaces
-                              .indexWhere((p) => p.id == place.id);
+                          final index = _visitedPlaces.indexWhere(
+                            (p) => p.id == place.id,
+                          );
                           if (index != -1) {
                             final visit = _visitModels[index];
                             _removeVisit(visit);
@@ -511,8 +528,11 @@ class _HeroHeader extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(Icons.star_outline,
-                      color: Colors.white, size: 32),
+                  child: const Icon(
+                    Icons.star_outline,
+                    color: Colors.white,
+                    size: 32,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -531,10 +551,7 @@ class _HeroHeader extends StatelessWidget {
                       const SizedBox(height: 6),
                       const Text(
                         'Explora, guarda y revive tus lugares',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -586,10 +603,7 @@ class _SectionTitle extends StatelessWidget {
   final IconData icon;
   final String title;
 
-  const _SectionTitle({
-    required this.icon,
-    required this.title,
-  });
+  const _SectionTitle({required this.icon, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -599,10 +613,7 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
       ],
     );
@@ -645,10 +656,7 @@ class _EmptyCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  style: const TextStyle(fontSize: 14),
-                ),
+                Text(subtitle, style: const TextStyle(fontSize: 14)),
               ],
             ),
           ),

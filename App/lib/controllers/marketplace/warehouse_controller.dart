@@ -6,6 +6,19 @@ import '../../services/business_service.dart';
 import '../../services/warehouse_service.dart';
 
 class WarehouseController extends ChangeNotifier {
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   WarehouseController(this._warehouseService, this._businessService);
 
   final WarehouseService _warehouseService;
@@ -38,9 +51,9 @@ class WarehouseController extends ChangeNotifier {
   }
 
   Map<int, String> get businessSelectorItems => {
-        0: 'Todos mis negocios',
-        for (final business in businesses) business.id: business.name,
-      };
+    0: 'Todos mis negocios',
+    for (final business in businesses) business.id: business.name,
+  };
 
   void setSelectedBusiness(int value) {
     selectedBusinessId = value;
@@ -67,8 +80,9 @@ class WarehouseController extends ChangeNotifier {
           loadedBusinesses.map((business) async {
             BusinessFulfillmentModel fulfillment;
             try {
-              fulfillment =
-                  await _warehouseService.getBusinessFulfillment(business.id);
+              fulfillment = await _warehouseService.getBusinessFulfillment(
+                business.id,
+              );
             } catch (_) {
               fulfillment = BusinessFulfillmentModel(
                 pickupInStore: false,
@@ -148,10 +162,7 @@ class WarehouseController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _warehouseService.rejectWarehouse(
-        warehouse.id,
-        message: message,
-      );
+      await _warehouseService.rejectWarehouse(warehouse.id, message: message);
       await loadMine(admin: true);
     } finally {
       saving = false;
@@ -386,10 +397,7 @@ class WarehouseController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _warehouseService.rejectStockRequest(
-        request.id,
-        message: message,
-      );
+      await _warehouseService.rejectStockRequest(request.id, message: message);
       await loadMine(admin: admin);
     } finally {
       saving = false;

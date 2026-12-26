@@ -95,65 +95,68 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return Scaffold(
       appBar: const CustomAppBar(title: 'Transacciones'),
       body: user == null
-          ? const AppLoader(message: 'Cargando transacciones...')
+          ? context.watch<UserProvider>().isLoading
+                ? const AppLoader(message: 'Cargando transacciones...')
+                : Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.pushNamed(context, '/login'),
+                      child: const Text(
+                        'Iniciá sesión para ver tus transacciones',
+                      ),
+                    ),
+                  )
           : _loading
-              ? const AppLoader(message: 'Cargando transacciones...')
-              : _error != null && _items.isEmpty
-                  ? Center(child: Text(_error!))
-                  : _items.isEmpty
-                      ? const Center(child: Text('Sin transacciones'))
-                      : RefreshIndicator(
-                          onRefresh: () => _load(reset: true),
-                          child: ListView.separated(
-                            padding: const EdgeInsets.all(12),
-                            itemBuilder: (context, i) {
-                              if (i >= _items.length) {
-                                if (_error != null) {
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 16),
-                                    child: Column(
-                                      children: [
-                                        Text(_error!,
-                                            textAlign: TextAlign.center),
-                                        const SizedBox(height: 8),
-                                        TextButton(
-                                          onPressed: () => _load(),
-                                          child: const Text('Reintentar'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }
-
-                                return Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 16),
-                                  child: Center(
-                                    child: _loadingMore
-                                        ? const CircularProgressIndicator()
-                                        : TextButton(
-                                            onPressed: () => _load(),
-                                            child: const Text('Cargar más'),
-                                          ),
-                                  ),
-                                );
-                              }
-
-                              final item = _items[i];
-
-                              return PaymentActivityTile(
-                                item: item,
-                                onTap: () =>
-                                    showPaymentActivityReceipt(context, item),
-                              );
-                            },
-                            separatorBuilder: (_, __) =>
-                                const Divider(height: 0),
-                            itemCount: _items.length +
-                                (_hasMore || _error != null ? 1 : 0),
-                          ),
+          ? const AppLoader(message: 'Cargando transacciones...')
+          : _error != null && _items.isEmpty
+          ? Center(child: Text(_error!))
+          : _items.isEmpty
+          ? const Center(child: Text('Sin transacciones'))
+          : AppLoader.refreshable(
+              onRefresh: () => _load(reset: true),
+              child: ListView.separated(
+                padding: const EdgeInsets.all(12),
+                itemBuilder: (context, i) {
+                  if (i >= _items.length) {
+                    if (_error != null) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Column(
+                          children: [
+                            Text(_error!, textAlign: TextAlign.center),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: () => _load(),
+                              child: const Text('Reintentar'),
+                            ),
+                          ],
                         ),
+                      );
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: _loadingMore
+                            ? const AppLoader(fullscreen: false, compact: true)
+                            : TextButton(
+                                onPressed: () => _load(),
+                                child: const Text('Cargar más'),
+                              ),
+                      ),
+                    );
+                  }
+
+                  final item = _items[i];
+
+                  return PaymentActivityTile(
+                    item: item,
+                    onTap: () => showPaymentActivityReceipt(context, item),
+                  );
+                },
+                separatorBuilder: (_, __) => const Divider(height: 0),
+                itemCount: _items.length + (_hasMore || _error != null ? 1 : 0),
+              ),
+            ),
     );
   }
 }

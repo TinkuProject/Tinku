@@ -2,6 +2,8 @@ import 'dart:async';
 import '../../widgets/guides/guide_widgets.dart';
 import '../../controllers/guides/guide_controller.dart';
 import 'package:flutter/material.dart';
+import '../../models/public_entity_link.dart';
+import '../../widgets/common/public_entity_share_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../components/utils.dart';
@@ -342,7 +344,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
                       ? _ErrorState(message: c.error!, onRetry: c.loadPublic)
                       : c.publications.isEmpty && !c.loading
                       ? _EmptyState(search: c.search)
-                      : RefreshIndicator(
+                      : AppLoader.refreshable(
                           onRefresh: c.refreshPublic,
                           child: ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -355,7 +357,10 @@ class _MarketplacePageState extends State<MarketplacePage> {
                                   child: Padding(
                                     padding: const EdgeInsets.all(16),
                                     child: c.loadingMore
-                                        ? const CircularProgressIndicator()
+                                        ? const AppLoader(
+                                            fullscreen: false,
+                                            compact: true,
+                                          )
                                         : TextButton.icon(
                                             onPressed: c.loadMorePublic,
                                             icon: const Icon(Icons.expand_more),
@@ -519,7 +524,47 @@ String _volumeTierLabel(String value) {
   }
 }
 
-class _PublicationDetail extends StatelessWidget {
+class MarketplacePublicationDetailPage extends StatefulWidget {
+  final MarketplacePublicationModel item;
+  const MarketplacePublicationDetailPage({super.key, required this.item});
+
+  @override
+  State<MarketplacePublicationDetailPage> createState() =>
+      _MarketplacePublicationDetailPageState();
+}
+
+class _MarketplacePublicationDetailPageState
+    extends State<MarketplacePublicationDetailPage> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      MarketplaceService(
+        context.read<UserProvider>().authService,
+      ).registerBusinessView(widget.item.businessId, product: true),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<UserProvider>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Producto')),
+      body: SingleChildScrollView(
+        child: _PublicationDetail(
+          item: widget.item,
+          marketplaceService: MarketplaceService(user.authService),
+          warehouseService: WarehouseService(user.authService),
+          currentUserId: user.user?.id,
+          // Checkout closes this page and opens purchases; no catalog cache here.
+          onOrderChanged: () async {},
+        ),
+      ),
+    );
+  }
+}
+
+class _PublicationDetail extends StatefulWidget {
   const _PublicationDetail({
     required this.item,
     required this.marketplaceService,
@@ -535,6 +580,18 @@ class _PublicationDetail extends StatelessWidget {
   final String? currentUserId;
 
   @override
+  State<_PublicationDetail> createState() => _PublicationDetailState();
+}
+
+class _PublicationDetailState extends State<_PublicationDetail> {
+  bool loadingFulfillment = false;
+  MarketplacePublicationModel get item => widget.item;
+  MarketplaceService get marketplaceService => widget.marketplaceService;
+  WarehouseService get warehouseService => widget.warehouseService;
+  Future<void> Function() get onOrderChanged => widget.onOrderChanged;
+  String? get currentUserId => widget.currentUserId;
+
+  @override
   Widget build(BuildContext context) {
     final isOwnPublication =
         currentUserId != null && item.businessOwnerId == currentUserId;
@@ -547,13 +604,24 @@ class _PublicationDetail extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              item.productName,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.productName,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (item.status == 'active')
+                  PublicEntityShareButton(
+                    link: PublicEntityLink('product', item.id),
+                    title: item.productName,
+                  ),
+              ],
             ),
             const SizedBox(height: 6),
             Text(
@@ -687,8 +755,17 @@ class _PublicationDetail extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => _openOrderSheet(context),
-                  icon: const Icon(Icons.shopping_bag_outlined),
+                  onPressed: loadingFulfillment
+                      ? null
+                      : () => _openOrderSheet(context),
+                  icon: loadingFulfillment
+                      ? const AppLoader(
+                          fullscreen: false,
+                          compact: true,
+                          color: Colors.white,
+                          message: 'Cargando opciones de entrega...',
+                        )
+                      : const Icon(Icons.shopping_bag_outlined),
                   label: const Text('Comprar'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.darkBlue,
@@ -704,6 +781,8 @@ class _PublicationDetail extends StatelessWidget {
   }
 
   Future<void> _openOrderSheet(BuildContext context) async {
+    if (loadingFulfillment) return;
+    setState(() => loadingFulfillment = true);
     late final BusinessFulfillmentModel fulfillment;
 
     try {
@@ -717,6 +796,8 @@ class _PublicationDetail extends StatelessWidget {
         isError: true,
       );
       return;
+    } finally {
+      if (mounted) setState(() => loadingFulfillment = false);
     }
 
     showModalBottomSheet(
@@ -985,7 +1066,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: AppLoader(fullscreen: false, compact: true),
                         )
                       : const Icon(Icons.check),
                   label: const Text('Confirmar compra'),
@@ -1119,7 +1200,9 @@ class _MarketplaceGuideExampleState extends State<MarketplaceGuideExample> {
         final data = snapshot.data;
         if (data == null) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: AppLoader(fullscreen: false, compact: true),
+            );
           }
           return GuideTarget(
             id: '$screen.empty',

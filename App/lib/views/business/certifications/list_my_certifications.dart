@@ -80,9 +80,7 @@ class _ListCertificationsPageState extends State<ListCertificationsPage> {
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      tinkuSnackBar(message),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(tinkuSnackBar(message));
   }
 
   Future<void> _refresh() async {
@@ -110,9 +108,7 @@ class _ListCertificationsPageState extends State<ListCertificationsPage> {
 
     if (!mounted) return;
 
-    _showSnack(
-      deleted ? 'Certificación eliminada' : 'Error al eliminar',
-    );
+    _showSnack(deleted ? 'Certificación eliminada' : 'Error al eliminar');
   }
 
   Future<void> _openCreateCertification() async {
@@ -136,9 +132,7 @@ class _ListCertificationsPageState extends State<ListCertificationsPage> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CertificationFormPage(
-          businessId: selected,
-        ),
+        builder: (_) => CertificationFormPage(businessId: selected),
       ),
     );
 
@@ -201,72 +195,74 @@ class _ListCertificationsPageState extends State<ListCertificationsPage> {
                     ? const SizedBox.shrink()
                     : !hasBusinesses
                     ? InitialEmptyState(
-                  icon: FontAwesomeIcons.certificate,
-                  title: 'No tienes negocios registrados',
-                  description:
-                  'Primero necesitas crear un negocio para poder registrar certificaciones.',
-                  actionLabel: 'Agregar certificación',
-                  onCreate: _openCreateCertification,
-                )
+                        icon: FontAwesomeIcons.certificate,
+                        title: 'No tienes negocios registrados',
+                        description:
+                            'Primero necesitas crear un negocio para poder registrar certificaciones.',
+                        actionLabel: 'Agregar certificación',
+                        onCreate: _openCreateCertification,
+                      )
                     : isInitialEmpty
                     ? InitialEmptyState(
-                  icon: FontAwesomeIcons.certificate,
-                  title: 'No tienes certificaciones',
-                  description:
-                  'Agrega certificaciones para mostrar la documentación de tus negocios.',
-                  actionLabel: 'Agregar certificación',
-                  onCreate: _openCreateCertification,
-                )
+                        icon: FontAwesomeIcons.certificate,
+                        title: 'No tienes certificaciones',
+                        description:
+                            'Agrega certificaciones para mostrar la documentación de tus negocios.',
+                        actionLabel: 'Agregar certificación',
+                        onCreate: _openCreateCertification,
+                      )
                     : isFilteredEmpty
                     ? FilteredEmptyState(
-                  title: 'No hay certificaciones con estos filtros',
-                  subtitle: 'Prueba cambiando el negocio o el orden.',
-                  onAction: () async {
-                    c.resetFilters();
-                    await c.loadByBusiness(0);
-                  },
-                )
-                    : RefreshIndicator(
-                  onRefresh: _refresh,
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 100),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final cert = filtered[index];
-                      final media = c.getMedia(cert.id);
-                      final url = media.isNotEmpty ? media.first : null;
+                        title: 'No hay certificaciones con estos filtros',
+                        subtitle: 'Prueba cambiando el negocio o el orden.',
+                        onAction: () async {
+                          c.resetFilters();
+                          await c.loadByBusiness(0);
+                        },
+                      )
+                    : AppLoader.refreshable(
+                        onRefresh: _refresh,
+                        child: ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 100),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            final cert = filtered[index];
+                            final media = c.getMedia(cert.id);
+                            final url = media.isNotEmpty ? media.first : null;
 
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: CertificationManageCard(
-                          certification: cert,
-                          documentUrl: url,
-                          businessName: c.businessNameFor(cert.businessId),
-                          onOpen: url == null ? null : () => _openPDF(url),
-                          onEdit: () => _editCertification(cert),
-                          onDelete: () => _confirmDelete(cert),
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: CertificationManageCard(
+                                certification: cert,
+                                documentUrl: url,
+                                businessName: c.businessNameFor(
+                                  cert.businessId,
+                                ),
+                                onOpen: url == null
+                                    ? null
+                                    : () => _openPDF(url),
+                                onEdit: () => _editCertification(cert),
+                                onDelete: () => _confirmDelete(cert),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
-                ),
+                      ),
               ),
             ],
           ),
           if (isLoading)
-            const AppLoader(
-              message: 'Cargando tus certificaciones...',
-            ),
+            const AppLoader(message: 'Cargando tus certificaciones...'),
         ],
       ),
       floatingActionButton: filtered.isEmpty
           ? null
           : AppFAB(
-        icon: Icons.add,
-        label: 'Agregar certificación',
-        onPressed: _openCreateCertification,
-      ),
+              icon: Icons.add,
+              label: 'Agregar certificación',
+              onPressed: _openCreateCertification,
+            ),
     );
   }
 }

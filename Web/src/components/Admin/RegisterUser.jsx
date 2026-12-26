@@ -13,6 +13,7 @@ import {
 } from 'react-icons/fa';
 import useRegisterForm from '@/hooks/useRegisterForm';
 import { createUser } from '@/services/usersService';
+import { useUser } from '@/context/UserContext';
 
 const ROLE_OPTIONS = [
   { label: 'Usuario', value: 'user' },
@@ -21,6 +22,8 @@ const ROLE_OPTIONS = [
 ];
 
 export default function RegisterUser({ onClose, onRegistered }) {
+  const {user}=useUser();
+  const allowedRoles=user?.role==='master'?[...ROLE_OPTIONS,{label:'Máster',value:'master'}]:ROLE_OPTIONS.filter(option=>!['admin','master'].includes(option.value));
   const [role, setRole] = React.useState('user');
 
   const {
@@ -182,7 +185,7 @@ export default function RegisterUser({ onClose, onRegistered }) {
             onChange={(e) => setRole(e.target.value)}
             className="w-full pl-10 py-2.5 rounded-lg border border-[#CBD5E0] bg-white text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
           >
-            {ROLE_OPTIONS.map((r) => (
+              {allowedRoles.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
               </option>

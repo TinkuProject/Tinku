@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../helpers/error_message_helper.dart';
+import '../../models/public_entity_link.dart';
+import '../../widgets/common/public_entity_share_button.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:tinkuapp/core/enums.dart';
@@ -40,6 +43,7 @@ class TouristPlaceDetail extends StatefulWidget {
 class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
   String categoryName = '';
   bool _isVisited = false;
+  bool _savingVisit = false;
   UserVisitModel? _visit;
 
   late TransportLineService _transportService;
@@ -91,6 +95,11 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
       entityType: VisitEntity.tourist_place,
       entityId: widget.place.id,
     );
+    // Sections mount after the media FutureBuilder. Observe early errors now;
+    // each section still renders its own result/error when it becomes visible.
+    _tagsFuture.ignore();
+    _hoursFuture.ignore();
+    _transportFuture.ignore();
 
     _fetchCategoryName();
     _checkIfVisited();
@@ -99,26 +108,32 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
   }
 
   Future<void> _fetchCategoryName() async {
-    final name = await _categoryService.getCategoryName(
-      widget.place.categoryId,
-    );
-    if (!mounted) return;
-    setState(() {
-      categoryName = name;
-    });
+    try {
+      final name = await _categoryService.getCategoryName(
+        widget.place.categoryId,
+      );
+      if (mounted) setState(() => categoryName = name);
+    } catch (_) {
+      /* The place remains usable without a category label. */
+    }
   }
 
   Future<void> _checkIfVisited() async {
-    final visits = await _visitedPlaceService.getByEntity(
-      entityType: VisitEntity.tourist_place,
-      entityId: widget.place.id,
-    );
+    if (context.read<UserProvider>().user == null) return;
+    try {
+      final visits = await _visitedPlaceService.getByEntity(
+        entityType: VisitEntity.tourist_place,
+        entityId: widget.place.id,
+      );
 
-    if (!mounted) return;
-    setState(() {
-      _isVisited = visits.isNotEmpty;
-      _visit = visits.isNotEmpty ? visits.first : null;
-    });
+      if (!mounted) return;
+      setState(() {
+        _isVisited = visits.isNotEmpty;
+        _visit = visits.isNotEmpty ? visits.first : null;
+      });
+    } catch (_) {
+      /* Do not block a public profile on private visit history. */
+    }
   }
 
   Future<void> _markAsVisited() async {
@@ -169,25 +184,30 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
       body: FutureBuilder<List<MediaModel>>(
         future: _mediaFuture,
         builder: (context, snapshot) {
-          if (!snapshot.hasData) {
+          if (snapshot.connectionState != ConnectionState.done) {
             return const AppLoader(message: 'Cargando lugar...');
           }
 
-          final media = snapshot.data!;
+          final media = snapshot.data ?? <MediaModel>[];
           final images = media.map((m) => m.url).toList();
-          final mainImage = images.isNotEmpty
-              ? images.first
-              : "https://via.placeholder.com/400";
+          final mainImage = images.isNotEmpty ? images.first : '';
 
           return CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
               TouristPlaceHeader(
+                shareButton: place.status.name == 'active'
+                    ? PublicEntityShareButton(
+                        link: PublicEntityLink('place', place.id),
+                        title: place.name,
+                      )
+                    : null,
                 image: mainImage,
                 name: place.name,
                 category: categoryName,
                 isVisited: _isVisited,
-                onVisitedTap: _handleVisitedClick,
+                savingVisit: _savingVisit,
+                onVisitedTap: _savingVisit ? () {} : _handleVisitedClick,
               ),
 
               SliverToBoxAdapter(
@@ -199,6 +219,20 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (snapshot.hasError)
+                        TextButton.icon(
+                          icon: const Icon(Icons.refresh),
+                          label: const Text(
+                            'No se pudieron cargar las imágenes. Reintentar',
+                          ),
+                          onPressed: () => setState(() {
+                            _mediaFuture = _mediaService.getByEntity(
+                              entityId: widget.place.id.toString(),
+                              entityType: MediaEntityType.tourist_place,
+                            );
+                          }),
+                        ),
+
                       /// 📍 DIRECCIÓN (INFO RÁPIDA)
                       Container(
                         margin: const EdgeInsets.only(bottom: 20),
@@ -250,6 +284,26 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                       FutureBuilder<List<TagModel>>(
                         future: _tagsFuture,
                         builder: (context, snapshot) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return const AppLoader(
+                              fullscreen: false,
+                              compact: true,
+                              message: 'Cargando etiquetas...',
+                            );
+                          }
+                          if (snapshot.hasError) {
+                            return TextButton(
+                              onPressed: () => setState(() {
+                                _tagsFuture = _tagService.getByPlace(
+                                  widget.place.id,
+                                );
+                              }),
+                              child: const Text(
+                                'Reintentar carga de etiquetas',
+                              ),
+                            );
+                          }
                           if (!snapshot.hasData || snapshot.data!.isEmpty) {
                             return const SizedBox.shrink();
                           }
@@ -330,6 +384,25 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                       FutureBuilder<List<OpeningHourModel>>(
                         future: _hoursFuture,
                         builder: (context, snapshot) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return const AppLoader(
+                              fullscreen: false,
+                              compact: true,
+                              message: 'Cargando horarios...',
+                            );
+                          }
+                          if (snapshot.hasError) {
+                            return TextButton(
+                              onPressed: () => setState(() {
+                                _hoursFuture = _openingHourService.getByEntity(
+                                  entityId: widget.place.id,
+                                  entityType: OpeningEntity.tourist_place,
+                                );
+                              }),
+                              child: const Text('Reintentar carga de horarios'),
+                            );
+                          }
                           if (!snapshot.hasData || snapshot.data!.isEmpty) {
                             return const SizedBox.shrink();
                           }
@@ -395,7 +468,10 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
                           if (snapshot.connectionState !=
                               ConnectionState.done) {
                             return const Center(
-                              child: CircularProgressIndicator(),
+                              child: AppLoader(
+                                fullscreen: false,
+                                compact: true,
+                              ),
                             );
                           }
                           return AnimatedBuilder(
@@ -439,13 +515,26 @@ class _TouristPlaceDetailState extends State<TouristPlaceDetail> {
   }
 
   Future<void> _handleVisitedClick() async {
+    if (_savingVisit) return;
     final allowed = await _requireAuth();
     if (!allowed) return;
 
-    if (_isVisited) {
-      await _unmarkAsVisited();
-    } else {
-      await _markAsVisited();
+    if (!mounted) return;
+    setState(() => _savingVisit = true);
+    try {
+      if (_isVisited) {
+        await _unmarkAsVisited();
+      } else {
+        await _markAsVisited();
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(userFacingError(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _savingVisit = false);
     }
   }
 }

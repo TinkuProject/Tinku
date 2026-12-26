@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -184,7 +185,9 @@ class ReviewsSection extends StatelessWidget {
             if (r.loading)
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(
+                  child: AppLoader(fullscreen: false, compact: true),
+                ),
               )
             else if (r.reviews.isEmpty)
               const AppEmptyState(

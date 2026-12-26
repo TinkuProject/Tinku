@@ -134,6 +134,7 @@ class _LoginPageState extends State<LoginPage> {
               controller: emailController,
               label: 'Email o usuario',
               icon: Icons.mail_outline_rounded,
+              keyboardType: TextInputType.emailAddress,
               errorText: _emailError,
               enabled: !_busy,
               autofillHints: const [AutofillHints.username],

@@ -12,6 +12,7 @@ import '../../../views/home/role_home_dashboard.dart';
 import '../../../views/marketplace/marketplace_page.dart';
 import '../../../views/marketplace/my_marketplace_orders_page.dart';
 import '../../../views/user/menu.dart';
+import '../../../views/registrars/business_registrations_page.dart';
 import '../buttons/primary_button.dart';
 import '../empty/app_empty.dart';
 import 'main_bottom_navigation.dart';
@@ -92,10 +93,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final isLoggedIn = user != null;
     return switch (MainNavigationDestination.values[index]) {
       MainNavigationDestination.home =>
-        user != null &&
-                (user.role == UserRole.partner ||
-                    user.role == UserRole.admin ||
-                    user.role == UserRole.master)
+        user?.role == UserRole.registrar
+            ? const BusinessRegistrationsPage()
+            : user != null &&
+                  (user.role == UserRole.partner ||
+                      user.role == UserRole.admin ||
+                      user.role == UserRole.master)
             ? RoleHomeDashboard(user: user)
             : const HomePage(),
       MainNavigationDestination.explore => ExplorePage(

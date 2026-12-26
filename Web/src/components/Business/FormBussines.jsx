@@ -7,6 +7,7 @@ import { BUSINESS_FIELDS, BUSINESS_TYPE_OPTIONS, businessFieldProps } from '@/ge
 import { UPLOAD_POLICY, WEB_IMAGE_ACCEPT } from '@/generated/media-policy';
 
 export default function BusinessForm({
+  formId,
   formData,
   isSubmitting,
   errorMsg,
@@ -58,7 +59,7 @@ export default function BusinessForm({
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form id={formId} onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
         {/* Fila 1: Tipo de negocio / Categoría / Nombre */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">

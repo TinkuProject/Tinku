@@ -1,3 +1,4 @@
+import 'package:tinkuapp/widgets/common/loaders/app_loader.dart';
 import '../../guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 
@@ -99,7 +100,7 @@ class _EventAttendeesTabState extends State<EventAttendeesTab> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
 
-    return RefreshIndicator(
+    return AppLoader.refreshable(
       onRefresh: controller.loadAttendees,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -138,7 +139,10 @@ class _EventAttendeesTabState extends State<EventAttendeesTab> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: AppLoader(
+                                fullscreen: false,
+                                compact: true,
+                              ),
                             )
                           : const Icon(Icons.qr_code_scanner),
                       label: const Text('Validar QR'),
@@ -153,7 +157,7 @@ class _EventAttendeesTabState extends State<EventAttendeesTab> {
           if (controller.loadingAttendees)
             const Padding(
               padding: EdgeInsets.only(top: 32),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoader(fullscreen: false, compact: true)),
             )
           else if (controller.attendeeTickets.isEmpty)
             const Padding(
